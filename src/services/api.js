@@ -365,18 +365,48 @@ export async function fetchBindingRatesApi() {
   return data.data;
 }
 
-export async function updateBindingRateApi(bindingCode, payload, token) {
+export async function createBindingRateApi(payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/binding-rates`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to create binding rate");
+  return data.data;
+}
+
+export async function updateBindingRateApi(bindingCode, payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
   const res = await fetch(`${API_BASE}/api/masters/binding-rates/${bindingCode}`, {
     method: "PUT",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-    },
+    headers,
     body: JSON.stringify(payload),
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to update binding rate");
   return data.data;
+}
+
+export async function deleteBindingRateApi(bindingCode, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {};
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/binding-rates/${bindingCode}`, {
+    method: "DELETE",
+    headers,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to delete binding rate");
+  return data;
 }
 
 export async function fetchFinishingRatesApi() {

@@ -118,6 +118,32 @@ export default function SalesBillBookCalculator() {
   // Binding
   const [bindingType, setBindingType] = useState("normal");
 
+  const dynamicBindingOptions = useMemo(() => {
+    if (Array.isArray(bindingRates) && bindingRates.length > 0) {
+      return bindingRates.map((b) => ({
+        id: b.bindingCode,
+        name: b.bindingType || b.name || b.bindingCode,
+        description: b.description || "",
+        ratePerBook: Number(b.ratePerUnit ?? b.ratePerBook ?? 0),
+      }));
+    }
+    return SALES_BINDING_OPTIONS;
+  }, [bindingRates]);
+
+  useEffect(() => {
+    if (dynamicBindingOptions.length === 0) return;
+    const exists = dynamicBindingOptions.some((opt) => opt.id === bindingType);
+    if (!exists) {
+      const preferred =
+        dynamicBindingOptions.find(
+          (opt) =>
+            opt.id === "BIND_NORMAL_A4" ||
+            opt.name.toLowerCase().includes("normal"),
+        ) || dynamicBindingOptions[0];
+      if (preferred) setBindingType(preferred.id);
+    }
+  }, [dynamicBindingOptions, bindingType]);
+
   // Serial Numbering & Punching
   const [numbering, setNumbering] = useState(false);
   const [startNumber, setStartNumber] = useState("0001");
@@ -891,7 +917,7 @@ _A2V Commercial Printing & Design Hub_`;
                 Book Binding Style:
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {SALES_BINDING_OPTIONS.map((opt) => (
+                {dynamicBindingOptions.map((opt) => (
                   <button
                     key={opt.id}
                     type="button"

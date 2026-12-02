@@ -10,7 +10,9 @@ import {
   fetchPrintingRatesApi,
   updatePrintingRateApi,
   fetchBindingRatesApi,
+  createBindingRateApi,
   updateBindingRateApi,
+  deleteBindingRateApi,
   fetchFinishingRatesApi,
   updateFinishingRateApi,
 } from "@/services/api";
@@ -91,8 +93,24 @@ export default function PrintingRatesManager() {
   const [printRateForm, setPrintRateForm] = useState({ rate: "", notes: "" });
   const [isSavingPrintRate, setIsSavingPrintRate] = useState(false);
 
+  const [isAddBindingOpen, setIsAddBindingOpen] = useState(false);
+  const [newBindingForm, setNewBindingForm] = useState({
+    bindingType: "",
+    bindingCode: "",
+    finishedSizeCategory: "All",
+    ratePerBook: "",
+    description: "",
+  });
+  const [isAddingBinding, setIsAddingBinding] = useState(false);
+
   const [editingBindingRate, setEditingBindingRate] = useState(null);
-  const [bindingRateForm, setBindingRateForm] = useState({ ratePerBook: "", notes: "" });
+  const [bindingRateForm, setBindingRateForm] = useState({
+    bindingType: "",
+    finishedSizeCategory: "All",
+    ratePerBook: "",
+    description: "",
+    notes: "",
+  });
   const [isSavingBindingRate, setIsSavingBindingRate] = useState(false);
 
   const [editingFinishingRate, setEditingFinishingRate] = useState(null);
@@ -304,6 +322,46 @@ export default function PrintingRatesManager() {
     }
   };
 
+  // Handle Add Binding Rate Submit
+  const handleAddBindingSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccessMsg("");
+
+    if (!newBindingForm.bindingType.trim() || newBindingForm.ratePerBook === "") {
+      setError("Binding style name and rate per book are required.");
+      return;
+    }
+
+    try {
+      setIsAddingBinding(true);
+      await createBindingRateApi(
+        {
+          bindingType: newBindingForm.bindingType.trim(),
+          bindingCode: newBindingForm.bindingCode.trim() || undefined,
+          finishedSizeCategory: newBindingForm.finishedSizeCategory.trim() || "All",
+          ratePerUnit: Number(newBindingForm.ratePerBook),
+          description: newBindingForm.description.trim(),
+        },
+        token
+      );
+      setSuccessMsg(`Binding rate '${newBindingForm.bindingType.trim()}' added successfully!`);
+      setIsAddBindingOpen(false);
+      setNewBindingForm({
+        bindingType: "",
+        bindingCode: "",
+        finishedSizeCategory: "All",
+        ratePerBook: "",
+        description: "",
+      });
+      loadAllRates();
+    } catch (err) {
+      setError(err.message || "Failed to add binding rate.");
+    } finally {
+      setIsAddingBinding(false);
+    }
+  };
+
   // Handle Binding Rate Submit
   const handleBindingRateSubmit = async (e) => {
     e.preventDefault();
@@ -316,18 +374,37 @@ export default function PrintingRatesManager() {
       await updateBindingRateApi(
         editingBindingRate.bindingCode,
         {
+          bindingType: bindingRateForm.bindingType.trim(),
+          finishedSizeCategory: bindingRateForm.finishedSizeCategory.trim() || "All",
           ratePerUnit: Number(bindingRateForm.ratePerBook),
+          description: bindingRateForm.description,
           notes: bindingRateForm.notes,
         },
         token
       );
-      setSuccessMsg(`Binding rate for '${editingBindingRate.bindingType || editingBindingRate.bindingCode}' updated!`);
+      setSuccessMsg(`Binding rate '${bindingRateForm.bindingType || editingBindingRate.bindingType || editingBindingRate.bindingCode}' updated!`);
       setEditingBindingRate(null);
       loadAllRates();
     } catch (err) {
       setError(err.message || "Failed to update binding rate.");
     } finally {
       setIsSavingBindingRate(false);
+    }
+  };
+
+  // Handle Delete Binding Rate
+  const handleDeleteBindingRate = async (b) => {
+    const label = b.bindingType || b.name || b.bindingCode;
+    if (window.confirm(`Are you sure you want to delete binding rate "${label}" (${b.bindingCode})?`)) {
+      try {
+        setError("");
+        setSuccessMsg("");
+        await deleteBindingRateApi(b.bindingCode, token);
+        setSuccessMsg(`Binding rate '${label}' deleted.`);
+        loadAllRates();
+      } catch (err) {
+        setError(err.message || "Failed to delete binding rate.");
+      }
     }
   };
 
@@ -914,7 +991,7 @@ export default function PrintingRatesManager() {
         {activeTab === "offset" && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {printingRates
-              .filter((r) => r.method === "mini_offset")
+              .filter((r) => (r.processType || r.method) === "mini_offset")
               .map((r) => (
                 <div
                   key={r.rateKey}
@@ -949,7 +1026,7 @@ export default function PrintingRatesManager() {
                         ₹{r.rate}
                       </span>
                       <span className="text-[11px] text-slate-500 block">
-                        {r.rateKey === "offset_master_legal"
+                        {(r.rateKey || "").toLowerCase().includes("master")
                           ? "Per Unique Master Plate"
                           : "Per 1,000 Impressions Slab"}
                       </span>
@@ -979,7 +1056,7 @@ export default function PrintingRatesManager() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               {printingRates
-                .filter((r) => r.method === "digital")
+                .filter((r) => (r.processType || r.method) === "digital")
                 .map((r) => (
                   <div
                     key={r.rateKey}
@@ -1032,6 +1109,24 @@ export default function PrintingRatesManager() {
         {/* ============================================================== */}
         {activeTab === "binding" && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Binding Styles &amp; Rates</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Create, edit, or remove binding styles. Live changes appear directly in Bill Book Sales and Company calculators.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setIsAddBindingOpen(true);
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+              >
+                <FiPlus className="w-4 h-4" /> Add Binding Rate
+              </button>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
@@ -1044,36 +1139,68 @@ export default function PrintingRatesManager() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {bindingRates.map((b) => (
-                    <tr key={b.bindingCode} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3.5 px-4 sm:px-6 font-bold text-slate-900">
-                        {b.name}
-                        {b.bindingCode === "normal" && (
-                          <span className="ml-2 text-[10px] bg-orange-100 text-orange-800 font-bold px-2 py-0.5 rounded-full">
-                            Bill Book Standard
-                          </span>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono text-slate-500">{b.bindingCode}</td>
-                      <td className="py-3.5 px-4 text-slate-600 text-[11px] max-w-xs truncate">
-                        {b.description}
-                      </td>
-                      <td className="py-3.5 px-4 font-mono font-bold text-slate-900 text-sm">
-                        ₹{b.ratePerBook}
-                      </td>
-                      <td className="py-3.5 px-4 sm:px-6 text-right">
-                        <button
-                          onClick={() => {
-                            setEditingBindingRate(b);
-                            setBindingRateForm({ ratePerBook: b.ratePerBook, notes: "" });
-                          }}
-                          className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold rounded-lg transition-colors flex items-center gap-1.5 ml-auto cursor-pointer"
-                        >
-                          <FiEdit className="w-3.5 h-3.5" /> Edit Rate
-                        </button>
+                  {bindingRates.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="py-10 text-center text-slate-400">
+                        No binding rates found. Click &quot;Add Binding Rate&quot; to create one.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    bindingRates.map((b) => {
+                      const displayName = b.bindingType || b.name || b.bindingCode;
+                      const displayRate = b.ratePerUnit ?? b.ratePerBook ?? 0;
+                      const isStandard =
+                        b.bindingCode === "normal" ||
+                        (b.bindingCode || "").toUpperCase().startsWith("BIND_NORMAL");
+                      return (
+                        <tr key={b.bindingCode} className="hover:bg-slate-50/70 transition-colors">
+                          <td className="py-3.5 px-4 sm:px-6 font-bold text-slate-900">
+                            {displayName}
+                            {isStandard && (
+                              <span className="ml-2 text-[10px] bg-orange-100 text-orange-800 font-bold px-2 py-0.5 rounded-full">
+                                Bill Book Standard
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 font-mono text-slate-500">{b.bindingCode}</td>
+                          <td className="py-3.5 px-4 text-slate-600 text-[11px] max-w-xs truncate">
+                            {b.description}
+                          </td>
+                          <td className="py-3.5 px-4 font-mono font-bold text-slate-900 text-sm">
+                            ₹{displayRate}
+                          </td>
+                          <td className="py-3.5 px-4 sm:px-6 text-right">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingBindingRate(b);
+                                  setBindingRateForm({
+                                    bindingType: displayName,
+                                    finishedSizeCategory: b.finishedSizeCategory || "All",
+                                    ratePerBook: displayRate,
+                                    description: b.description || "",
+                                    notes: "",
+                                  });
+                                }}
+                                className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <FiEdit className="w-3.5 h-3.5" /> Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteBindingRate(b)}
+                                className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                                title="Delete binding rate"
+                              >
+                                <FiTrash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1095,7 +1222,7 @@ export default function PrintingRatesManager() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-purple-600 bg-purple-50 px-2 py-0.5 rounded-full">
                       Post-Press Finishing
                     </span>
-                    <h3 className="text-base font-bold text-slate-900 mt-1">{f.serviceName}</h3>
+                    <h3 className="text-base font-bold text-slate-900 mt-1">{f.name || f.serviceName}</h3>
                   </div>
                   <button
                     onClick={() => {
@@ -1532,6 +1659,104 @@ export default function PrintingRatesManager() {
       )}
 
       {/* ============================================================== */}
+      {/* MODAL 4A: ADD BINDING RATE */}
+      {/* ============================================================== */}
+      {isAddBindingOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-orange-600 rounded-xl">
+                  <FiPlus className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Add Binding Rate</h3>
+                  <p className="text-[11px] text-slate-400">Create a new book binding style &amp; rate</p>
+                </div>
+              </div>
+              <button onClick={() => setIsAddBindingOpen(false)} className="text-slate-400 hover:text-white p-1">
+                <FiX className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddBindingSubmit} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Binding Style Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Spiral / Wire-O Bound"
+                  value={newBindingForm.bindingType}
+                  onChange={(e) => setNewBindingForm({ ...newBindingForm, bindingType: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Rate Per Book (₹) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    placeholder="e.g. 30"
+                    value={newBindingForm.ratePerBook}
+                    onChange={(e) => setNewBindingForm({ ...newBindingForm, ratePerBook: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Code (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Auto-generated"
+                    value={newBindingForm.bindingCode}
+                    onChange={(e) => setNewBindingForm({ ...newBindingForm, bindingCode: e.target.value.toUpperCase() })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 360-degree lay-flat spiral wire-o binding"
+                  value={newBindingForm.description}
+                  onChange={(e) => setNewBindingForm({ ...newBindingForm, description: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddBindingOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isAddingBinding}
+                  className="px-5 py-2.5 text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-70"
+                >
+                  {isAddingBinding ? "Adding..." : "Add Binding Rate"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
       {/* MODAL 4: EDIT BINDING RATE */}
       {/* ============================================================== */}
       {editingBindingRate && (
@@ -1540,7 +1765,7 @@ export default function PrintingRatesManager() {
             <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white">Update Binding Rate</h3>
-                <p className="text-[11px] text-slate-400">{editingBindingRate.name}</p>
+                <p className="text-[11px] text-slate-400">{editingBindingRate.bindingCode}</p>
               </div>
               <button onClick={() => setEditingBindingRate(null)} className="text-slate-400 hover:text-white p-1">
                 <FiX className="w-5 h-5" />
@@ -1550,25 +1775,52 @@ export default function PrintingRatesManager() {
             <form onSubmit={handleBindingRateSubmit} className="p-6 space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Rate Per Book (₹) <span className="text-rose-500">*</span>
+                  Binding Style Name <span className="text-rose-500">*</span>
                 </label>
                 <input
-                  type="number"
-                  step="0.01"
+                  type="text"
                   required
-                  value={bindingRateForm.ratePerBook}
-                  onChange={(e) => setBindingRateForm({ ...bindingRateForm, ratePerBook: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  value={bindingRateForm.bindingType}
+                  onChange={(e) => setBindingRateForm({ ...bindingRateForm, bindingType: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Rate Per Book (₹) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    required
+                    value={bindingRateForm.ratePerBook}
+                    onChange={(e) => setBindingRateForm({ ...bindingRateForm, ratePerBook: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Size Category
+                  </label>
+                  <input
+                    type="text"
+                    value={bindingRateForm.finishedSizeCategory}
+                    onChange={(e) => setBindingRateForm({ ...bindingRateForm, finishedSizeCategory: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Update Notes (Optional)</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
                 <input
                   type="text"
-                  placeholder="e.g. Binding labour cost adjustment"
-                  value={bindingRateForm.notes}
-                  onChange={(e) => setBindingRateForm({ ...bindingRateForm, notes: e.target.value })}
+                  placeholder="e.g. Standard book binding with outer cover, card sheet & gatta"
+                  value={bindingRateForm.description}
+                  onChange={(e) => setBindingRateForm({ ...bindingRateForm, description: e.target.value })}
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
                 />
               </div>
@@ -1586,7 +1838,7 @@ export default function PrintingRatesManager() {
                   disabled={isSavingBindingRate}
                   className="px-5 py-2.5 text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-70"
                 >
-                  {isSavingBindingRate ? "Saving..." : "Save Rate Changes"}
+                  {isSavingBindingRate ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
@@ -1603,7 +1855,7 @@ export default function PrintingRatesManager() {
             <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white">Update Finishing Rate</h3>
-                <p className="text-[11px] text-slate-400">{editingFinishingRate.serviceName}</p>
+                <p className="text-[11px] text-slate-400">{editingFinishingRate.name || editingFinishingRate.serviceName}</p>
               </div>
               <button onClick={() => setEditingFinishingRate(null)} className="text-slate-400 hover:text-white p-1">
                 <FiX className="w-5 h-5" />
