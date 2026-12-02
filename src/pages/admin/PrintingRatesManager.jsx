@@ -5,6 +5,7 @@ import {
   fetchPaperMastersApi,
   createPaperMasterApi,
   updatePaperMasterApi,
+  updateDefaultPlySheetsApi,
   deletePaperMasterApi,
   fetchPrintingRatesApi,
   updatePrintingRateApi,
@@ -45,6 +46,10 @@ export default function PrintingRatesManager() {
   const [printingRates, setPrintingRates] = useState([]);
   const [bindingRates, setBindingRates] = useState([]);
   const [finishingRates, setFinishingRates] = useState([]);
+
+  // Default 1-4 Ply Paper Sheet Mapping
+  const [defaultPlyMap, setDefaultPlyMap] = useState({ 1: "", 2: "", 3: "", 4: "" });
+  const [isSavingDefaultPlies, setIsSavingDefaultPlies] = useState(false);
 
   // Search & Dynamic Filters for papers
   const [paperSearch, setPaperSearch] = useState("");
@@ -106,7 +111,20 @@ export default function PrintingRatesManager() {
         fetchFinishingRatesApi(),
       ]);
 
-      setPapers(Array.isArray(papersData) ? papersData : []);
+      const papersList = Array.isArray(papersData) ? papersData : [];
+      setPapers(papersList);
+      const nextDefaults = { 1: "", 2: "", 3: "", 4: "" };
+      papersList.forEach((p) => {
+        const id = p._id || p.id;
+        if (Array.isArray(p.defaultPlies)) {
+          p.defaultPlies.forEach((ply) => {
+            if ([1, 2, 3, 4].includes(Number(ply))) {
+              nextDefaults[Number(ply)] = id;
+            }
+          });
+        }
+      });
+      setDefaultPlyMap(nextDefaults);
       setPrintingRates(Array.isArray(printData) ? printData : []);
       setBindingRates(Array.isArray(bindData) ? bindData : []);
       setFinishingRates(Array.isArray(finishData) ? finishData : []);
@@ -220,6 +238,22 @@ export default function PrintingRatesManager() {
       setError(err.message || "Failed to update sheet.");
     } finally {
       setIsUpdatingSheet(false);
+    }
+  };
+
+  // Handle Save Default Ply Paper Sheets (1, 2, 3, 4 Ply)
+  const handleSaveDefaultPlies = async () => {
+    setError("");
+    setSuccessMsg("");
+    try {
+      setIsSavingDefaultPlies(true);
+      await updateDefaultPlySheetsApi(defaultPlyMap, token);
+      setSuccessMsg("Default paper sheets for 1–4 ply saved! Both Bill Book Sales and Company calculators will now use these defaults.");
+      loadAllRates();
+    } catch (err) {
+      setError(err.message || "Failed to save default ply paper sheets.");
+    } finally {
+      setIsSavingDefaultPlies(false);
     }
   };
 
@@ -538,6 +572,72 @@ export default function PrintingRatesManager() {
         {/* TAB 1: PAPER SHEET TABLE & PRICING */}
         {/* ============================================================== */}
         {activeTab === "papers" && (
+          <div className="space-y-4">
+            {/* Default Paper Sheet for 1, 2, 3, 4 Ply Control */}
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-black text-slate-900 flex items-center gap-2">
+                    <FiLayers className="w-4 h-4 text-orange-600" /> Default Paper Sheet for 1, 2, 3, 4 Ply
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Select the default paper sheet for each ply layer. These defaults appear automatically in both Bill Book Sales and Company calculators.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveDefaultPlies}
+                  disabled={isSavingDefaultPlies || loading}
+                  className="px-4 py-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  <FiCheck className="w-3.5 h-3.5 text-orange-400" />
+                  {isSavingDefaultPlies ? "Saving..." : "Save Default Plies"}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                {[
+                  { ply: 1, label: "1st Ply (Original)" },
+                  { ply: 2, label: "2nd Ply (Duplicate)" },
+                  { ply: 3, label: "3rd Ply (Triplicate)" },
+                  { ply: 4, label: "4th Ply (Quadruplicate)" },
+                ].map(({ ply, label }) => (
+                  <div
+                    key={ply}
+                    className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5"
+                  >
+                    <label className="block text-[11px] font-bold text-slate-700">
+                      {label}
+                    </label>
+                    <select
+                      value={defaultPlyMap[ply] || ""}
+                      onChange={(e) =>
+                        setDefaultPlyMap((prev) => ({
+                          ...prev,
+                          [ply]: e.target.value,
+                        }))
+                      }
+                      className="w-full px-2.5 py-2 text-xs bg-white border border-slate-200 rounded-lg font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+                    >
+                      <option value="">-- Auto / None --</option>
+                      {papers.map((p) => {
+                        const id = p._id || p.id;
+                        const w = p.rawSheetWidth || p.rawWidthInch || 18;
+                        const h = p.rawSheetHeight || p.rawHeightInch || 22;
+                        const loose = Number(p.currentRate?.looseRatePerSheet ?? p.activeRate?.looseSheetRate ?? p.looseSheetRate ?? 0);
+                        return (
+                          <option key={id} value={id}>
+                            {w}×{h} • {p.paperType || "Maplitho"} • {p.gsm} GSM • {p.colour || "White"} (₹{loose.toFixed(2)})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                ))}
+              </div>
+            </div>
+
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden space-y-0">
             {/* Table Action Bar with Dynamic Filters */}
             <div className="p-4 sm:p-5 border-b border-slate-100 space-y-3.5">
@@ -744,23 +844,34 @@ export default function PrintingRatesManager() {
 
                           {/* 6. Color Sheet */}
                           <td className="py-3.5 px-4">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                                colour.toLowerCase() === "white"
-                                  ? "bg-slate-50 text-slate-800 border-slate-300"
-                                  : colour.toLowerCase() === "yellow"
-                                  ? "bg-amber-100 text-amber-900 border-amber-300"
-                                  : colour.toLowerCase() === "pink"
-                                  ? "bg-pink-100 text-pink-900 border-pink-300"
-                                  : colour.toLowerCase() === "blue"
-                                  ? "bg-blue-100 text-blue-900 border-blue-300"
-                                  : colour.toLowerCase() === "green"
-                                  ? "bg-emerald-100 text-emerald-900 border-emerald-300"
-                                  : "bg-purple-100 text-purple-900 border-purple-300"
-                              }`}
-                            >
-                              {colour}
-                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                  colour.toLowerCase() === "white"
+                                    ? "bg-slate-50 text-slate-800 border-slate-300"
+                                    : colour.toLowerCase() === "yellow"
+                                    ? "bg-amber-100 text-amber-900 border-amber-300"
+                                    : colour.toLowerCase() === "pink"
+                                    ? "bg-pink-100 text-pink-900 border-pink-300"
+                                    : colour.toLowerCase() === "blue"
+                                    ? "bg-blue-100 text-blue-900 border-blue-300"
+                                    : colour.toLowerCase() === "green"
+                                    ? "bg-emerald-100 text-emerald-900 border-emerald-300"
+                                    : "bg-purple-100 text-purple-900 border-purple-300"
+                                }`}
+                              >
+                                {colour}
+                              </span>
+                              {Array.isArray(p.defaultPlies) &&
+                                p.defaultPlies.map((plyNum) => (
+                                  <span
+                                    key={plyNum}
+                                    className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800 border border-orange-300"
+                                  >
+                                    Ply {plyNum} Default
+                                  </span>
+                                ))}
+                            </div>
                           </td>
 
                           {/* Actions */}
@@ -793,6 +904,7 @@ export default function PrintingRatesManager() {
                 </tbody>
               </table>
             </div>
+          </div>
           </div>
         )}
 

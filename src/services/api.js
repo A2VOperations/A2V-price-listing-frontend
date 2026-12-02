@@ -290,6 +290,21 @@ export async function updatePaperMasterApi(id, payload, token = null) {
   return data.data;
 }
 
+export async function updateDefaultPlySheetsApi(defaults, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/papers/default-plies`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify({ defaults }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to update default ply sheets");
+  return data;
+}
+
 export async function deletePaperMasterApi(id, token = null) {
   const authToken = getStoredAuthToken(token);
   const headers = {};

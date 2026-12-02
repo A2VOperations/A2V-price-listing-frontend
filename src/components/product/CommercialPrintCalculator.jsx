@@ -481,6 +481,7 @@ export default function CommercialPrintCalculator({
 
   // Master Raw Sheet Size - Dictated by Layer 1 (Layers 2, 3, 4 are strictly locked to this size)
   const [layer1SheetSize, setLayer1SheetSize] = useState({ width: 18, height: 22 });
+  const hasAppliedDefaultPliesRef = React.useRef(false);
 
   // Unique raw sheet sizes available in backend database
   const availableSheetSizes = useMemo(() => {
@@ -640,44 +641,84 @@ export default function CommercialPrintCalculator({
   // Auto-sync initial ply configs when backend papers load
   useEffect(() => {
     if (backendSheets.length > 0) {
+      const applyDefaults = !hasAppliedDefaultPliesRef.current;
+      const defaultPly1 = applyDefaults
+        ? backendSheets.find((p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(1))
+        : null;
+
+      let activeSheets = backendSheets;
+      if (defaultPly1 && defaultPly1.rawWidthInch && defaultPly1.rawHeightInch) {
+        const w = Number(defaultPly1.rawWidthInch);
+        const h = Number(defaultPly1.rawHeightInch);
+        setLayer1SheetSize({ width: w, height: h });
+        const sizeFiltered = backendSheets.filter(
+          (b) =>
+            (Number(b.rawWidthInch) === w && Number(b.rawHeightInch) === h) ||
+            (Number(b.rawWidthInch) === h && Number(b.rawHeightInch) === w)
+        );
+        if (sizeFiltered.length > 0) {
+          activeSheets = sizeFiltered;
+        }
+      }
+
       setPlyConfigs((prev) => {
-        const types = Array.from(new Set(backendSheets.map((p) => p.paperType).filter(Boolean)));
+        const types = Array.from(new Set(activeSheets.map((p) => p.paperType).filter(Boolean)));
         const defaultType = types.find((t) => /news/i.test(t)) || types[0] || "Maplitho";
-        const availableGsms = backendSheets
+        const availableGsms = activeSheets
           .filter((p) => (p.paperType || "").toLowerCase() === defaultType.toLowerCase())
           .map((p) => Number(p.gsm));
         const defaultGsm = availableGsms[0] || 58;
 
         return prev.map((ply, idx) => {
+          const plyNumber = idx + 1;
+          const adminDefault = applyDefaults
+            ? activeSheets.find(
+                (p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(plyNumber)
+              ) ||
+              backendSheets.find(
+                (p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(plyNumber)
+              )
+            : null;
+
+          const desiredType = adminDefault?.paperType || ply.paperType;
+          const desiredGsm = adminDefault?.gsm || ply.gsm;
+          const desiredColour = adminDefault?.colour || ply.colour;
+
           const matchedType =
             types.find(
               (t) =>
-                t.toLowerCase() === (ply.paperType || "").toLowerCase() ||
-                (/news/i.test(t) && /news/i.test(ply.paperType))
+                t.toLowerCase() === (desiredType || "").toLowerCase() ||
+                (/news/i.test(t) && /news/i.test(desiredType))
             ) || defaultType;
 
-          const gsmsForType = backendSheets
+          const gsmsForType = activeSheets
             .filter((p) => (p.paperType || "").toLowerCase() === matchedType.toLowerCase())
             .map((p) => Number(p.gsm));
-          const matchedGsm = gsmsForType.includes(Number(ply.gsm))
-            ? Number(ply.gsm)
+          const matchedGsm = gsmsForType.includes(Number(desiredGsm))
+            ? Number(desiredGsm)
             : (gsmsForType[0] || defaultGsm);
 
-          let matchedColour = ply.colour;
-          if (idx === 0) {
+          let matchedColour = desiredColour;
+          const coloursForTypeGsm = activeSheets
+            .filter(
+              (p) =>
+                (p.paperType || "").toLowerCase() === matchedType.toLowerCase() &&
+                Number(p.gsm) === matchedGsm
+            )
+            .map((p) => p.colour);
+
+          if (adminDefault && coloursForTypeGsm.map((c) => c?.toLowerCase()).includes((adminDefault.colour || "").toLowerCase())) {
+            matchedColour = coloursForTypeGsm.find(
+              (c) => c?.toLowerCase() === adminDefault.colour.toLowerCase()
+            );
+          } else if (idx === 0 && !adminDefault) {
             matchedColour = "White";
-          } else {
-            const coloursForTypeGsm = backendSheets
-              .filter(
-                (p) =>
-                  (p.paperType || "").toLowerCase() === matchedType.toLowerCase() &&
-                  Number(p.gsm) === matchedGsm
-              )
-              .map((p) => p.colour);
-            if (coloursForTypeGsm.length > 0 && !coloursForTypeGsm.map((c) => c?.toLowerCase()).includes(ply.colour.toLowerCase())) {
-              const nonWhite = coloursForTypeGsm.find((c) => c?.toLowerCase() !== "white");
-              matchedColour = nonWhite || coloursForTypeGsm[0] || ply.colour;
-            }
+          } else if (
+            coloursForTypeGsm.length > 0 &&
+            !coloursForTypeGsm.map((c) => c?.toLowerCase()).includes((desiredColour || "").toLowerCase())
+          ) {
+            const nonWhite = coloursForTypeGsm.find((c) => c?.toLowerCase() !== "white");
+            matchedColour = nonWhite || coloursForTypeGsm[0] || desiredColour;
           }
 
           return {
@@ -688,6 +729,8 @@ export default function CommercialPrintCalculator({
           };
         });
       });
+
+      hasAppliedDefaultPliesRef.current = true;
     }
   }, [backendSheets]);
 

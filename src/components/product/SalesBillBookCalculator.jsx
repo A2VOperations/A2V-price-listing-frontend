@@ -108,7 +108,7 @@ export default function SalesBillBookCalculator() {
       inkColour: "Black",
       inkColours: ["Black"],
       printRequired: true,
-    }))
+    })),
   );
 
   // Printing & Inking
@@ -181,22 +181,40 @@ export default function SalesBillBookCalculator() {
     )
       return;
     setPliesConfig((prev) =>
-      prev.map((ply) => {
-        const validType = availablePaperTypes.includes(ply.paperType)
-          ? ply.paperType
-          : availablePaperTypes[0] || ply.paperType;
+      prev.map((ply, idx) => {
+        const plyNumber = idx + 1;
+        const defaultSheet = !ply.paperType
+          ? sizePapers.find(
+              (p) =>
+                Array.isArray(p.defaultPlies) &&
+                p.defaultPlies.includes(plyNumber),
+            ) ||
+            papers.find(
+              (p) =>
+                Array.isArray(p.defaultPlies) &&
+                p.defaultPlies.includes(plyNumber),
+            )
+          : null;
+
+        const targetType = defaultSheet?.paperType || ply.paperType;
+        const targetGsm = defaultSheet?.gsm || ply.gsm;
+        const targetColour = defaultSheet?.colour || ply.colour;
+
+        const validType = availablePaperTypes.includes(targetType)
+          ? targetType
+          : availablePaperTypes[0] || targetType;
         const validGsms = getAvailableGsms(sizePapers, validType);
-        const validGsm = validGsms.includes(Number(ply.gsm))
-          ? Number(ply.gsm)
-          : validGsms[0] || ply.gsm;
+        const validGsm = validGsms.includes(Number(targetGsm))
+          ? Number(targetGsm)
+          : validGsms[0] || targetGsm;
         const validColours = getAvailableColours(
           sizePapers,
           validType,
           validGsm,
         );
-        const validColour = validColours.includes(ply.colour)
-          ? ply.colour
-          : validColours[0] || ply.colour;
+        const validColour = validColours.includes(targetColour)
+          ? targetColour
+          : validColours[0] || targetColour;
         if (
           validType === ply.paperType &&
           validGsm === Number(ply.gsm) &&
@@ -460,7 +478,7 @@ _A2V Commercial Printing & Design Hub_`;
       {/* Main Two-Column Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Left Column: Form Controls (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-8 space-y-6">
           {/* STEP 1: Select Finished Book Size (Dropdown Way) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
@@ -493,15 +511,6 @@ _A2V Commercial Printing & Design Hub_`;
                   onChange={(e) => setSelectedSizeId(e.target.value)}
                   className="w-full text-sm font-bold pl-4 pr-10 py-3 bg-white border-2 border-orange-500/40 hover:border-orange-500 rounded-xl text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none transition-all shadow-xs appearance-none cursor-pointer"
                 >
-                  <optgroup label="⭐ Popular & Most Ordered">
-                    {SALES_BOOK_SIZE_RULES.filter((r) => r.popular).map(
-                      (rule) => (
-                        <option key={`pop-${rule.id}`} value={rule.id}>
-                          {rule.name} — {rule.dimensions} ({rule.tag})
-                        </option>
-                      ),
-                    )}
-                  </optgroup>
 
                   <optgroup label="📄 ISO Standard A-Series">
                     {SALES_BOOK_SIZE_RULES.filter(
@@ -676,9 +685,6 @@ _A2V Commercial Printing & Design Hub_`;
                   Paper Quality &amp; Colour per Layer
                 </h3>
               </div>
-              <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md font-semibold border border-emerald-200">
-                Admin Paper Masters
-              </span>
             </div>
 
             <div className="space-y-4">
@@ -687,10 +693,10 @@ _A2V Commercial Printing & Design Hub_`;
                   idx === 0
                     ? "Layer 1 - Original (Top Copy)"
                     : idx === 1
-                      ? "Layer 2 - Duplicate Copy"
+                      ? "Layer 2 - Duplicate Carbon Copy"
                       : idx === 2
-                        ? "Layer 3 - Triplicate Copy"
-                        : "Layer 4 - Quadruplicate Copy";
+                        ? "Layer 3 - Triplicate Carbon Copy"
+                        : "Layer 4 - Quadruplicate Carbon Copy";
 
                 const layerAvailableGsms = getAvailableGsms(
                   sizePapers,
@@ -727,17 +733,9 @@ _A2V Commercial Printing & Design Hub_`;
                           {layerTitle}
                         </span>
                       </div>
-
-                      {/* Live Rate Pill */}
-                      {breakdownItem.looseSheetRate && (
-                        <span className="text-[10px] text-slate-600 font-medium">
-                          ₹{breakdownItem.looseSheetRate}/sheet • ₹
-                          {breakdownItem.reamRate}/ream
-                        </span>
-                      )}
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
                       {/* Paper Type */}
                       <div>
                         <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
@@ -803,10 +801,11 @@ _A2V Commercial Printing & Design Hub_`;
                         <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
                           Ink Colour (1–4 Colours)
                         </label>
-                        <div className="flex flex-wrap gap-1">
+                        <div className="flex gap-1">
                           {["Black", "Red", "Blue", "Green"].map((col) => {
                             const selectedInks =
-                              Array.isArray(ply.inkColours) && ply.inkColours.length > 0
+                              Array.isArray(ply.inkColours) &&
+                              ply.inkColours.length > 0
                                 ? ply.inkColours
                                 : [ply.inkColour || "Black"];
                             const isSel = selectedInks.includes(col);
@@ -829,35 +828,45 @@ _A2V Commercial Printing & Design Hub_`;
                             );
                           })}
                         </div>
-                        {ply.printRequired === false && (
-                          <span className="text-[9px] block mt-1 font-semibold text-slate-500 leading-tight">
-                            No Print (Blank)
-                          </span>
-                        )}
                       </div>
-                    </div>
 
-                    <div className="pt-2 border-t border-slate-200/70 flex items-center justify-between">
-                      <label className="flex items-center gap-2 cursor-pointer text-[11px] font-semibold text-slate-700">
-                        <input
-                          type="checkbox"
-                          checked={ply.printRequired !== false}
-                          onChange={(e) =>
-                            handlePlyChange(
-                              idx,
-                              "printRequired",
-                              e.target.checked,
-                            )
-                          }
-                          className="w-3.5 h-3.5 text-orange-600 rounded"
-                        />
-                        <span>Print Required on this Layer</span>
-                      </label>
-                      {ply.printRequired === false && (
-                        <span className="text-[10px] font-bold text-slate-500 bg-slate-200/80 px-2 py-0.5 rounded">
-                          No Print (Blank Sheet)
-                        </span>
-                      )}
+                      <div className="pt-2 flex items-center justify-center gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={ply.printRequired !== false}
+                            aria-label={`Print Required on ${layerTitle}`}
+                            onClick={() =>
+                              handlePlyChange(
+                                idx,
+                                "printRequired",
+                                ply.printRequired === false,
+                              )
+                            }
+                            className={`w-12 h-6 flex items-center rounded-full p-1 transition-all cursor-pointer shrink-0 ${
+                              ply.printRequired !== false
+                                ? "bg-orange-600 justify-end"
+                                : "bg-slate-300 justify-start"
+                            }`}
+                          >
+                            <span className="bg-white w-4 h-4 rounded-full shadow-md" />
+                          </button>
+                          <span
+                            onClick={() =>
+                              handlePlyChange(
+                                idx,
+                                "printRequired",
+                                ply.printRequired === false,
+                              )
+                            }
+                            className="cursor-pointer text-[11px] font-semibold text-slate-700 select-none"
+                          >
+                            Print Required
+                          </span>
+                        </div>
+                       
+                      </div>
                     </div>
                   </div>
                 );
@@ -901,22 +910,17 @@ _A2V Commercial Printing & Design Hub_`;
                         ₹{opt.ratePerBook}/book
                       </span>
                     </div>
-                    <div className="text-[10px] text-slate-500 mt-1 line-clamp-1">
-                      {opt.description}
-                    </div>
+                   
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Serial Numbering Toggle */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <div className="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
               <div>
                 <div className="text-xs font-bold text-slate-800">
                   Consecutive Serial Numbering
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  Red ink machine numbering on each bill leaf (+₹2/book)
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -944,14 +948,10 @@ _A2V Commercial Printing & Design Hub_`;
             </div>
 
             {/* Punching / Perforation Toggle */}
-            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+            <div className="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
               <div>
                 <div className="text-xs font-bold text-slate-800">
                   Punching / Perforation
-                </div>
-                <div className="text-[11px] text-slate-500">
-                  Tear-off line perforation along the margin across all plies
-                  (+₹2/book)
                 </div>
               </div>
               <button
@@ -970,7 +970,7 @@ _A2V Commercial Printing & Design Hub_`;
         </div>
 
         {/* Right Column: Live Quotation Card & Actions (5 Cols - Sticky) */}
-        <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-6">
+        <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
           <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-xl space-y-6">
             {/* Header: Quotation Summary */}
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">

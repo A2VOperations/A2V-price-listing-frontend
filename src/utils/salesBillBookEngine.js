@@ -31,7 +31,7 @@ export const SALES_BOOK_SIZE_RULES = [
     group: "ISO A-Series",
     tag: "Office Invoice",
     description: "Standard Office Invoice & Order Book (4 out of 18×22 Sheet)",
-    popular: true,
+    popular: false,
   },
   {
     id: "a5",
@@ -45,7 +45,7 @@ export const SALES_BOOK_SIZE_RULES = [
     group: "ISO A-Series",
     tag: "Cash Memo",
     description: "Standard Retail Cash Memo & Receipt Book (8 out of 18×22 Sheet)",
-    popular: true,
+    popular: false,
   },
   {
     id: "a6",
@@ -63,20 +63,6 @@ export const SALES_BOOK_SIZE_RULES = [
   },
 
   // --- Office & US Standard ---
-  {
-    id: "letter",
-    name: "Letter",
-    dimensions: '8.50" × 11.00"',
-    widthInch: 8.5,
-    heightInch: 11.0,
-    rawSheetWidth: 18,
-    rawSheetHeight: 22,
-    yieldPerSheet: 4, // 4 finished pages per 18x22 raw sheet
-    group: "Office & Letter",
-    tag: "US Letter Invoice",
-    description: "US Letter Format Corporate Invoice Book (4 out of 18×22 Sheet)",
-    popular: true,
-  },
   {
     id: "half-letter",
     name: "Half Letter",
@@ -103,7 +89,7 @@ export const SALES_BOOK_SIZE_RULES = [
     group: "Office & Letter",
     tag: "Legal Agreement",
     description: "Full Size Agreement & Advocate Form Book (6 out of 23×36 Sheet)",
-    popular: true,
+    popular: false,
   },
 
   // --- Fractional Demy Press Cuts ---
@@ -119,7 +105,7 @@ export const SALES_BOOK_SIZE_RULES = [
     group: "Fractional Demy",
     tag: "1/4th Demy Book",
     description: "Quarter Demy Commercial Ledger & Invoice Book (4 out of 18×22 Sheet)",
-    popular: true,
+    popular: false,
   },
   {
     id: "1-5",
@@ -161,7 +147,7 @@ export const SALES_BOOK_SIZE_RULES = [
     group: "Fractional Demy",
     tag: "1/8th Demy Standard",
     description: "Traditional 1/8 Demy Retail Counter Bill Book (8 out of 18×22 Sheet)",
-    popular: true,
+    popular: false,
   },
   {
     id: "1-10",
@@ -223,59 +209,36 @@ export const SALES_BOOK_SIZE_RULES = [
 ];
 
 // ============================================================================
-// 2. STANDARD DEFAULT RATES (Used if server data is offline or initializing)
+// 2. BINDING OPTIONS
 // ============================================================================
-export const DEFAULT_PAPER_MASTERS = [
-  // 18x22 Papers
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Newspaper", gsm: 58, colour: "White", looseSheetRate: 1.20, reamRate: 520 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Newspaper", gsm: 58, colour: "Yellow", looseSheetRate: 1.25, reamRate: 545 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Newspaper", gsm: 58, colour: "Pink", looseSheetRate: 1.25, reamRate: 545 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Maplitho", gsm: 70, colour: "White", looseSheetRate: 1.50, reamRate: 700 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Maplitho", gsm: 70, colour: "Yellow", looseSheetRate: 1.55, reamRate: 725 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Maplitho", gsm: 70, colour: "Pink", looseSheetRate: 1.55, reamRate: 725 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Maplitho", gsm: 70, colour: "Blue", looseSheetRate: 1.55, reamRate: 725 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Bond", gsm: 70, colour: "White", looseSheetRate: 2.10, reamRate: 950 },
-  { rawWidthInch: 18, rawHeightInch: 22, paperType: "Bond", gsm: 80, colour: "White", looseSheetRate: 2.40, reamRate: 1100 },
-  // 23x36 Papers
-  { rawWidthInch: 23, rawHeightInch: 36, paperType: "Maplitho", gsm: 70, colour: "White", looseSheetRate: 3.10, reamRate: 1400 },
-  { rawWidthInch: 23, rawHeightInch: 36, paperType: "Maplitho", gsm: 70, colour: "Yellow", looseSheetRate: 3.15, reamRate: 1425 },
-  { rawWidthInch: 23, rawHeightInch: 36, paperType: "Maplitho", gsm: 70, colour: "Pink", looseSheetRate: 3.15, reamRate: 1425 },
-  { rawWidthInch: 23, rawHeightInch: 36, paperType: "Maplitho", gsm: 80, colour: "White", looseSheetRate: 3.50, reamRate: 1600 },
-];
-
 export const SALES_BINDING_OPTIONS = [
   {
     id: "normal",
-    name: "Normal Binding (Gatta + Cover + Tape)",
-    description: "Hardboard back gatta, cover page, cloth tape spine with heavy wire stitching",
+    name: "Normal Binding (Cover Gatta + Tape)",
     ratePerBook: 25,
     tag: "Most Popular",
   },
   {
     id: "stapler",
     name: "Stapler / Wire Stitch Binding",
-    description: "Simple economy stapler bind with light kraft paper cover",
     ratePerBook: 12,
     tag: "Economy",
   },
   {
     id: "gumming",
     name: "Top Gumming Pad (Tear-off Writing Pad)",
-    description: "Pressure sensitive top glued spine for smooth tear-off sheets",
     ratePerBook: 10,
     tag: "Pads / Slip",
   },
   {
     id: "hardbound",
     name: "Hardbound Register (Rexine Spine)",
-    description: "Heavy millboard bound with golden foil printing & leatherette/rexine spine",
     ratePerBook: 45,
     tag: "Heavy Duty",
   },
   {
     id: "spiral",
     name: "Spiral / Wire-O Bound",
-    description: "360-degree lay-flat plastic or metal wire-o binding",
     ratePerBook: 30,
     tag: "Specialty",
   },
@@ -374,8 +337,7 @@ export function selectLeastWastageSheetFromDb(
 ) {
   const pW = Number(finishedW) || 8.27;
   const pH = Number(finishedH) || 11.69;
-  const sourceList =
-    Array.isArray(papers) && papers.length > 0 ? papers : DEFAULT_PAPER_MASTERS;
+  const sourceList = Array.isArray(papers) ? papers : [];
 
   const uniqueSizes = new Map();
   sourceList.forEach((p) => {
@@ -435,7 +397,7 @@ export function selectLeastWastageSheetFromDb(
  * Filter paper records for a specific book size rule's raw sheet
  */
 export function getPapersForSizeRule(papers = [], sizeRule) {
-  const masterList = Array.isArray(papers) && papers.length > 0 ? papers : DEFAULT_PAPER_MASTERS;
+  const masterList = Array.isArray(papers) ? papers : [];
   const targetW = sizeRule.rawSheetWidth;
   const targetH = sizeRule.rawSheetHeight;
 
@@ -499,8 +461,7 @@ export function getAvailableColours(papersForSize = [], paperType = "Maplitho", 
  * Match exact paper master from database and resolve looseSheetRate & reamRate
  */
 export function resolvePaperRates(papers = [], targetW, targetH, paperType, gsm, colour) {
-  const hasDbPapers = Array.isArray(papers) && papers.length > 0;
-  const masterList = hasDbPapers ? papers : DEFAULT_PAPER_MASTERS;
+  const masterList = Array.isArray(papers) ? papers : [];
 
   const isTypeMatch = (pType, targetType) =>
     !targetType ||
@@ -544,9 +505,18 @@ export function resolvePaperRates(papers = [], targetW, targetH, paperType, gsm,
     });
   }
 
-  // 4. Only if DB list is empty/offline, use DEFAULT_PAPER_MASTERS
+  // 4. Fallback to first available DB paper if no exact/type match
   if (!match) {
-    match = hasDbPapers ? masterList[0] : DEFAULT_PAPER_MASTERS[0];
+    match = masterList[0] || null;
+  }
+
+  if (!match) {
+    return {
+      looseSheetRate: 0,
+      reamRate: 0,
+      code: `PAP-${targetW}${targetH}-${gsm || 70}`,
+      foundInDb: false,
+    };
   }
 
   const dbLoose =
