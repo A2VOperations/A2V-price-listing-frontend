@@ -15,6 +15,10 @@ import {
   deleteBindingRateApi,
   fetchFinishingRatesApi,
   updateFinishingRateApi,
+  fetchBookSizesApi,
+  createBookSizeApi,
+  updateBookSizeApi,
+  deleteBookSizeApi,
 } from "@/services/api";
 import {
   FiSliders,
@@ -22,6 +26,7 @@ import {
   FiLayers,
   FiScissors,
   FiHash,
+  FiGrid,
   FiEdit,
   FiTrash2,
   FiPlus,
@@ -48,6 +53,7 @@ export default function PrintingRatesManager() {
   const [printingRates, setPrintingRates] = useState([]);
   const [bindingRates, setBindingRates] = useState([]);
   const [finishingRates, setFinishingRates] = useState([]);
+  const [bookSizes, setBookSizes] = useState([]);
 
   // Default 1-4 Ply Paper Sheet Mapping
   const [defaultPlyMap, setDefaultPlyMap] = useState({ 1: "", 2: "", 3: "", 4: "" });
@@ -99,6 +105,8 @@ export default function PrintingRatesManager() {
     bindingCode: "",
     finishedSizeCategory: "All",
     ratePerBook: "",
+    plyRates: { 1: "", 2: "", 3: "", 4: "" },
+    sizePlyRates: [],
     description: "",
   });
   const [isAddingBinding, setIsAddingBinding] = useState(false);
@@ -108,6 +116,8 @@ export default function PrintingRatesManager() {
     bindingType: "",
     finishedSizeCategory: "All",
     ratePerBook: "",
+    plyRates: { 1: "", 2: "", 3: "", 4: "" },
+    sizePlyRates: [],
     description: "",
     notes: "",
   });
@@ -117,16 +127,47 @@ export default function PrintingRatesManager() {
   const [finishingRateForm, setFinishingRateForm] = useState({ ratePerBook: "", notes: "" });
   const [isSavingFinishingRate, setIsSavingFinishingRate] = useState(false);
 
+  // BOOK SIZE MODALS STATE
+  const [isAddSizeOpen, setIsAddSizeOpen] = useState(false);
+  const [newSizeForm, setNewSizeForm] = useState({
+    name: "",
+    sizeId: "",
+    widthInch: "",
+    heightInch: "",
+    rawSheetWidth: "18",
+    rawSheetHeight: "22",
+    yieldPerSheet: "4",
+    group: "ISO A-Series",
+    tag: "",
+    description: "",
+  });
+  const [isAddingSize, setIsAddingSize] = useState(false);
+
+  const [editingSize, setEditingSize] = useState(null);
+  const [editSizeForm, setEditSizeForm] = useState({
+    name: "",
+    widthInch: "",
+    heightInch: "",
+    rawSheetWidth: "",
+    rawSheetHeight: "",
+    yieldPerSheet: "",
+    group: "",
+    tag: "",
+    description: "",
+  });
+  const [isUpdatingSize, setIsUpdatingSize] = useState(false);
+
   // Load all rates
   const loadAllRates = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
-      const [papersData, printData, bindData, finishData] = await Promise.all([
+      const [papersData, printData, bindData, finishData, sizesData] = await Promise.all([
         fetchPaperMastersApi({}, token),
         fetchPrintingRatesApi(),
         fetchBindingRatesApi(),
         fetchFinishingRatesApi(),
+        fetchBookSizesApi(),
       ]);
 
       const papersList = Array.isArray(papersData) ? papersData : [];
@@ -146,6 +187,7 @@ export default function PrintingRatesManager() {
       setPrintingRates(Array.isArray(printData) ? printData : []);
       setBindingRates(Array.isArray(bindData) ? bindData : []);
       setFinishingRates(Array.isArray(finishData) ? finishData : []);
+      setBookSizes(Array.isArray(sizesData) ? sizesData : []);
     } catch (err) {
       console.error("Failed to fetch printing masters:", err);
       setError(err.message || "Failed to load master rates from database.");
@@ -328,8 +370,9 @@ export default function PrintingRatesManager() {
     setError("");
     setSuccessMsg("");
 
-    if (!newBindingForm.bindingType.trim() || newBindingForm.ratePerBook === "") {
-      setError("Binding style name and rate per book are required.");
+    const baseRate = newBindingForm.ratePerBook !== "" ? newBindingForm.ratePerBook : newBindingForm.plyRates?.[1];
+    if (!newBindingForm.bindingType.trim() || baseRate === "" || baseRate === undefined) {
+      setError("Binding style name and 1-Ply / base rate are required.");
       return;
     }
 
@@ -340,7 +383,9 @@ export default function PrintingRatesManager() {
           bindingType: newBindingForm.bindingType.trim(),
           bindingCode: newBindingForm.bindingCode.trim() || undefined,
           finishedSizeCategory: newBindingForm.finishedSizeCategory.trim() || "All",
-          ratePerUnit: Number(newBindingForm.ratePerBook),
+          ratePerUnit: Number(baseRate),
+          plyRates: newBindingForm.plyRates,
+          sizePlyRates: newBindingForm.sizePlyRates,
           description: newBindingForm.description.trim(),
         },
         token
@@ -352,6 +397,8 @@ export default function PrintingRatesManager() {
         bindingCode: "",
         finishedSizeCategory: "All",
         ratePerBook: "",
+        plyRates: { 1: "", 2: "", 3: "", 4: "" },
+        sizePlyRates: [],
         description: "",
       });
       loadAllRates();
@@ -371,12 +418,15 @@ export default function PrintingRatesManager() {
 
     try {
       setIsSavingBindingRate(true);
+      const baseRate = bindingRateForm.ratePerBook !== "" ? bindingRateForm.ratePerBook : bindingRateForm.plyRates?.[1];
       await updateBindingRateApi(
         editingBindingRate.bindingCode,
         {
           bindingType: bindingRateForm.bindingType.trim(),
           finishedSizeCategory: bindingRateForm.finishedSizeCategory.trim() || "All",
-          ratePerUnit: Number(bindingRateForm.ratePerBook),
+          ratePerUnit: Number(baseRate),
+          plyRates: bindingRateForm.plyRates,
+          sizePlyRates: bindingRateForm.sizePlyRates,
           description: bindingRateForm.description,
           notes: bindingRateForm.notes,
         },
@@ -432,6 +482,123 @@ export default function PrintingRatesManager() {
       setError(err.message || "Failed to update finishing rate.");
     } finally {
       setIsSavingFinishingRate(false);
+    }
+  };
+
+  // Handle Add Book Size Submit
+  const handleAddSizeSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+    setSuccessMsg("");
+
+    if (!newSizeForm.name.trim() || !newSizeForm.widthInch || !newSizeForm.heightInch) {
+      setError("Size name, width, and height are required.");
+      return;
+    }
+
+    try {
+      setIsAddingSize(true);
+      await createBookSizeApi(
+        {
+          name: newSizeForm.name.trim(),
+          sizeId: newSizeForm.sizeId.trim() || undefined,
+          widthInch: Number(newSizeForm.widthInch),
+          heightInch: Number(newSizeForm.heightInch),
+          rawSheetWidth: Number(newSizeForm.rawSheetWidth) || 18,
+          rawSheetHeight: Number(newSizeForm.rawSheetHeight) || 22,
+          yieldPerSheet: Number(newSizeForm.yieldPerSheet) || 4,
+          group: newSizeForm.group.trim() || "ISO A-Series",
+          tag: newSizeForm.tag.trim(),
+          description: newSizeForm.description.trim(),
+        },
+        token
+      );
+      setSuccessMsg(`Book size '${newSizeForm.name.trim()}' added successfully!`);
+      setIsAddSizeOpen(false);
+      setNewSizeForm({
+        name: "",
+        sizeId: "",
+        widthInch: "",
+        heightInch: "",
+        rawSheetWidth: "18",
+        rawSheetHeight: "22",
+        yieldPerSheet: "4",
+        group: "ISO A-Series",
+        tag: "",
+        description: "",
+      });
+      loadAllRates();
+    } catch (err) {
+      setError(err.message || "Failed to add book size.");
+    } finally {
+      setIsAddingSize(false);
+    }
+  };
+
+  // Open Edit Book Size Modal
+  const openEditSizeModal = (s) => {
+    setEditingSize(s);
+    setEditSizeForm({
+      name: s.name || "",
+      widthInch: s.widthInch ?? "",
+      heightInch: s.heightInch ?? "",
+      rawSheetWidth: s.rawSheetWidth ?? 18,
+      rawSheetHeight: s.rawSheetHeight ?? 22,
+      yieldPerSheet: s.yieldPerSheet ?? 4,
+      group: s.group || "ISO A-Series",
+      tag: s.tag || "",
+      description: s.description || "",
+    });
+    setError("");
+  };
+
+  // Handle Edit Book Size Submit
+  const handleEditSizeSubmit = async (e) => {
+    e.preventDefault();
+    if (!editingSize) return;
+    setError("");
+    setSuccessMsg("");
+
+    try {
+      setIsUpdatingSize(true);
+      await updateBookSizeApi(
+        editingSize.sizeId || editingSize.id,
+        {
+          name: editSizeForm.name.trim(),
+          widthInch: Number(editSizeForm.widthInch),
+          heightInch: Number(editSizeForm.heightInch),
+          rawSheetWidth: Number(editSizeForm.rawSheetWidth),
+          rawSheetHeight: Number(editSizeForm.rawSheetHeight),
+          yieldPerSheet: Number(editSizeForm.yieldPerSheet),
+          group: editSizeForm.group.trim() || "ISO A-Series",
+          tag: editSizeForm.tag.trim(),
+          description: editSizeForm.description,
+        },
+        token
+      );
+      setSuccessMsg(`Book size '${editSizeForm.name.trim()}' updated!`);
+      setEditingSize(null);
+      loadAllRates();
+    } catch (err) {
+      setError(err.message || "Failed to update book size.");
+    } finally {
+      setIsUpdatingSize(false);
+    }
+  };
+
+  // Handle Delete Book Size
+  const handleDeleteSize = async (s) => {
+    const id = s.sizeId || s.id;
+    if (window.confirm(`Are you sure you want to delete book size "${s.name}" (${s.dimensions})?`)) {
+      try {
+        setError("");
+        setSuccessMsg("");
+        await deleteBookSizeApi(id, token);
+        setSuccessMsg(`Book size '${s.name}' deleted.`);
+        loadAllRates();
+      } catch (err) {
+        setError(err.message || "Failed to delete book size.");
+      }
     }
   };
 
@@ -642,6 +809,18 @@ export default function PrintingRatesManager() {
           >
             <FiHash className="w-4 h-4 text-orange-500" />
             <span>Finishing Rates</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab("sizes")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === "sizes"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            }`}
+          >
+            <FiGrid className="w-4 h-4 text-orange-500" />
+            <span>Book Sizes ({bookSizes.length})</span>
           </button>
         </div>
 
@@ -1167,7 +1346,22 @@ export default function PrintingRatesManager() {
                             {b.description}
                           </td>
                           <td className="py-3.5 px-4 font-mono font-bold text-slate-900 text-sm">
-                            ₹{displayRate}
+                            <div>₹{displayRate}</div>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {[1, 2, 3, 4].map((ply) => {
+                                const pRate = b.plyRates?.[ply] ?? b.plyRates?.[String(ply)] ?? displayRate;
+                                return (
+                                  <span key={ply} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">
+                                    {ply}P: ₹{pRate}
+                                  </span>
+                                );
+                              })}
+                              {Array.isArray(b.sizePlyRates) && b.sizePlyRates.length > 0 && (
+                                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200">
+                                  +{b.sizePlyRates.length} size{b.sizePlyRates.length > 1 ? "s" : ""}
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-3.5 px-4 sm:px-6 text-right">
                             <div className="flex items-center justify-end gap-1.5">
@@ -1179,6 +1373,15 @@ export default function PrintingRatesManager() {
                                     bindingType: displayName,
                                     finishedSizeCategory: b.finishedSizeCategory || "All",
                                     ratePerBook: displayRate,
+                                    plyRates: {
+                                      1: b.plyRates?.[1] ?? b.plyRates?.["1"] ?? displayRate,
+                                      2: b.plyRates?.[2] ?? b.plyRates?.["2"] ?? displayRate,
+                                      3: b.plyRates?.[3] ?? b.plyRates?.["3"] ?? displayRate,
+                                      4: b.plyRates?.[4] ?? b.plyRates?.["4"] ?? displayRate,
+                                    },
+                                    sizePlyRates: Array.isArray(b.sizePlyRates)
+                                      ? b.sizePlyRates.map((sr) => ({ ...sr }))
+                                      : [],
                                     description: b.description || "",
                                     notes: "",
                                   });
@@ -1255,6 +1458,100 @@ export default function PrintingRatesManager() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* ============================================================== */}
+        {/* TAB 6: BOOK SIZES & CUTTING YIELD */}
+        {/* ============================================================== */}
+        {activeTab === "sizes" && (
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black text-slate-900">Bill Book Finished Sizes &amp; Sheet Yield</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  Manage finished book dimensions, raw sheet mappings, and cutting yield. Live changes appear in the Bill Book Sales calculator.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setIsAddSizeOpen(true);
+                }}
+                className="w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center gap-2 transition-all cursor-pointer shrink-0"
+              >
+                <FiPlus className="w-4 h-4" /> Add Book Size
+              </button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50/80 text-slate-500 font-bold uppercase text-[10px] tracking-wider border-b border-slate-100">
+                  <tr>
+                    <th className="py-3 px-4 sm:px-6">Size Name</th>
+                    <th className="py-3 px-4">Finished Dimensions</th>
+                    <th className="py-3 px-4">Raw Sheet &amp; Yield</th>
+                    <th className="py-3 px-4">Group</th>
+                    <th className="py-3 px-4 sm:px-6 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {bookSizes.length === 0 ? (
+                    <tr>
+                      <td colSpan="5" className="py-10 text-center text-slate-400">
+                        No book sizes configured. Click &quot;Add Book Size&quot; to create one.
+                      </td>
+                    </tr>
+                  ) : (
+                    bookSizes.map((s) => (
+                      <tr key={s.sizeId || s.id} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3.5 px-4 sm:px-6">
+                          <div className="font-bold text-slate-900">{s.name}</div>
+                          {s.tag && (
+                            <span className="inline-block mt-0.5 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700 border border-orange-200">
+                              {s.tag}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-4 font-mono font-bold text-slate-800">
+                          {s.dimensions || `${s.widthInch}" × ${s.heightInch}"`}
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-700">
+                          <span className="font-mono font-bold">{s.rawSheetWidth}×{s.rawSheetHeight}</span>
+                          <span className="text-slate-400 mx-1.5">•</span>
+                          <span className="font-semibold text-emerald-700">{s.yieldPerSheet} out / sheet</span>
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                            {s.group}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 sm:px-6 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openEditSizeModal(s)}
+                              className="px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <FiEdit className="w-3.5 h-3.5" /> Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteSize(s)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
+                              title="Delete book size"
+                            >
+                              <FiTrash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
@@ -1364,17 +1661,32 @@ export default function PrintingRatesManager() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    5. Rim Price (₹ per 500s) <span className="text-rose-500">*</span>
+                    5. Rim / Packet Price (₹ per 500s) <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    placeholder="e.g. 520"
-                    value={newSheetForm.reamRate}
-                    onChange={(e) => setNewSheetForm({ ...newSheetForm, reamRate: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
-                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      placeholder="e.g. 520"
+                      value={newSheetForm.reamRate}
+                      onChange={(e) => setNewSheetForm({ ...newSheetForm, reamRate: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pkt = Number(newSheetForm.reamRate);
+                        if (pkt > 0) {
+                          setNewSheetForm({ ...newSheetForm, looseSheetRate: (pkt / 500).toFixed(2) });
+                        }
+                      }}
+                      title="Set Loose Sheet Price from Packet (Packet ÷ 500)"
+                      className="px-2.5 py-2 text-[10px] font-bold bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl whitespace-nowrap cursor-pointer"
+                    >
+                      ÷500
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1531,16 +1843,31 @@ export default function PrintingRatesManager() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    5. Rim Price (₹ per 500s) <span className="text-rose-500">*</span>
+                    5. Rim / Packet Price (₹ per 500s) <span className="text-rose-500">*</span>
                   </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={editSheetForm.reamRate}
-                    onChange={(e) => setEditSheetForm({ ...editSheetForm, reamRate: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
-                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      value={editSheetForm.reamRate}
+                      onChange={(e) => setEditSheetForm({ ...editSheetForm, reamRate: e.target.value })}
+                      className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pkt = Number(editSheetForm.reamRate);
+                        if (pkt > 0) {
+                          setEditSheetForm({ ...editSheetForm, looseSheetRate: (pkt / 500).toFixed(2) });
+                        }
+                      }}
+                      title="Set Loose Sheet Price from Packet (Packet ÷ 500)"
+                      className="px-2.5 py-2 text-[10px] font-bold bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl whitespace-nowrap cursor-pointer"
+                    >
+                      ÷500
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1663,15 +1990,15 @@ export default function PrintingRatesManager() {
       {/* ============================================================== */}
       {isAddBindingOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+          <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl border border-slate-200">
+            <div className="bg-slate-900 text-white p-5 flex items-center justify-between sticky top-0 z-10">
               <div className="flex items-center gap-2.5">
                 <div className="p-2 bg-orange-600 rounded-xl">
                   <FiPlus className="w-4 h-4 text-white" />
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-white">Add Binding Rate</h3>
-                  <p className="text-[11px] text-slate-400">Create a new book binding style &amp; rate</p>
+                  <p className="text-[11px] text-slate-400">Set rates by 1–4 Ply copies &amp; per Book Size</p>
                 </div>
               </div>
               <button onClick={() => setIsAddBindingOpen(false)} className="text-slate-400 hover:text-white p-1">
@@ -1680,34 +2007,18 @@ export default function PrintingRatesManager() {
             </div>
 
             <form onSubmit={handleAddBindingSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Binding Style Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Spiral / Wire-O Bound"
-                  value={newBindingForm.bindingType}
-                  onChange={(e) => setNewBindingForm({ ...newBindingForm, bindingType: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Rate Per Book (₹) <span className="text-rose-500">*</span>
+                    Binding Style Name <span className="text-rose-500">*</span>
                   </label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
                     required
-                    placeholder="e.g. 30"
-                    value={newBindingForm.ratePerBook}
-                    onChange={(e) => setNewBindingForm({ ...newBindingForm, ratePerBook: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                    placeholder="e.g. Spiral / Wire-O Bound"
+                    value={newBindingForm.bindingType}
+                    onChange={(e) => setNewBindingForm({ ...newBindingForm, bindingType: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
                   />
                 </div>
                 <div>
@@ -1722,6 +2033,141 @@ export default function PrintingRatesManager() {
                     className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono"
                   />
                 </div>
+              </div>
+
+              {/* Default Rates by Number of Copies (1-Ply, 2-Ply, 3-Ply, 4-Ply) */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">
+                    Default Binding Price by Copies (1–4 Ply) <span className="text-rose-500">*</span>
+                  </span>
+                  <span className="text-[10px] text-slate-500">₹ per book (used if size has no override)</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {[1, 2, 3, 4].map((ply) => (
+                    <div key={ply}>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {ply}-Ply (₹)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required={ply === 1}
+                        placeholder="0"
+                        value={newBindingForm.plyRates?.[ply] ?? ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewBindingForm((prev) => ({
+                            ...prev,
+                            ratePerBook: ply === 1 ? val : prev.ratePerBook,
+                            plyRates: { ...prev.plyRates, [ply]: val },
+                          }));
+                        }}
+                        className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Size-Specific Binding Rates */}
+              <div className="p-3.5 rounded-2xl bg-orange-50/50 border border-orange-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-800 block">
+                      Size-Specific Binding Rates (Optional)
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      Set different 1–4 Ply prices for A4, A5, 1/8, etc.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstSize = bookSizes[0];
+                      setNewBindingForm((prev) => ({
+                        ...prev,
+                        sizePlyRates: [
+                          ...(prev.sizePlyRates || []),
+                          {
+                            sizeId: firstSize?.sizeId || firstSize?.id || "a4",
+                            sizeName: firstSize?.name || "A4",
+                            ply1: prev.plyRates?.[1] ?? "",
+                            ply2: prev.plyRates?.[2] ?? "",
+                            ply3: prev.plyRates?.[3] ?? "",
+                            ply4: prev.plyRates?.[4] ?? "",
+                          },
+                        ],
+                      }));
+                    }}
+                    className="px-2.5 py-1.5 text-[11px] font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-lg flex items-center gap-1 cursor-pointer"
+                  >
+                    <FiPlus className="w-3 h-3" /> Add Size
+                  </button>
+                </div>
+
+                {(newBindingForm.sizePlyRates || []).map((row, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-end bg-white p-2.5 rounded-xl border border-orange-200/80">
+                    <div className="col-span-4 sm:col-span-3">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">Book Size</label>
+                      <select
+                        value={row.sizeId}
+                        onChange={(e) => {
+                          const sId = e.target.value;
+                          const matched = bookSizes.find((bs) => (bs.sizeId || bs.id) === sId);
+                          setNewBindingForm((prev) => {
+                            const updated = [...prev.sizePlyRates];
+                            updated[idx] = { ...updated[idx], sizeId: sId, sizeName: matched?.name || sId };
+                            return { ...prev, sizePlyRates: updated };
+                          });
+                        }}
+                        className="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg font-bold"
+                      >
+                        {bookSizes.map((bs) => (
+                          <option key={bs.sizeId || bs.id} value={bs.sizeId || bs.id}>
+                            {bs.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {[1, 2, 3, 4].map((ply) => (
+                      <div key={ply} className="col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-1">{ply}P (₹)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={row[`ply${ply}`] ?? ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setNewBindingForm((prev) => {
+                              const updated = [...prev.sizePlyRates];
+                              updated[idx] = { ...updated[idx], [`ply${ply}`]: val };
+                              return { ...prev, sizePlyRates: updated };
+                            });
+                          }}
+                          className="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold"
+                        />
+                      </div>
+                    ))}
+                    <div className="col-span-12 sm:col-span-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNewBindingForm((prev) => ({
+                            ...prev,
+                            sizePlyRates: prev.sizePlyRates.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        title="Remove size override"
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               <div>
@@ -1761,8 +2207,8 @@ export default function PrintingRatesManager() {
       {/* ============================================================== */}
       {editingBindingRate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+          <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl border border-slate-200">
+            <div className="bg-slate-900 text-white p-5 flex items-center justify-between sticky top-0 z-10">
               <div>
                 <h3 className="text-sm font-bold text-white">Update Binding Rate</h3>
                 <p className="text-[11px] text-slate-400">{editingBindingRate.bindingCode}</p>
@@ -1773,32 +2219,17 @@ export default function PrintingRatesManager() {
             </div>
 
             <form onSubmit={handleBindingRateSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Binding Style Name <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={bindingRateForm.bindingType}
-                  onChange={(e) => setBindingRateForm({ ...bindingRateForm, bindingType: e.target.value })}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Rate Per Book (₹) <span className="text-rose-500">*</span>
+                    Binding Style Name <span className="text-rose-500">*</span>
                   </label>
                   <input
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
                     required
-                    value={bindingRateForm.ratePerBook}
-                    onChange={(e) => setBindingRateForm({ ...bindingRateForm, ratePerBook: e.target.value })}
-                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                    value={bindingRateForm.bindingType}
+                    onChange={(e) => setBindingRateForm({ ...bindingRateForm, bindingType: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
                   />
                 </div>
                 <div>
@@ -1812,6 +2243,140 @@ export default function PrintingRatesManager() {
                     className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
                   />
                 </div>
+              </div>
+
+              {/* Default Rates by Number of Copies (1-Ply, 2-Ply, 3-Ply, 4-Ply) */}
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-800">
+                    Default Binding Price by Copies (1–4 Ply) <span className="text-rose-500">*</span>
+                  </span>
+                  <span className="text-[10px] text-slate-500">₹ per book (used if size has no override)</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {[1, 2, 3, 4].map((ply) => (
+                    <div key={ply}>
+                      <label className="block text-[11px] font-bold text-slate-600 mb-1">
+                        {ply}-Ply (₹)
+                      </label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        required={ply === 1}
+                        value={bindingRateForm.plyRates?.[ply] ?? ""}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setBindingRateForm((prev) => ({
+                            ...prev,
+                            ratePerBook: ply === 1 ? val : prev.ratePerBook,
+                            plyRates: { ...prev.plyRates, [ply]: val },
+                          }));
+                        }}
+                        className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 font-mono font-bold"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Size-Specific Binding Rates */}
+              <div className="p-3.5 rounded-2xl bg-orange-50/50 border border-orange-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-xs font-bold text-slate-800 block">
+                      Size-Specific Binding Rates (Optional)
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      Set different 1–4 Ply prices for A4, A5, 1/8, etc.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const firstSize = bookSizes[0];
+                      setBindingRateForm((prev) => ({
+                        ...prev,
+                        sizePlyRates: [
+                          ...(prev.sizePlyRates || []),
+                          {
+                            sizeId: firstSize?.sizeId || firstSize?.id || "a4",
+                            sizeName: firstSize?.name || "A4",
+                            ply1: prev.plyRates?.[1] ?? "",
+                            ply2: prev.plyRates?.[2] ?? "",
+                            ply3: prev.plyRates?.[3] ?? "",
+                            ply4: prev.plyRates?.[4] ?? "",
+                          },
+                        ],
+                      }));
+                    }}
+                    className="px-2.5 py-1.5 text-[11px] font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-lg flex items-center gap-1 cursor-pointer"
+                  >
+                    <FiPlus className="w-3 h-3" /> Add Size
+                  </button>
+                </div>
+
+                {(bindingRateForm.sizePlyRates || []).map((row, idx) => (
+                  <div key={idx} className="grid grid-cols-12 gap-2 items-end bg-white p-2.5 rounded-xl border border-orange-200/80">
+                    <div className="col-span-4 sm:col-span-3">
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">Book Size</label>
+                      <select
+                        value={row.sizeId}
+                        onChange={(e) => {
+                          const sId = e.target.value;
+                          const matched = bookSizes.find((bs) => (bs.sizeId || bs.id) === sId);
+                          setBindingRateForm((prev) => {
+                            const updated = [...prev.sizePlyRates];
+                            updated[idx] = { ...updated[idx], sizeId: sId, sizeName: matched?.name || sId };
+                            return { ...prev, sizePlyRates: updated };
+                          });
+                        }}
+                        className="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg font-bold"
+                      >
+                        {bookSizes.map((bs) => (
+                          <option key={bs.sizeId || bs.id} value={bs.sizeId || bs.id}>
+                            {bs.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    {[1, 2, 3, 4].map((ply) => (
+                      <div key={ply} className="col-span-2">
+                        <label className="block text-[10px] font-bold text-slate-500 mb-1">{ply}P (₹)</label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={row[`ply${ply}`] ?? ""}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setBindingRateForm((prev) => {
+                              const updated = [...prev.sizePlyRates];
+                              updated[idx] = { ...updated[idx], [`ply${ply}`]: val };
+                              return { ...prev, sizePlyRates: updated };
+                            });
+                          }}
+                          className="w-full px-2 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded-lg font-mono font-bold"
+                        />
+                      </div>
+                    ))}
+                    <div className="col-span-12 sm:col-span-1 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBindingRateForm((prev) => ({
+                            ...prev,
+                            sizePlyRates: prev.sizePlyRates.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                        title="Remove size override"
+                      >
+                        <FiTrash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               <div>
@@ -1902,6 +2467,348 @@ export default function PrintingRatesManager() {
                   className="px-5 py-2.5 text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-70"
                 >
                   {isSavingFinishingRate ? "Saving..." : "Save Rate Changes"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL 6A: ADD BOOK SIZE */}
+      {/* ============================================================== */}
+      {isAddSizeOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 bg-orange-600 rounded-xl">
+                  <FiPlus className="w-4 h-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-white">Add Book Size</h3>
+                  <p className="text-[11px] text-slate-400">Add a finished bill book size &amp; sheet yield rule</p>
+                </div>
+              </div>
+              <button onClick={() => setIsAddSizeOpen(false)} className="text-slate-400 hover:text-white p-1">
+                <FiX className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddSizeSubmit} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Size Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. A4, 1/8, Custom"
+                    value={newSizeForm.name}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Group
+                  </label>
+                  <select
+                    value={newSizeForm.group}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, group: e.target.value })}
+                    className="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                  >
+                    <option value="ISO A-Series">ISO A-Series</option>
+                    <option value="Office & Letter">Office &amp; Letter</option>
+                    <option value="Fractional Demy">Fractional Demy</option>
+                    <option value="Specialty">Specialty</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Finished Width (inch) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.1"
+                    required
+                    placeholder="e.g. 8.27"
+                    value={newSizeForm.widthInch}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, widthInch: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Finished Height (inch) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.1"
+                    required
+                    placeholder="e.g. 11.69"
+                    value={newSizeForm.heightInch}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, heightInch: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Raw Width (in)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    required
+                    value={newSizeForm.rawSheetWidth}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, rawSheetWidth: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Raw Height (in)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    required
+                    value={newSizeForm.rawSheetHeight}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, rawSheetHeight: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Yield / Sheet
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={newSizeForm.yieldPerSheet}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, yieldPerSheet: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Tag (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Office Invoice"
+                    value={newSizeForm.tag}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, tag: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Size ID (Optional)</label>
+                  <input
+                    type="text"
+                    placeholder="Auto-generated"
+                    value={newSizeForm.sizeId}
+                    onChange={(e) => setNewSizeForm({ ...newSizeForm, sizeId: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Standard Office Invoice & Order Book"
+                  value={newSizeForm.description}
+                  onChange={(e) => setNewSizeForm({ ...newSizeForm, description: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddSizeOpen(false)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isAddingSize}
+                  className="px-5 py-2.5 text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-70"
+                >
+                  {isAddingSize ? "Adding..." : "Add Book Size"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================================== */}
+      {/* MODAL 6B: EDIT BOOK SIZE */}
+      {/* ============================================================== */}
+      {editingSize && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+            <div className="bg-slate-900 text-white p-5 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-white">Edit Book Size</h3>
+                <p className="text-[11px] text-slate-400">ID: {editingSize.sizeId || editingSize.id}</p>
+              </div>
+              <button onClick={() => setEditingSize(null)} className="text-slate-400 hover:text-white p-1">
+                <FiX className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleEditSizeSubmit} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Size Name <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editSizeForm.name}
+                    onChange={(e) => setEditSizeForm({ ...editSizeForm, name: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Group
+                  </label>
+                  <select
+                    value={editSizeForm.group}
+                    onChange={(e) => setEditSizeForm({ ...editSizeForm, group: e.target.value })}
+                    className="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                  >
+                    <option value="ISO A-Series">ISO A-Series</option>
+                    <option value="Office & Letter">Office &amp; Letter</option>
+                    <option value="Fractional Demy">Fractional Demy</option>
+                    <option value="Specialty">Specialty</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Finished Width (inch) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.1"
+                    required
+                    value={editSizeForm.widthInch}
+                    onChange={(e) => setEditSizeForm({ ...editSizeForm, widthInch: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Finished Height (inch) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.1"
+                    required
+                    value={editSizeForm.heightInch}
+                    onChange={(e) => setEditSizeForm({ ...editSizeForm, heightInch: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Raw Width (in)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    required
+                    value={editSizeForm.rawSheetWidth}
+                    onChange={(e) => setEditSizeForm({ ...editSizeForm, rawSheetWidth: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Raw Height (in)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    min="1"
+                    required
+                    value={editSizeForm.rawSheetHeight}
+                    onChange={(e) => setEditSizeForm({ ...editSizeForm, rawSheetHeight: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Yield / Sheet</label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={editSizeForm.yieldPerSheet}
+                    onChange={(e) => setEditSizeForm({ ...editSizeForm, yieldPerSheet: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Tag</label>
+                <input
+                  type="text"
+                  value={editSizeForm.tag}
+                  onChange={(e) => setEditSizeForm({ ...editSizeForm, tag: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
+                <input
+                  type="text"
+                  value={editSizeForm.description}
+                  onChange={(e) => setEditSizeForm({ ...editSizeForm, description: e.target.value })}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-orange-500 focus:bg-white font-medium"
+                />
+              </div>
+
+              <div className="pt-3 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingSize(null)}
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isUpdatingSize}
+                  className="px-5 py-2.5 text-xs font-bold bg-orange-600 hover:bg-orange-500 text-white rounded-xl shadow-md transition-all flex items-center gap-2 cursor-pointer disabled:opacity-70"
+                >
+                  {isUpdatingSize ? "Saving..." : "Save Size Changes"}
                 </button>
               </div>
             </form>

@@ -431,3 +431,56 @@ export async function updateFinishingRateApi(serviceKey, payload, token) {
   if (!res.ok) throw new Error(data.message || "Failed to update finishing rate");
   return data.data;
 }
+
+export async function fetchBookSizesApi() {
+  const res = await fetch(`${API_BASE}/api/masters/book-sizes`, {
+    cache: "no-store",
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to fetch book sizes");
+  return data.data;
+}
+
+export async function createBookSizeApi(payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/book-sizes`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to create book size");
+  return data.data;
+}
+
+export async function updateBookSizeApi(sizeId, payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/book-sizes/${encodeURIComponent(sizeId)}`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to update book size");
+  return data.data;
+}
+
+export async function deleteBookSizeApi(sizeId, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {};
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/book-sizes/${encodeURIComponent(sizeId)}`, {
+    method: "DELETE",
+    headers,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to delete book size");
+  return data;
+}

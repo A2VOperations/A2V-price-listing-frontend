@@ -29,6 +29,7 @@ import {
   generateGeneralProductQuotationPdf,
   generateVendorJobCardPdf,
 } from "@/lib/generateQuotationPdf";
+import { resolveBindingRateForSizeAndPly } from "@/utils/salesBillBookEngine";
 
 // Standard commercial finished sizes (calibrated for Indian commercial print shops)
 const PRESET_SIZES = [
@@ -845,13 +846,15 @@ export default function CommercialPrintCalculator({
       const dbMatch = bindingRates.find(
         (b) => b.bindingCode === code || b.bindingType?.toLowerCase().includes(opt.id)
       );
-      const liveRate = dbMatch?.ratePerUnit ?? dbMatch?.ratePerBook;
+      const liveRate = dbMatch
+        ? resolveBindingRateForSizeAndPly(dbMatch, sizePreset, plyCount)
+        : undefined;
       return {
         ...opt,
         rate: liveRate !== undefined ? Number(liveRate) : opt.rate,
       };
     });
-  }, [bindingRates]);
+  }, [bindingRates, sizePreset, plyCount]);
 
   // Active Binding Rate
   const activeBindingObj =

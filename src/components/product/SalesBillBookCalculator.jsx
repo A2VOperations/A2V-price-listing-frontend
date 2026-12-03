@@ -16,6 +16,7 @@ import {
   fetchPrintingRatesApi,
   fetchBindingRatesApi,
   fetchFinishingRatesApi,
+  fetchBookSizesApi,
 } from "@/services/api";
 import {
   SALES_BOOK_SIZE_RULES,
@@ -25,6 +26,7 @@ import {
   getAvailableGsms,
   getAvailableColours,
   selectLeastWastageSheetFromDb,
+  resolveBindingRateForSizeAndPly,
   calculateSalesBillBookQuote,
 } from "@/utils/salesBillBookEngine";
 import { generateGeneralProductQuotationPdf } from "@/lib/generateQuotationPdf";
@@ -40,6 +42,7 @@ export default function SalesBillBookCalculator() {
   const [printingRates, setPrintingRates] = useState([]);
   const [bindingRates, setBindingRates] = useState([]);
   const [finishingRates, setFinishingRates] = useState([]);
+  const [bookSizes, setBookSizes] = useState([]);
   const [loadingMasters, setLoadingMasters] = useState(true);
   const [dbConnected, setDbConnected] = useState(false);
 
@@ -47,12 +50,13 @@ export default function SalesBillBookCalculator() {
   const loadAdminMasters = useCallback(async () => {
     try {
       setLoadingMasters(true);
-      const [papersRes, printRes, bindRes, finishRes] =
+      const [papersRes, printRes, bindRes, finishRes, sizesRes] =
         await Promise.allSettled([
           fetchPaperMastersApi(),
           fetchPrintingRatesApi(),
           fetchBindingRatesApi(),
           fetchFinishingRatesApi(),
+          fetchBookSizesApi(),
         ]);
 
       if (papersRes.status === "fulfilled" && Array.isArray(papersRes.value)) {
@@ -67,6 +71,9 @@ export default function SalesBillBookCalculator() {
       }
       if (finishRes.status === "fulfilled" && Array.isArray(finishRes.value)) {
         setFinishingRates(finishRes.value);
+      }
+      if (sizesRes.status === "fulfilled" && Array.isArray(sizesRes.value)) {
+        setBookSizes(sizesRes.value);
       }
     } catch (err) {
       console.warn(
@@ -124,11 +131,11 @@ export default function SalesBillBookCalculator() {
         id: b.bindingCode,
         name: b.bindingType || b.name || b.bindingCode,
         description: b.description || "",
-        ratePerBook: Number(b.ratePerUnit ?? b.ratePerBook ?? 0),
+        ratePerBook: resolveBindingRateForSizeAndPly(b, selectedSizeId, plyCount),
       }));
     }
     return SALES_BINDING_OPTIONS;
-  }, [bindingRates]);
+  }, [bindingRates, selectedSizeId, plyCount]);
 
   useEffect(() => {
     if (dynamicBindingOptions.length === 0) return;
@@ -167,12 +174,28 @@ export default function SalesBillBookCalculator() {
   // ---------------------------------------------------------------------------
   // 3. DYNAMIC OPTIONS RESOLUTION FOR SELECTED SIZE RULE
   // ---------------------------------------------------------------------------
+  const activeSizeRules = useMemo(() => {
+    return Array.isArray(bookSizes) && bookSizes.length > 0
+      ? bookSizes
+      : SALES_BOOK_SIZE_RULES;
+  }, [bookSizes]);
+
+  const sizeGroups = useMemo(() => {
+    const groupsMap = new Map();
+    activeSizeRules.forEach((rule) => {
+      const grp = rule.group || "Other Sizes";
+      if (!groupsMap.has(grp)) groupsMap.set(grp, []);
+      groupsMap.get(grp).push(rule);
+    });
+    return Array.from(groupsMap.entries());
+  }, [activeSizeRules]);
+
   const currentSizeRule = useMemo(() => {
     return (
-      SALES_BOOK_SIZE_RULES.find((r) => r.id === selectedSizeId) ||
-      SALES_BOOK_SIZE_RULES[0]
+      activeSizeRules.find((r) => (r.sizeId || r.id) === selectedSizeId) ||
+      activeSizeRules[0]
     );
-  }, [selectedSizeId]);
+  }, [activeSizeRules, selectedSizeId]);
 
   // Auto-select the least-wastage raw sheet from backend PaperMaster using finished width & height
   const optimalSheet = useMemo(() => {
@@ -350,6 +373,7 @@ export default function SalesBillBookCalculator() {
         printingRates,
         bindingRates,
         finishingRates,
+        bookSizes,
       },
     );
   }, [
@@ -368,6 +392,7 @@ export default function SalesBillBookCalculator() {
     printingRates,
     bindingRates,
     finishingRates,
+    bookSizes,
   ]);
 
   // ---------------------------------------------------------------------------
@@ -537,36 +562,30 @@ _A2V Commercial Printing & Design Hub_`;
                   onChange={(e) => setSelectedSizeId(e.target.value)}
                   className="w-full text-sm font-bold pl-4 pr-10 py-3 bg-white border-2 border-orange-500/40 hover:border-orange-500 rounded-xl text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none transition-all shadow-xs appearance-none cursor-pointer"
                 >
-
-                  <optgroup label="📄 ISO Standard A-Series">
-                    {SALES_BOOK_SIZE_RULES.filter(
-                      (r) => r.group === "ISO A-Series",
-                    ).map((rule) => (
-                      <option key={rule.id} value={rule.id}>
-                        {rule.name} — {rule.dimensions} ({rule.tag})
-                      </option>
-                    ))}
-                  </optgroup>
-
-                  <optgroup label="🏢 Office & US Letter Sizes">
-                    {SALES_BOOK_SIZE_RULES.filter(
-                      (r) => r.group === "Office & Letter",
-                    ).map((rule) => (
-                      <option key={rule.id} value={rule.id}>
-                        {rule.name} — {rule.dimensions} ({rule.tag})
-                      </option>
-                    ))}
-                  </optgroup>
-
-                  <optgroup label="📐 Fractional Demy Press Cuts">
-                    {SALES_BOOK_SIZE_RULES.filter(
-                      (r) => r.group === "Fractional Demy",
-                    ).map((rule) => (
-                      <option key={rule.id} value={rule.id}>
-                        {rule.name} — {rule.dimensions} ({rule.tag})
-                      </option>
-                    ))}
-                  </optgroup>
+                  {sizeGroups.map(([groupName, rules]) => {
+                    const groupLabels = {
+                      "ISO A-Series": "📄 ISO Standard A-Series",
+                      "Office & Letter": "🏢 Office & US Letter Sizes",
+                      "Fractional Demy": "📐 Fractional Demy Press Cuts",
+                      Specialty: "✨ Specialty Sizes",
+                    };
+                    return (
+                      <optgroup
+                        key={groupName}
+                        label={groupLabels[groupName] || groupName}
+                      >
+                        {rules.map((rule) => {
+                          const rId = rule.sizeId || rule.id;
+                          return (
+                            <option key={rId} value={rId}>
+                              {rule.name} — {rule.dimensions}
+                              {rule.tag ? ` (${rule.tag})` : ""}
+                            </option>
+                          );
+                        })}
+                      </optgroup>
+                    );
+                  })}
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-orange-600">
                   <FiChevronDown className="w-5 h-5 stroke-[2.5]" />
@@ -825,7 +844,7 @@ _A2V Commercial Printing & Design Hub_`;
                       {/* Ink Colour (Independent 1–4 colours per layer; unique colours across layers = Masters) */}
                       <div>
                         <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                          Ink Colour (1–4 Colours)
+                          Ink Colour
                         </label>
                         <div className="flex gap-1">
                           {["Black", "Red", "Blue", "Green"].map((col) => {
@@ -856,8 +875,8 @@ _A2V Commercial Printing & Design Hub_`;
                         </div>
                       </div>
 
-                      <div className="pt-2 flex items-center justify-center gap-2">
-                        <div className="flex items-center gap-2.5">
+                      <div className="pt-2 flex items-center justify-end gap-2">
+                        <div className="flex flex-col items-center gap-2.5">
                           <button
                             type="button"
                             role="switch"
@@ -891,7 +910,6 @@ _A2V Commercial Printing & Design Hub_`;
                             Print Required
                           </span>
                         </div>
-                       
                       </div>
                     </div>
                   </div>
@@ -936,7 +954,6 @@ _A2V Commercial Printing & Design Hub_`;
                         ₹{opt.ratePerBook}/book
                       </span>
                     </div>
-                   
                   </button>
                 ))}
               </div>

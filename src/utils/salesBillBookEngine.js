@@ -543,6 +543,29 @@ export function resolvePaperRates(papers = [], targetW, targetH, paperType, gsm,
 // 4. MAIN SALES BILL BOOK CALCULATION SYSTEM
 // ============================================================================
 
+export function resolveBindingRateForSizeAndPly(bindingDoc, sizeId, plyCount = 1) {
+  if (!bindingDoc) return 0;
+  const ply = Math.min(4, Math.max(1, Number(plyCount) || 1));
+  const targetSize = String(sizeId || "").trim().toLowerCase();
+
+  if (targetSize && Array.isArray(bindingDoc.sizePlyRates)) {
+    const sizeMatch = bindingDoc.sizePlyRates.find(
+      (s) => String(s?.sizeId || "").trim().toLowerCase() === targetSize
+    );
+    const sizeVal = sizeMatch?.[`ply${ply}`];
+    if (sizeVal !== undefined && sizeVal !== null && sizeVal !== "") {
+      return Number(sizeVal);
+    }
+  }
+
+  const plyVal = bindingDoc.plyRates?.[ply] ?? bindingDoc.plyRates?.[String(ply)];
+  if (plyVal !== undefined && plyVal !== null && plyVal !== "") {
+    return Number(plyVal);
+  }
+
+  return Number(bindingDoc.ratePerUnit ?? bindingDoc.ratePerBook ?? 0);
+}
+
 /**
  * Calculates complete Sales Bill Book Quotation
  * 
@@ -587,11 +610,17 @@ export function calculateSalesBillBookQuote(inputs = {}, masterData = {}) {
     printingRates = [],
     bindingRates = [],
     finishingRates = [],
+    bookSizes = [],
   } = masterData;
 
   // 1. Resolve size rule & auto-pick least-wastage raw sheet from DB papers
+  const activeSizeRules =
+    Array.isArray(bookSizes) && bookSizes.length > 0
+      ? bookSizes
+      : SALES_BOOK_SIZE_RULES;
   const sizeRule =
-    SALES_BOOK_SIZE_RULES.find((r) => r.id === sizeId) || SALES_BOOK_SIZE_RULES[0];
+    activeSizeRules.find((r) => (r.sizeId || r.id) === sizeId) ||
+    activeSizeRules[0];
   const optimalSheet = selectLeastWastageSheetFromDb(
     papers,
     sizeRule.widthInch,
@@ -831,8 +860,9 @@ export function calculateSalesBillBookQuote(inputs = {}, masterData = {}) {
         b.bindingType === bindingType ||
         (bindingObj && b.bindingType?.toLowerCase().includes(bindingType.toLowerCase()))
     );
-    const liveRate = liveBind?.ratePerUnit ?? liveBind?.ratePerBook;
-    if (liveRate !== undefined) bindingRatePerBook = Number(liveRate);
+    if (liveBind) {
+      bindingRatePerBook = resolveBindingRateForSizeAndPly(liveBind, sizeId, numPlies);
+    }
   }
 
   const bindingCost = Number((numBooks * bindingRatePerBook).toFixed(2));
