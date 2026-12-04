@@ -56,7 +56,12 @@ const PRESET_SIZES = [
   },
   { id: "legal", name: 'Legal (8.5" × 14.0")', w: 8.5, h: 14.0 },
   { id: "1/4-demy", name: '1/4 Demy (9" × 11" - 4 Out of 18×22)', w: 9, h: 11 },
-  { id: "1/8-demy", name: '1/8 Demy (4.5" × 11" - 8 Out of 18×22)', w: 4.5, h: 11 },
+  {
+    id: "1/8-demy",
+    name: '1/8 Demy (4.5" × 11" - 8 Out of 18×22)',
+    w: 4.5,
+    h: 11,
+  },
   { id: "1/6-demy", name: '1/6 Demy (5.5" × 6.0" - 6 Out)', w: 5.5, h: 6.0 },
   { id: "custom", name: "Custom Dimensions", w: 4.5, h: 11 },
 ];
@@ -237,7 +242,9 @@ function calculateSheetCuttingLayout(rawW, rawH, finishedW, finishedH) {
     yield: isHorizBetter ? horizontalYield : verticalYield,
     selectedLayout: isHorizBetter ? "horizontal" : "vertical",
     cutType: "single-grid",
-    grid: isHorizBetter ? { cols: hCols, rows: hRows } : { cols: vCols, rows: vRows },
+    grid: isHorizBetter
+      ? { cols: hCols, rows: hRows }
+      : { cols: vCols, rows: vRows },
     sheetW: sW,
     sheetH: sH,
     blocks: [
@@ -289,7 +296,12 @@ function calculateSheetCuttingLayout(rawW, rawH, finishedW, finishedH) {
         if (total > best.yield) {
           best = {
             yield: total,
-            selectedLayout: count2 > 0 ? "combination" : (orient === 0 ? "vertical" : "horizontal"),
+            selectedLayout:
+              count2 > 0
+                ? "combination"
+                : orient === 0
+                  ? "vertical"
+                  : "horizontal",
             cutType: count2 > 0 ? "horizontal-split" : "single-grid",
             grid: { cols: Math.max(c1, c2), rows: r1 + r2 },
             sheetW: W,
@@ -348,7 +360,12 @@ function calculateSheetCuttingLayout(rawW, rawH, finishedW, finishedH) {
         if (total > best.yield) {
           best = {
             yield: total,
-            selectedLayout: count2 > 0 ? "combination" : (orient === 0 ? "vertical" : "horizontal"),
+            selectedLayout:
+              count2 > 0
+                ? "combination"
+                : orient === 0
+                  ? "vertical"
+                  : "horizontal",
             cutType: count2 > 0 ? "vertical-split" : "single-grid",
             grid: { cols: c1 + c2, rows: Math.max(r1, r2) },
             sheetW: W,
@@ -417,7 +434,8 @@ function calculateSheetCuttingLayout(rawW, rawH, finishedW, finishedH) {
     }
   });
 
-  const efficiency = Math.round(((best.yield * pW * pH) / (sW * sH)) * 1000) / 10;
+  const efficiency =
+    Math.round(((best.yield * pW * pH) / (sW * sH)) * 1000) / 10;
 
   return {
     bestYield: best.yield,
@@ -452,14 +470,19 @@ export default function CommercialPrintCalculator({
     async function loadBackendMasters() {
       try {
         setIsLoadingPapers(true);
-        const [papersRes, printRes, bindRes, finishRes] = await Promise.allSettled([
-          fetchPaperMastersApi(),
-          fetchPrintingRatesApi(),
-          fetchBindingRatesApi(),
-          fetchFinishingRatesApi(),
-        ]);
+        const [papersRes, printRes, bindRes, finishRes] =
+          await Promise.allSettled([
+            fetchPaperMastersApi(),
+            fetchPrintingRatesApi(),
+            fetchBindingRatesApi(),
+            fetchFinishingRatesApi(),
+          ]);
 
-        if (papersRes.status === "fulfilled" && Array.isArray(papersRes.value) && papersRes.value.length > 0) {
+        if (
+          papersRes.status === "fulfilled" &&
+          Array.isArray(papersRes.value) &&
+          papersRes.value.length > 0
+        ) {
           setBackendSheets(papersRes.value);
         }
         if (printRes.status === "fulfilled" && Array.isArray(printRes.value)) {
@@ -468,7 +491,10 @@ export default function CommercialPrintCalculator({
         if (bindRes.status === "fulfilled" && Array.isArray(bindRes.value)) {
           setBindingRates(bindRes.value);
         }
-        if (finishRes.status === "fulfilled" && Array.isArray(finishRes.value)) {
+        if (
+          finishRes.status === "fulfilled" &&
+          Array.isArray(finishRes.value)
+        ) {
           setFinishingRates(finishRes.value);
         }
       } catch (err) {
@@ -481,7 +507,10 @@ export default function CommercialPrintCalculator({
   }, []);
 
   // Master Raw Sheet Size - Dictated by Layer 1 (Layers 2, 3, 4 are strictly locked to this size)
-  const [layer1SheetSize, setLayer1SheetSize] = useState({ width: 18, height: 22 });
+  const [layer1SheetSize, setLayer1SheetSize] = useState({
+    width: 18,
+    height: 22,
+  });
   const hasAppliedDefaultPliesRef = React.useRef(false);
 
   // Unique raw sheet sizes available in backend database
@@ -526,8 +555,10 @@ export default function CommercialPrintCalculator({
     const targetH = Number(layer1SheetSize.height);
     return backendSheets.filter(
       (b) =>
-        (Number(b.rawWidthInch) === targetW && Number(b.rawHeightInch) === targetH) ||
-        (Number(b.rawWidthInch) === targetH && Number(b.rawHeightInch) === targetW)
+        (Number(b.rawWidthInch) === targetW &&
+          Number(b.rawHeightInch) === targetH) ||
+        (Number(b.rawWidthInch) === targetH &&
+          Number(b.rawHeightInch) === targetW),
     );
   };
 
@@ -545,12 +576,14 @@ export default function CommercialPrintCalculator({
   // Available GSMs for a given paper type in that layer's locked size
   const getGSMsForLayerAndType = (layerIndex, type) => {
     const sheets = getSheetsForLayer(layerIndex);
-    if (!sheets || sheets.length === 0) return [49, 58, 64, 70, 80, 90, 100, 115];
+    if (!sheets || sheets.length === 0)
+      return [49, 58, 64, 70, 80, 90, 100, 115];
     const filtered = sheets.filter(
       (p) =>
         !type ||
-        (p.paperType || "").trim().toLowerCase() === (type || "").trim().toLowerCase() ||
-        (/news/i.test(p.paperType) && /news/i.test(type))
+        (p.paperType || "").trim().toLowerCase() ===
+          (type || "").trim().toLowerCase() ||
+        (/news/i.test(p.paperType) && /news/i.test(type)),
     );
     const gsms = new Set(filtered.map((p) => Number(p.gsm)).filter(Boolean));
     if (gsms.size === 0) {
@@ -564,16 +597,20 @@ export default function CommercialPrintCalculator({
   // Available Colours for a given layer, type, and GSM in that layer's locked size
   const getColoursForLayerTypeAndGsm = (layerIndex, type, gsm) => {
     const sheets = getSheetsForLayer(layerIndex);
-    if (!sheets || sheets.length === 0) return ["Yellow", "Pink", "Green", "White"];
+    if (!sheets || sheets.length === 0)
+      return ["Yellow", "Pink", "Green", "White"];
     const filtered = sheets.filter((p) => {
       const typeMatch =
         !type ||
-        (p.paperType || "").trim().toLowerCase() === (type || "").trim().toLowerCase() ||
+        (p.paperType || "").trim().toLowerCase() ===
+          (type || "").trim().toLowerCase() ||
         (/news/i.test(p.paperType) && /news/i.test(type));
       const gsmMatch = !gsm || Number(p.gsm) === Number(gsm);
       return typeMatch && gsmMatch;
     });
-    const colours = new Set(filtered.map((p) => p.colour?.trim()).filter(Boolean));
+    const colours = new Set(
+      filtered.map((p) => p.colour?.trim()).filter(Boolean),
+    );
     if (colours.size === 0) {
       sheets.forEach((p) => {
         if (p.colour) colours.add(p.colour.trim());
@@ -591,26 +628,31 @@ export default function CommercialPrintCalculator({
     setPlyConfigs((prev) => {
       return prev.map((ply, idx) => {
         const sheetsForSize = backendSheets.filter(
-          (b) => Number(b.rawWidthInch) === w && Number(b.rawHeightInch) === h
+          (b) => Number(b.rawWidthInch) === w && Number(b.rawHeightInch) === h,
         );
         if (sheetsForSize.length === 0) return ply;
 
         const typesForSize = Array.from(
-          new Set(sheetsForSize.map((s) => s.paperType).filter(Boolean))
+          new Set(sheetsForSize.map((s) => s.paperType).filter(Boolean)),
         );
         const matchedType =
           typesForSize.find(
             (t) =>
               t.toLowerCase() === (ply.paperType || "").toLowerCase() ||
-              (/news/i.test(t) && /news/i.test(ply.paperType))
-          ) || typesForSize[0] || ply.paperType;
+              (/news/i.test(t) && /news/i.test(ply.paperType)),
+          ) ||
+          typesForSize[0] ||
+          ply.paperType;
 
         const gsmsForType = sheetsForSize
-          .filter((s) => (s.paperType || "").toLowerCase() === matchedType.toLowerCase())
+          .filter(
+            (s) =>
+              (s.paperType || "").toLowerCase() === matchedType.toLowerCase(),
+          )
           .map((s) => Number(s.gsm));
         const matchedGsm = gsmsForType.includes(Number(ply.gsm))
           ? Number(ply.gsm)
-          : (gsmsForType[0] || ply.gsm);
+          : gsmsForType[0] || ply.gsm;
 
         let matchedColour = ply.colour;
         if (idx === 0) {
@@ -619,11 +661,16 @@ export default function CommercialPrintCalculator({
           const colours = sheetsForSize
             .filter(
               (s) =>
-                (s.paperType || "").toLowerCase() === matchedType.toLowerCase() &&
-                Number(s.gsm) === matchedGsm
+                (s.paperType || "").toLowerCase() ===
+                  matchedType.toLowerCase() && Number(s.gsm) === matchedGsm,
             )
             .map((s) => s.colour);
-          if (colours.length > 0 && !colours.map((c) => c?.toLowerCase()).includes(ply.colour.toLowerCase())) {
+          if (
+            colours.length > 0 &&
+            !colours
+              .map((c) => c?.toLowerCase())
+              .includes(ply.colour.toLowerCase())
+          ) {
             const nonWhite = colours.find((c) => c?.toLowerCase() !== "white");
             matchedColour = nonWhite || colours[0] || ply.colour;
           }
@@ -644,18 +691,24 @@ export default function CommercialPrintCalculator({
     if (backendSheets.length > 0) {
       const applyDefaults = !hasAppliedDefaultPliesRef.current;
       const defaultPly1 = applyDefaults
-        ? backendSheets.find((p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(1))
+        ? backendSheets.find(
+            (p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(1),
+          )
         : null;
 
       let activeSheets = backendSheets;
-      if (defaultPly1 && defaultPly1.rawWidthInch && defaultPly1.rawHeightInch) {
+      if (
+        defaultPly1 &&
+        defaultPly1.rawWidthInch &&
+        defaultPly1.rawHeightInch
+      ) {
         const w = Number(defaultPly1.rawWidthInch);
         const h = Number(defaultPly1.rawHeightInch);
         setLayer1SheetSize({ width: w, height: h });
         const sizeFiltered = backendSheets.filter(
           (b) =>
             (Number(b.rawWidthInch) === w && Number(b.rawHeightInch) === h) ||
-            (Number(b.rawWidthInch) === h && Number(b.rawHeightInch) === w)
+            (Number(b.rawWidthInch) === h && Number(b.rawHeightInch) === w),
         );
         if (sizeFiltered.length > 0) {
           activeSheets = sizeFiltered;
@@ -663,10 +716,16 @@ export default function CommercialPrintCalculator({
       }
 
       setPlyConfigs((prev) => {
-        const types = Array.from(new Set(activeSheets.map((p) => p.paperType).filter(Boolean)));
-        const defaultType = types.find((t) => /news/i.test(t)) || types[0] || "Maplitho";
+        const types = Array.from(
+          new Set(activeSheets.map((p) => p.paperType).filter(Boolean)),
+        );
+        const defaultType =
+          types.find((t) => /news/i.test(t)) || types[0] || "Maplitho";
         const availableGsms = activeSheets
-          .filter((p) => (p.paperType || "").toLowerCase() === defaultType.toLowerCase())
+          .filter(
+            (p) =>
+              (p.paperType || "").toLowerCase() === defaultType.toLowerCase(),
+          )
           .map((p) => Number(p.gsm));
         const defaultGsm = availableGsms[0] || 58;
 
@@ -674,10 +733,14 @@ export default function CommercialPrintCalculator({
           const plyNumber = idx + 1;
           const adminDefault = applyDefaults
             ? activeSheets.find(
-                (p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(plyNumber)
+                (p) =>
+                  Array.isArray(p.defaultPlies) &&
+                  p.defaultPlies.includes(plyNumber),
               ) ||
               backendSheets.find(
-                (p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(plyNumber)
+                (p) =>
+                  Array.isArray(p.defaultPlies) &&
+                  p.defaultPlies.includes(plyNumber),
               )
             : null;
 
@@ -689,36 +752,48 @@ export default function CommercialPrintCalculator({
             types.find(
               (t) =>
                 t.toLowerCase() === (desiredType || "").toLowerCase() ||
-                (/news/i.test(t) && /news/i.test(desiredType))
+                (/news/i.test(t) && /news/i.test(desiredType)),
             ) || defaultType;
 
           const gsmsForType = activeSheets
-            .filter((p) => (p.paperType || "").toLowerCase() === matchedType.toLowerCase())
+            .filter(
+              (p) =>
+                (p.paperType || "").toLowerCase() === matchedType.toLowerCase(),
+            )
             .map((p) => Number(p.gsm));
           const matchedGsm = gsmsForType.includes(Number(desiredGsm))
             ? Number(desiredGsm)
-            : (gsmsForType[0] || defaultGsm);
+            : gsmsForType[0] || defaultGsm;
 
           let matchedColour = desiredColour;
           const coloursForTypeGsm = activeSheets
             .filter(
               (p) =>
-                (p.paperType || "").toLowerCase() === matchedType.toLowerCase() &&
-                Number(p.gsm) === matchedGsm
+                (p.paperType || "").toLowerCase() ===
+                  matchedType.toLowerCase() && Number(p.gsm) === matchedGsm,
             )
             .map((p) => p.colour);
 
-          if (adminDefault && coloursForTypeGsm.map((c) => c?.toLowerCase()).includes((adminDefault.colour || "").toLowerCase())) {
+          if (
+            adminDefault &&
+            coloursForTypeGsm
+              .map((c) => c?.toLowerCase())
+              .includes((adminDefault.colour || "").toLowerCase())
+          ) {
             matchedColour = coloursForTypeGsm.find(
-              (c) => c?.toLowerCase() === adminDefault.colour.toLowerCase()
+              (c) => c?.toLowerCase() === adminDefault.colour.toLowerCase(),
             );
           } else if (idx === 0 && !adminDefault) {
             matchedColour = "White";
           } else if (
             coloursForTypeGsm.length > 0 &&
-            !coloursForTypeGsm.map((c) => c?.toLowerCase()).includes((desiredColour || "").toLowerCase())
+            !coloursForTypeGsm
+              .map((c) => c?.toLowerCase())
+              .includes((desiredColour || "").toLowerCase())
           ) {
-            const nonWhite = coloursForTypeGsm.find((c) => c?.toLowerCase() !== "white");
+            const nonWhite = coloursForTypeGsm.find(
+              (c) => c?.toLowerCase() !== "white",
+            );
             matchedColour = nonWhite || coloursForTypeGsm[0] || desiredColour;
           }
 
@@ -763,6 +838,8 @@ export default function CommercialPrintCalculator({
       gsm: 58,
       inkColour: "Black",
       inkColours: ["Black"],
+      printSides: "single",
+      masterSource: "self",
       printRequired: true,
       differentDesign: false, // does this ply have different plate text?
     },
@@ -773,6 +850,8 @@ export default function CommercialPrintCalculator({
       gsm: 58,
       inkColour: "Black",
       inkColours: ["Black"],
+      printSides: "single",
+      masterSource: "layer_1",
       printRequired: true,
       differentDesign: false,
     },
@@ -783,6 +862,8 @@ export default function CommercialPrintCalculator({
       gsm: 58,
       inkColour: "Black",
       inkColours: ["Black"],
+      printSides: "single",
+      masterSource: "layer_1",
       printRequired: true,
       differentDesign: false,
     },
@@ -793,6 +874,8 @@ export default function CommercialPrintCalculator({
       gsm: 58,
       inkColour: "Black",
       inkColours: ["Black"],
+      printSides: "single",
+      masterSource: "layer_1",
       printRequired: true,
       differentDesign: false,
     },
@@ -804,9 +887,11 @@ export default function CommercialPrintCalculator({
   const [companyName, setCompanyName] = useState(clientInfo?.companyName || "");
 
   useEffect(() => {
-    if (clientInfo?.clientName && !clientName) setClientName(clientInfo.clientName);
+    if (clientInfo?.clientName && !clientName)
+      setClientName(clientInfo.clientName);
     if (clientInfo?.phone && !clientPhone) setClientPhone(clientInfo.phone);
-    if (clientInfo?.companyName && !companyName) setCompanyName(clientInfo.companyName);
+    if (clientInfo?.companyName && !companyName)
+      setCompanyName(clientInfo.companyName);
   }, [clientInfo]);
 
   // Binding & Finishing States
@@ -844,7 +929,9 @@ export default function CommercialPrintCalculator({
     return BINDING_OPTIONS.map((opt) => {
       const code = codeMap[opt.id];
       const dbMatch = bindingRates.find(
-        (b) => b.bindingCode === code || b.bindingType?.toLowerCase().includes(opt.id)
+        (b) =>
+          b.bindingCode === code ||
+          b.bindingType?.toLowerCase().includes(opt.id),
       );
       const liveRate = dbMatch
         ? resolveBindingRateForSizeAndPly(dbMatch, sizePreset, plyCount)
@@ -858,31 +945,33 @@ export default function CommercialPrintCalculator({
 
   // Active Binding Rate
   const activeBindingObj =
-    resolvedBindingOptions.find((b) => b.id === selectedBinding) || resolvedBindingOptions[0];
+    resolvedBindingOptions.find((b) => b.id === selectedBinding) ||
+    resolvedBindingOptions[0];
   const bindingRate = activeBindingObj.rate;
 
   const liveMasterRates = useMemo(() => {
     const printMap = Object.fromEntries(
-      printingRates.map((r) => [r.rateKey, Number(r.rate)])
+      printingRates.map((r) => [r.rateKey, Number(r.rate)]),
     );
     const finishMap = Object.fromEntries(
-      finishingRates.map((f) => [f.serviceKey, Number(f.ratePerBook)])
+      finishingRates.map((f) => [f.serviceKey, Number(f.ratePerBook)]),
     );
     return {
       masterRate: printMap.OFFSET_MASTER_LEGAL ?? 30,
       runRate: printMap.OFFSET_RUN_PER_1000 ?? 70,
-      numberingRate: finishMap.FINISH_NUMBERING ?? finishMap.FINISH_NUMBERING_PER_BOOK ?? 2,
+      numberingRate:
+        finishMap.FINISH_NUMBERING ?? finishMap.FINISH_NUMBERING_PER_BOOK ?? 2,
       punchingRate: finishMap.FINISH_PUNCHING ?? 2,
       transportationRate:
-        finishMap.FINISH_TRANSPORTATION ??
-        printMap.TRANSPORTATION_COST ??
-        50,
+        finishMap.FINISH_TRANSPORTATION ?? printMap.TRANSPORTATION_COST ?? 50,
     };
   }, [printingRates, finishingRates]);
 
   // Helper to adjust quantity in multiples of 5 (min 10)
   const handleQuantityStep = (delta) => {
-    setQuantity((prev) => Math.max(10, Math.round((Number(prev) + delta) / 5) * 5));
+    setQuantity((prev) =>
+      Math.max(10, Math.round((Number(prev) + delta) / 5) * 5),
+    );
   };
 
   // Helper to adjust pages in steps of 50 (min 50)
@@ -942,7 +1031,12 @@ export default function CommercialPrintCalculator({
     };
 
     // Use Maximized Guillotine Combination Cutting Optimizer
-    const cutting = calculateSheetCuttingLayout(rawW, rawH, finishedW, finishedH);
+    const cutting = calculateSheetCuttingLayout(
+      rawW,
+      rawH,
+      finishedW,
+      finishedH,
+    );
     const bestYield = cutting.bestYield;
     const selectedLayout = cutting.selectedLayout;
     const grid = cutting.grid;
@@ -957,7 +1051,8 @@ export default function CommercialPrintCalculator({
     // - Apply wastage ONCE per paper group: 0 -> 0, <500 -> +5, >=500 -> flat +10
     // - Full 500 sheets = Reams @ reamRate; Remainder = Loose @ loosePrice
     const totalPagesPerPly = qty * pages; // e.g. 10 books * 100 pages = 1000 sheets
-    const netRawSheets = totalPagesPerPly === 0 ? 0 : Math.ceil(totalPagesPerPly / bestYield);
+    const netRawSheets =
+      totalPagesPerPly === 0 ? 0 : Math.ceil(totalPagesPerPly / bestYield);
 
     // Group active plies by exact normalized paper identity
     const paperGroups = new Map();
@@ -968,33 +1063,39 @@ export default function CommercialPrintCalculator({
         const sizeMatch =
           Number(bs.rawWidthInch) === rawW && Number(bs.rawHeightInch) === rawH;
         const typeMatch =
-          (bs.paperType || "").trim().toLowerCase() === (ply.paperType || "").trim().toLowerCase() ||
+          (bs.paperType || "").trim().toLowerCase() ===
+            (ply.paperType || "").trim().toLowerCase() ||
           (/news/i.test(bs.paperType) && /news/i.test(ply.paperType));
         const gsmMatch = Number(bs.gsm) === Number(ply.gsm);
         const colMatch =
-          (bs.colour || "").trim().toLowerCase() === (ply.colour || "").trim().toLowerCase();
+          (bs.colour || "").trim().toLowerCase() ===
+          (ply.colour || "").trim().toLowerCase();
         return sizeMatch && typeMatch && gsmMatch && colMatch;
       });
 
       const loosePrice =
-        matchingSheet?.looseSheetRate !== undefined && Number(matchingSheet.looseSheetRate) > 0
+        matchingSheet?.looseSheetRate !== undefined &&
+        Number(matchingSheet.looseSheetRate) > 0
           ? Number(matchingSheet.looseSheetRate)
           : Number(
               matchingSheet?.currentRate?.looseRatePerSheet ??
-              matchingSheet?.activeRate?.looseSheetRate ??
-              (Number(ply.gsm) >= 70 ? 1.75 : 1.25)
+                matchingSheet?.activeRate?.looseSheetRate ??
+                (Number(ply.gsm) >= 70 ? 1.75 : 1.25),
             );
 
       const reamRate =
-        matchingSheet?.reamRate !== undefined && Number(matchingSheet.reamRate) > 0
+        matchingSheet?.reamRate !== undefined &&
+        Number(matchingSheet.reamRate) > 0
           ? Number(matchingSheet.reamRate)
           : Number(
               matchingSheet?.currentRate?.reamRate ??
-              matchingSheet?.activeRate?.reamRate ??
-              600
+                matchingSheet?.activeRate?.reamRate ??
+                600,
             );
 
-      const normType = (ply.paperType || "Maplitho").trim().replace(/\s+/g, " ");
+      const normType = (ply.paperType || "Maplitho")
+        .trim()
+        .replace(/\s+/g, " ");
       const normColour = (ply.colour || "White").trim().replace(/\s+/g, " ");
       const paperKey = `${rawW}x${rawH}|${normType.toLowerCase()}|${Number(ply.gsm) || 70}|${normColour.toLowerCase()}`;
 
@@ -1039,7 +1140,8 @@ export default function CommercialPrintCalculator({
     const paperPurchasingBreakdown = [];
 
     paperGroups.forEach((grp) => {
-      const groupWastage = grp.netSheets === 0 ? 0 : grp.netSheets >= 500 ? 10 : 5;
+      const groupWastage =
+        grp.netSheets === 0 ? 0 : grp.netSheets >= 500 ? 10 : 5;
       const groupGross = grp.netSheets + groupWastage;
       const fullReams = Math.floor(groupGross / 500);
       const remainingLooseSheets = groupGross % 500;
@@ -1065,10 +1167,16 @@ export default function CommercialPrintCalculator({
 
     // Allocate cost & wastage share to each ply calculation
     const plyCalculations = resolvedPlies.map((p) => {
-      const grp = paperPurchasingBreakdown.find((g) => g.paperKey === p.paperKey);
+      const grp = paperPurchasingBreakdown.find(
+        (g) => g.paperKey === p.paperKey,
+      );
       const isSingle = !grp || grp.pliesCount === 1;
-      const plyWastage = isSingle ? (grp?.wastage ?? 0) : Number((grp.wastage / grp.pliesCount).toFixed(2));
-      const plyGross = isSingle ? (grp?.totalSheets ?? p.netRawSheets) : p.netRawSheets + plyWastage;
+      const plyWastage = isSingle
+        ? (grp?.wastage ?? 0)
+        : Number((grp.wastage / grp.pliesCount).toFixed(2));
+      const plyGross = isSingle
+        ? (grp?.totalSheets ?? p.netRawSheets)
+        : p.netRawSheets + plyWastage;
       const plyCostShare =
         grp && grp.pliesCount > 0
           ? Math.round(grp.groupCost / grp.pliesCount)
@@ -1083,44 +1191,83 @@ export default function CommercialPrintCalculator({
     });
 
     // 3. Mini Offset Machine Printing Slabs (Live Master Rate per 1,000 sheets per run)
-    const printedPlies = activePlies.filter((p) => p.printRequired !== false);
+    const printedPlies = activePlies
+      .map((p, idx) => ({ ...p, originalIdx: idx }))
+      .filter((p) => p.printRequired !== false);
     const printedPliesCount = printedPlies.length;
-    const slabCount = printedPliesCount > 0 ? Math.max(1, Math.ceil(totalPagesPerPly / 1000)) : 0;
-    const sidesCount = printSides === "both" ? 2 : 1;
+    const slabCount =
+      printedPliesCount > 0
+        ? Math.max(1, Math.ceil(totalPagesPerPly / 1000))
+        : 0;
     const runRate = liveMasterRates.runRate;
 
-    // 4. Master Plates (1 Master per unique ink colour across all printed layers)
-    const uniqueFrontMasters = new Set();
+    // 4. Master Plates (Per-layer Printing Sides & Same/Different Master grouping)
+    const resolveMasterGroup = (layerIdx) => {
+      let currIdx = layerIdx;
+      const visited = new Set();
+      while (currIdx > 0 && !visited.has(currIdx)) {
+        visited.add(currIdx);
+        const src = activePlies[currIdx]?.masterSource || "layer_1";
+        if (src === "new" || src === "self") {
+          return `LAYER_${currIdx + 1}`;
+        }
+        const match = /^layer_(\d+)$/.exec(src);
+        if (match) {
+          const targetIdx = Number(match[1]) - 1;
+          if (
+            targetIdx >= 0 &&
+            targetIdx < currIdx &&
+            activePlies[targetIdx]?.printRequired !== false
+          ) {
+            currIdx = targetIdx;
+            continue;
+          }
+        }
+        return `LAYER_${currIdx + 1}`;
+      }
+      return `LAYER_${currIdx + 1}`;
+    };
+
+    const uniqueMasters = new Set();
     const uniqueInkColoursSet = new Set();
     let totalRuns = 0;
 
     printedPlies.forEach((p) => {
+      const idx = p.originalIdx;
+      const layerSides = p.printSides === "both" ? 2 : 1;
       const plyInks =
         Array.isArray(p.inkColours) && p.inkColours.length > 0
           ? p.inkColours
           : [p.inkColour || "Black"];
-      totalRuns += plyInks.length * sidesCount;
+
+      totalRuns += plyInks.length * layerSides;
+
+      const masterGroup = resolveMasterGroup(idx);
 
       plyInks.forEach((inkName) => {
-        const ink = String(inkName || "Black").trim().toUpperCase();
+        const ink = String(inkName || "Black")
+          .trim()
+          .toUpperCase();
         uniqueInkColoursSet.add(ink);
-        uniqueFrontMasters.add(`COMMON_DESIGN_${ink}`);
+        uniqueMasters.add(`${masterGroup}_FRONT_${ink}`);
+        if (layerSides === 2) {
+          uniqueMasters.add(`${masterGroup}_BACK_${ink}`);
+        }
       });
     });
 
     const totalOffsetRunCost = totalRuns * slabCount * runRate;
 
-    let masterCount = uniqueFrontMasters.size;
-    if (printSides === "both" && printedPliesCount > 0) {
-      masterCount += 1; // +1 back master plate
-    }
+    const masterCount = uniqueMasters.size;
     const masterRate = liveMasterRates.masterRate;
     const masterCost = masterCount * masterRate;
     const uniqueInkColoursCount = uniqueInkColoursSet.size;
 
     // 5. Binding & Finishing (Live Master Rates)
     const bindingCost = qty * bindingRate;
-    const numberingCost = hasNumbering ? qty * liveMasterRates.numberingRate : 0;
+    const numberingCost = hasNumbering
+      ? qty * liveMasterRates.numberingRate
+      : 0;
     const punchingCost = hasPunching ? qty * liveMasterRates.punchingRate : 0;
     const totalFinishingCost = bindingCost + numberingCost + punchingCost;
 
@@ -1133,7 +1280,7 @@ export default function CommercialPrintCalculator({
         masterCost +
         totalOffsetRunCost +
         totalFinishingCost +
-        transportationCost
+        transportationCost,
     );
 
     // 8. Selling Price = Directly Vendor Cost (0% Margin - Margin removed as instructed)
@@ -1163,12 +1310,16 @@ export default function CommercialPrintCalculator({
 
     const totalWastageSheets = paperPurchasingBreakdown.reduce(
       (sum, g) => sum + (g.wastage || 0),
-      0
+      0,
     );
     const totalNetRawSheetsAllPlies = netRawSheets * plyCount;
-    const totalGrossRawSheetsAllPlies = totalNetRawSheetsAllPlies + totalWastageSheets;
+    const totalGrossRawSheetsAllPlies =
+      totalNetRawSheetsAllPlies + totalWastageSheets;
     const wastage = totalWastageSheets;
-    const grossRawSheets = netRawSheets + (paperPurchasingBreakdown[0]?.wastage ?? 0);
+    const grossRawSheets =
+      netRawSheets + (paperPurchasingBreakdown[0]?.wastage ?? 0);
+
+    const sidesCount = printedPlies.some((p) => p.printSides === "both") ? 2 : 1;
 
     return {
       qty,
@@ -1236,7 +1387,10 @@ export default function CommercialPrintCalculator({
   // Handle Add to Quotation Cart
   const handleAddToQuote = () => {
     const plySummaryStr = calculation.plyCalculations
-      .map((p, idx) => `Layer ${idx + 1}: ${p.colour} (${p.paperType || "Paper"}, ${p.gsm} GSM)`)
+      .map(
+        (p, idx) =>
+          `Layer ${idx + 1}: ${p.colour} (${p.paperType || "Paper"}, ${p.gsm} GSM)`,
+      )
       .join(" | ");
 
     addToQuote(
@@ -1254,7 +1408,10 @@ export default function CommercialPrintCalculator({
         pagesPerBook: `${calculation.pages} Sets`,
         plies: `${plyCount} Ply`,
         plySummary: plySummaryStr,
-        printingSides: printSides === "both" ? "Both Sides (Front & Back)" : "Front Side Only",
+        printingSides:
+          printSides === "both"
+            ? "Both Sides (Front & Back)"
+            : "Front Side Only",
         binding: activeBindingObj.name,
         numbering: calculation.numberingRange,
         punching: hasPunching ? "Included" : "None",
@@ -1265,7 +1422,7 @@ export default function CommercialPrintCalculator({
         gstAmount: 0,
         totalAmount: calculation.grandTotal,
         unitPrice: Math.round(calculation.finalSellingPrice / calculation.qty),
-      }
+      },
     );
 
     if (clientName || clientPhone || companyName) {
@@ -1288,7 +1445,10 @@ export default function CommercialPrintCalculator({
           "Finished Dimensions": `${finishedW}" × ${finishedH}"`,
           "Ply Layers": `${plyCount} Ply (${calculation.plyCalculations.map((p) => p.colour).join(", ")})`,
           "Pages / Book": `${calculation.pages} Sets`,
-          "Printing Sides": printSides === "both" ? "Front & Back (Both Sides)" : "Front Side Only",
+          "Printing Sides":
+            printSides === "both"
+              ? "Front & Back (Both Sides)"
+              : "Front Side Only",
           "Binding Type": activeBindingObj.name,
           "Serial Numbering": calculation.numberingRange,
           "Perforation / Punching": hasPunching ? "Yes (Included)" : "No",
@@ -1382,14 +1542,16 @@ export default function CommercialPrintCalculator({
             </h1>
           </div>
           <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-            Configure 1, 2, 3 or 4-Ply Bill Books, Pads &amp; Slips. Automatically selects optimal paper sheets, calculates machine impressions, binding, and serial numbering.
+            Configure 1, 2, 3 or 4-Ply Bill Books, Pads &amp; Slips.
+            Automatically selects optimal paper sheets, calculates machine
+            impressions, binding, and serial numbering.
           </p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* LEFT COLUMN: SALESPERSON CONFIGURATION CONTROLS (7 COLS) */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="lg:col-span-8 space-y-6">
           {/* STEP 1: PRODUCT & FINISHED SIZE */}
           <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
@@ -1494,7 +1656,8 @@ export default function CommercialPrintCalculator({
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-bold text-slate-700">
-                    Quantity (Books / Pads) <span className="text-rose-500">*</span>
+                    Quantity (Books / Pads){" "}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <span className="text-[11px] font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md">
                     Multiples of 5 (Min 10)
@@ -1517,7 +1680,10 @@ export default function CommercialPrintCalculator({
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
                     onBlur={(e) => {
-                      const val = Math.max(10, Math.round((Number(e.target.value) || 10) / 5) * 5);
+                      const val = Math.max(
+                        10,
+                        Math.round((Number(e.target.value) || 10) / 5) * 5,
+                      );
                       setQuantity(val);
                     }}
                     className="flex-1 h-10 text-center font-bold text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500"
@@ -1555,7 +1721,8 @@ export default function CommercialPrintCalculator({
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
                   <label className="text-xs font-bold text-slate-700">
-                    Pages / Sets per Book <span className="text-rose-500">*</span>
+                    Pages / Sets per Book{" "}
+                    <span className="text-rose-500">*</span>
                   </label>
                   <span className="text-[11px] font-semibold text-slate-500">
                     Increments of 50
@@ -1648,7 +1815,9 @@ export default function CommercialPrintCalculator({
                     }`}
                   >
                     <div className="font-extrabold text-sm">{item.label}</div>
-                    <div className={`text-[10px] ${plyCount === item.ply ? "text-orange-100" : "text-slate-400"}`}>
+                    <div
+                      className={`text-[10px] ${plyCount === item.ply ? "text-orange-100" : "text-slate-400"}`}
+                    >
                       {item.desc}
                     </div>
                   </button>
@@ -1659,7 +1828,8 @@ export default function CommercialPrintCalculator({
               <div className="mt-2.5 p-3 rounded-xl bg-orange-50/80 border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                 <div className="text-slate-800">
                   <span className="font-extrabold text-orange-950">
-                    {calculation.totalPagesPerPly.toLocaleString("en-IN")} Finished Pcs
+                    {calculation.totalPagesPerPly.toLocaleString("en-IN")}{" "}
+                    Finished Pcs
                   </span>{" "}
                   ÷ {calculation.bestYield} yield ={" "}
                   <span className="font-bold text-orange-900">
@@ -1671,42 +1841,9 @@ export default function CommercialPrintCalculator({
                   <span className="text-orange-600 font-extrabold">
                     {calculation.totalNetRawSheetsAllPlies} Raw Sheets
                   </span>{" "}
-                  ({calculation.netRawSheets} × {plyCount} {plyCount > 1 ? "Plies" : "Ply"})
+                  ({calculation.netRawSheets} × {plyCount}{" "}
+                  {plyCount > 1 ? "Plies" : "Ply"})
                 </div>
-              </div>
-            </div>
-
-            {/* PRINT SIDES: SINGLE VS BOTH SIDES */}
-            <div className="pt-2">
-              <label className="block text-xs font-bold text-slate-700 mb-2">
-                Printing Sides
-              </label>
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  onClick={() => setPrintSides("single")}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    printSides === "single"
-                      ? "bg-orange-50 border-orange-600 ring-2 ring-orange-500/20 text-orange-950 font-bold"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="text-xs font-bold">Front Side Only</div>
-                  <div className="text-[10px] text-slate-500 font-normal">Standard 1-side printing</div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setPrintSides("both")}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    printSides === "both"
-                      ? "bg-orange-50 border-orange-600 ring-2 ring-orange-500/20 text-orange-950 font-bold"
-                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                  }`}
-                >
-                  <div className="text-xs font-bold">Both Sides (Front &amp; Back)</div>
-                  <div className="text-[10px] text-slate-500 font-normal">Terms, rules or receipt on back side</div>
-                </button>
               </div>
             </div>
 
@@ -1733,15 +1870,18 @@ export default function CommercialPrintCalculator({
                             ply.colour.toLowerCase() === "white"
                               ? "bg-white border-slate-400"
                               : ply.colour.toLowerCase() === "yellow"
-                              ? "bg-amber-300 border-amber-400"
-                              : ply.colour.toLowerCase() === "pink"
-                              ? "bg-pink-300 border-pink-400"
-                              : ply.colour.toLowerCase() === "green"
-                              ? "bg-emerald-300 border-emerald-400"
-                              : "bg-blue-300 border-blue-400"
+                                ? "bg-amber-300 border-amber-400"
+                                : ply.colour.toLowerCase() === "pink"
+                                  ? "bg-pink-300 border-pink-400"
+                                  : ply.colour.toLowerCase() === "green"
+                                    ? "bg-emerald-300 border-emerald-400"
+                                    : "bg-blue-300 border-blue-400"
                           }`}
                         />
-                        Layer {idx + 1}: {ply.colour} Paper {isLayerOne ? "(Original Copy)" : "(Carbonless Duplicate)"}
+                        Layer {idx + 1}: {ply.colour} Paper{" "}
+                        {isLayerOne
+                          ? "(Original Copy)"
+                          : "(Carbonless Duplicate)"}
                       </span>
 
                       <div className="flex items-center gap-2">
@@ -1768,14 +1908,19 @@ export default function CommercialPrintCalculator({
                           <select
                             value={`${layer1SheetSize.width}x${layer1SheetSize.height}`}
                             onChange={(e) => {
-                              const [w, h] = e.target.value.split("x").map(Number);
+                              const [w, h] = e.target.value
+                                .split("x")
+                                .map(Number);
                               handleLayer1SheetSizeChange(w, h);
                             }}
                             className="text-xs font-bold bg-white border border-orange-300 rounded-lg px-2.5 py-1 text-orange-950 focus:ring-2 focus:ring-orange-500"
                           >
                             {availableSheetSizes.map((s) => (
                               <option key={s.key} value={s.key}>
-                                {s.label} {s.width === 18 && s.height === 22 ? "(Standard Mini Offset)" : ""}
+                                {s.label}{" "}
+                                {s.width === 18 && s.height === 22
+                                  ? "(Standard Mini Offset)"
+                                  : ""}
                               </option>
                             ))}
                           </select>
@@ -1788,7 +1933,10 @@ export default function CommercialPrintCalculator({
                       <div className="p-2 bg-slate-100/90 rounded-lg border border-slate-200 flex items-center justify-between text-xs">
                         <div className="flex items-center gap-1.5 font-bold text-slate-700">
                           <FiLock className="text-amber-600 w-3.5 h-3.5" />
-                          <span>Sheet Size: {layer1SheetSize.width}" × {layer1SheetSize.height}"</span>
+                          <span>
+                            Sheet Size: {layer1SheetSize.width}" ×{" "}
+                            {layer1SheetSize.height}"
+                          </span>
                         </div>
                         <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded border border-amber-300 flex items-center gap-1">
                           <FiLock className="w-3 h-3 text-amber-700" />
@@ -1803,7 +1951,10 @@ export default function CommercialPrintCalculator({
                         <div className="flex items-center justify-between">
                           <label className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
                             <span>
-                              ⚡ Quick Select from Backend Sheet Inventory ({getSheetsForLayer(idx).length} sheets in {layer1SheetSize.width}"×{layer1SheetSize.height}"):
+                              ⚡ Quick Select from Backend Sheet Inventory (
+                              {getSheetsForLayer(idx).length} sheets in{" "}
+                              {layer1SheetSize.width}"×{layer1SheetSize.height}
+                              "):
                             </span>
                           </label>
                           <span className="text-[9px] font-semibold text-slate-400">
@@ -1814,12 +1965,21 @@ export default function CommercialPrintCalculator({
                           value={matchingSheet?._id || ""}
                           onChange={(e) => {
                             const selectedId = e.target.value;
-                            const found = backendSheets.find((b) => b._id === selectedId);
+                            const found = backendSheets.find(
+                              (b) => b._id === selectedId,
+                            );
                             if (found) {
                               if (isLayerOne) {
-                                handleLayer1SheetSizeChange(found.rawWidthInch, found.rawHeightInch);
+                                handleLayer1SheetSizeChange(
+                                  found.rawWidthInch,
+                                  found.rawHeightInch,
+                                );
                               }
-                              handleUpdatePly(idx, "paperType", found.paperType);
+                              handleUpdatePly(
+                                idx,
+                                "paperType",
+                                found.paperType,
+                              );
                               handleUpdatePly(idx, "gsm", Number(found.gsm));
                               if (!isLayerOne) {
                                 handleUpdatePly(idx, "colour", found.colour);
@@ -1828,40 +1988,68 @@ export default function CommercialPrintCalculator({
                           }}
                           className="w-full text-xs bg-orange-50/40 border border-orange-200 rounded-lg p-1.5 font-semibold text-slate-800 focus:ring-2 focus:ring-orange-500"
                         >
-                          <option value="">-- Choose exact sheet from backend DB --</option>
+                          <option value="">
+                            -- Choose exact sheet from backend DB --
+                          </option>
                           {getSheetsForLayer(idx)
-                            .filter((b) => (isLayerOne ? (b.colour || "").toLowerCase() === "white" : true))
+                            .filter((b) =>
+                              isLayerOne
+                                ? (b.colour || "").toLowerCase() === "white"
+                                : true,
+                            )
                             .map((b) => (
                               <option key={b._id} value={b._id}>
-                                {b.paperType} • {b.gsm} GSM • {b.colour} ({b.rawWidthInch}"×{b.rawHeightInch}") — Loose: ₹{(b.looseSheetRate ?? b.currentRate?.looseRatePerSheet ?? 0).toFixed(2)} | Ream: ₹{b.reamRate ?? b.currentRate?.reamRate ?? 0}
+                                {b.paperType} • {b.gsm} GSM • {b.colour} (
+                                {b.rawWidthInch}"×{b.rawHeightInch}") — Loose: ₹
+                                {(
+                                  b.looseSheetRate ??
+                                  b.currentRate?.looseRatePerSheet ??
+                                  0
+                                ).toFixed(2)}{" "}
+                                | Ream: ₹
+                                {b.reamRate ?? b.currentRate?.reamRate ?? 0}
                               </option>
                             ))}
                         </select>
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {/* Paper Quality / Type */}
                       <div>
                         <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          Paper Quality <span className="text-orange-600 font-semibold">(DB)</span>
+                          Paper Quality{" "}
+                          <span className="text-orange-600 font-semibold">
+                            (DB)
+                          </span>
                         </label>
                         <select
                           value={ply.paperType}
                           onChange={(e) => {
                             const newType = e.target.value;
                             handleUpdatePly(idx, "paperType", newType);
-                            const validGsms = getGSMsForLayerAndType(idx, newType);
+                            const validGsms = getGSMsForLayerAndType(
+                              idx,
+                              newType,
+                            );
                             const nextGsm =
-                              !validGsms.includes(Number(ply.gsm)) && validGsms.length > 0
+                              !validGsms.includes(Number(ply.gsm)) &&
+                              validGsms.length > 0
                                 ? validGsms[0]
                                 : Number(ply.gsm);
                             if (nextGsm !== Number(ply.gsm)) {
                               handleUpdatePly(idx, "gsm", nextGsm);
                             }
                             if (!isLayerOne) {
-                              const validColours = getColoursForLayerTypeAndGsm(idx, newType, nextGsm);
-                              if (validColours.length > 0 && !validColours.includes(ply.colour)) {
+                              const validColours = getColoursForLayerTypeAndGsm(
+                                idx,
+                                newType,
+                                nextGsm,
+                              );
+                              if (
+                                validColours.length > 0 &&
+                                !validColours.includes(ply.colour)
+                              ) {
                                 handleUpdatePly(idx, "colour", validColours[0]);
                               }
                             }
@@ -1879,7 +2067,10 @@ export default function CommercialPrintCalculator({
                       {/* GSM */}
                       <div>
                         <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          GSM <span className="text-orange-600 font-semibold">(DB)</span>
+                          GSM{" "}
+                          <span className="text-orange-600 font-semibold">
+                            (DB)
+                          </span>
                         </label>
                         <select
                           value={ply.gsm}
@@ -1887,39 +2078,59 @@ export default function CommercialPrintCalculator({
                             const newGsm = Number(e.target.value);
                             handleUpdatePly(idx, "gsm", newGsm);
                             if (!isLayerOne) {
-                              const validColours = getColoursForLayerTypeAndGsm(idx, ply.paperType, newGsm);
-                              if (validColours.length > 0 && !validColours.includes(ply.colour)) {
+                              const validColours = getColoursForLayerTypeAndGsm(
+                                idx,
+                                ply.paperType,
+                                newGsm,
+                              );
+                              if (
+                                validColours.length > 0 &&
+                                !validColours.includes(ply.colour)
+                              ) {
                                 handleUpdatePly(idx, "colour", validColours[0]);
                               }
                             }
                           }}
                           className="w-full text-xs bg-white border border-slate-300 rounded-lg p-1.5 font-medium"
                         >
-                          {getGSMsForLayerAndType(idx, ply.paperType).map((g) => (
-                            <option key={g} value={g}>
-                              {g} GSM
-                            </option>
-                          ))}
+                          {getGSMsForLayerAndType(idx, ply.paperType).map(
+                            (g) => (
+                              <option key={g} value={g}>
+                                {g} GSM
+                              </option>
+                            ),
+                          )}
                         </select>
                       </div>
 
                       {/* Paper Colour (Layer 1 is always White as required) */}
                       <div>
                         <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          Sheet Colour <span className="text-orange-600 font-semibold">(DB)</span>
+                          Sheet Colour{" "}
+                          <span className="text-orange-600 font-semibold">
+                            (DB)
+                          </span>
                         </label>
                         {isLayerOne ? (
                           <div className="w-full text-xs bg-slate-100 border border-slate-300 rounded-lg p-1.5 font-bold text-slate-700 flex items-center justify-between">
                             <span>White (Fixed)</span>
-                            <span className="text-[9px] text-slate-500 font-normal">Original Copy</span>
+                            <span className="text-[9px] text-slate-500 font-normal">
+                              Original Copy
+                            </span>
                           </div>
                         ) : (
                           <select
                             value={ply.colour}
-                            onChange={(e) => handleUpdatePly(idx, "colour", e.target.value)}
+                            onChange={(e) =>
+                              handleUpdatePly(idx, "colour", e.target.value)
+                            }
                             className="w-full text-xs bg-white border border-slate-300 rounded-lg p-1.5 font-medium"
                           >
-                            {getColoursForLayerTypeAndGsm(idx, ply.paperType, ply.gsm).map((col) => (
+                            {getColoursForLayerTypeAndGsm(
+                              idx,
+                              ply.paperType,
+                              ply.gsm,
+                            ).map((col) => (
                               <option key={col} value={col}>
                                 {col}
                               </option>
@@ -1931,12 +2142,13 @@ export default function CommercialPrintCalculator({
                       {/* Ink Colour (Independent 1–4 colours per layer; unique colours across layers = Masters) */}
                       <div>
                         <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          Ink Colour (1–4 Colours)
+                          Ink Colour
                         </label>
                         <div className="flex flex-wrap gap-1">
                           {["Black", "Red", "Blue", "Green"].map((col) => {
                             const selectedInks =
-                              Array.isArray(ply.inkColours) && ply.inkColours.length > 0
+                              Array.isArray(ply.inkColours) &&
+                              ply.inkColours.length > 0
                                 ? ply.inkColours
                                 : [ply.inkColour || "Black"];
                             const isSel = selectedInks.includes(col);
@@ -1959,61 +2171,114 @@ export default function CommercialPrintCalculator({
                             );
                           })}
                         </div>
-                        {ply.printRequired === false ? (
-                          <span className="text-[9px] block mt-1 font-semibold text-slate-500 leading-tight">
-                            Blank Sheet — ₹0 Master/Run
-                          </span>
-                        ) : (() => {
-                          const prevInks = new Set(
-                            plyConfigs
-                              .slice(0, idx)
-                              .filter((p) => p.printRequired !== false)
-                              .flatMap((p) =>
-                                Array.isArray(p.inkColours) && p.inkColours.length > 0
-                                  ? p.inkColours
-                                  : [p.inkColour || "Black"]
-                              )
-                              .map((c) => c.toUpperCase())
-                          );
-                          const currInks =
-                            Array.isArray(ply.inkColours) && ply.inkColours.length > 0
-                              ? ply.inkColours
-                              : [ply.inkColour || "Black"];
-                          const newCount =
-                            idx === 0
-                              ? currInks.length
-                              : currInks.filter((c) => !prevInks.has(c.toUpperCase())).length;
-                          return newCount === 0 ? (
-                            <span className="text-[9px] block mt-1 font-semibold text-emerald-700 leading-tight">
-                              ✓ Shares existing Master Plate(s) (₹0 extra master)
-                            </span>
-                          ) : (
-                            <span className="text-[9px] block mt-1 font-semibold text-amber-800 leading-tight">
-                              {idx === 0
-                                ? `${newCount} Colour(s) = ${newCount} Master(s) (₹${newCount * calculation.masterRate})`
-                                : `⚡ +${newCount} new Master(s) (+₹${newCount * calculation.masterRate})`}
-                            </span>
-                          );
-                        })()}
                       </div>
                     </div>
 
-                    {/* Print Required Toggle */}
-                    <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
-                      <label className="flex items-center gap-2 cursor-pointer text-[11px] font-semibold text-slate-700">
-                        <input
-                          type="checkbox"
-                          checked={ply.printRequired !== false}
-                          onChange={(e) => handleUpdatePly(idx, "printRequired", e.target.checked)}
-                          className="w-3.5 h-3.5 text-orange-600 rounded"
-                        />
-                        <span>
-                          Print Required on Layer {idx + 1}{" "}
-                          {ply.printRequired === false && (
-                            <span className="text-[10px] font-bold text-slate-500">(Blank / No Print)</span>
+                    {/* Row 2: Printing Sides, Master Plate & Print Required Toggle */}
+                    <div className="pt-2.5 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                      {ply.printRequired !== false ? (
+                        <div className="flex flex-col sm:flex-row sm:items-end gap-3 flex-1">
+                          <div className="sm:w-52 shrink-0">
+                            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                              Printing Sides (Layer {idx + 1})
+                            </label>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleUpdatePly(idx, "printSides", "single")}
+                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                  (ply.printSides || "single") === "single"
+                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
+                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                                }`}
+                              >
+                                Front Only
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdatePly(idx, "printSides", "both")}
+                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                  ply.printSides === "both"
+                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
+                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                                }`}
+                              >
+                                Both Sides
+                              </button>
+                            </div>
+                          </div>
+
+                          {idx > 0 && (
+                            <div className="flex-1 min-w-[220px]">
+                              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+                                Master Plate (Design)
+                              </label>
+                              <select
+                                value={ply.masterSource || "layer_1"}
+                                onChange={(e) =>
+                                  handleUpdatePly(idx, "masterSource", e.target.value)
+                                }
+                                className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                              >
+                                {Array.from({ length: idx }, (_, prevIdx) => prevIdx)
+                                  .filter((prevIdx) => plyConfigs[prevIdx]?.printRequired !== false)
+                                  .map((prevIdx) => (
+                                    <option key={prevIdx} value={`layer_${prevIdx + 1}`}>
+                                      Same as Layer {prevIdx + 1} (No Extra Master)
+                                    </option>
+                                  ))}
+                                <option value="new">
+                                  Different Master (+₹{calculation.masterRate})
+                                </option>
+                              </select>
+                            </div>
                           )}
+                        </div>
+                      ) : (
+                        <div className="text-[11px] font-semibold text-slate-400 italic sm:pb-1">
+                          Blank / No Print on Layer {idx + 1}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2.5 sm:pb-1 shrink-0">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={ply.printRequired !== false}
+                          onClick={() =>
+                            handleUpdatePly(
+                              idx,
+                              "printRequired",
+                              ply.printRequired === false,
+                            )
+                          }
+                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1 ${
+                            ply.printRequired !== false
+                              ? "bg-orange-600"
+                              : "bg-slate-300"
+                          }`}
+                        >
+                          <span
+                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                              ply.printRequired !== false
+                                ? "translate-x-4"
+                                : "translate-x-0"
+                            }`}
+                          />
+                        </button>
+                        <span
+                          onClick={() =>
+                            handleUpdatePly(
+                              idx,
+                              "printRequired",
+                              ply.printRequired === false,
+                            )
+                          }
+                          className="cursor-pointer text-xs font-semibold text-slate-700 select-none"
+                        >
+                          Print Required
                         </span>
-                      </label>
+                      </div>
                     </div>
                   </div>
                 );
@@ -2052,7 +2317,9 @@ export default function CommercialPrintCalculator({
                       }`}
                     >
                       <div className="flex justify-between items-center mb-1">
-                        <span className="text-xs font-bold text-slate-900">{bind.name}</span>
+                        <span className="text-xs font-bold text-slate-900">
+                          {bind.name}
+                        </span>
                         <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
                           {bind.tag}
                         </span>
@@ -2069,17 +2336,29 @@ export default function CommercialPrintCalculator({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
               {/* SERIAL NUMBERING */}
               <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={hasNumbering}
-                    onChange={(e) => setHasNumbering(e.target.checked)}
-                    className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
-                  />
-                  <span className="text-xs font-bold text-slate-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    onClick={() => setHasNumbering(!hasNumbering)}
+                    className="text-xs font-bold text-slate-800 cursor-pointer select-none"
+                  >
                     Serial Numbering (+₹2 / Book)
                   </span>
-                </label>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={hasNumbering}
+                    onClick={() => setHasNumbering(!hasNumbering)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1 ${
+                      hasNumbering ? "bg-orange-600" : "bg-slate-300"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                        hasNumbering ? "translate-x-4" : "translate-x-0"
+                      }`}
+                    />
+                  </button>
+                </div>
                 {hasNumbering && (
                   <div className="pt-2">
                     <label className="block text-[11px] text-slate-500 mb-1">
@@ -2101,17 +2380,29 @@ export default function CommercialPrintCalculator({
 
               {/* PUNCHING / PERFORATION */}
               <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={hasPunching}
-                    onChange={(e) => setHasPunching(e.target.checked)}
-                    className="w-4 h-4 text-orange-600 rounded focus:ring-orange-500"
-                  />
-                  <span className="text-xs font-bold text-slate-800">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    onClick={() => setHasPunching(!hasPunching)}
+                    className="text-xs font-bold text-slate-800 cursor-pointer select-none"
+                  >
                     Punching / Perforation (+₹2 / Book)
                   </span>
-                </label>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={hasPunching}
+                    onClick={() => setHasPunching(!hasPunching)}
+                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1 ${
+                      hasPunching ? "bg-orange-600" : "bg-slate-300"
+                    }`}
+                  >
+                    <span
+                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
+                        hasPunching ? "translate-x-4" : "translate-x-0"
+                      }`}
+                    />
+                  </button>
+                </div>
                 <p className="text-[11px] text-slate-500 leading-tight">
                   Tear-off line perforation along the margin across all plies.
                 </p>
@@ -2121,7 +2412,7 @@ export default function CommercialPrintCalculator({
         </div>
 
         {/* RIGHT COLUMN: REAL-TIME COMMERCIALS & ORDERS (5 COLS) */}
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-4 space-y-6">
           {/* SHEET OPTIMIZATION (Confidential to Manager/Admin) */}
           {isManagerOrAdmin ? (
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
@@ -2139,7 +2430,9 @@ export default function CommercialPrintCalculator({
                 <div className="text-center space-y-1">
                   <div className="text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 flex-wrap">
                     <span>
-                      Best Cut: {calculation.cuttingSheetDimensions?.width || rawW}" × {calculation.cuttingSheetDimensions?.height || rawH}"
+                      Best Cut:{" "}
+                      {calculation.cuttingSheetDimensions?.width || rawW}" ×{" "}
+                      {calculation.cuttingSheetDimensions?.height || rawH}"
                     </span>
                     <span
                       className={`text-[10px] px-2 py-0.5 rounded font-extrabold uppercase ${
@@ -2154,7 +2447,11 @@ export default function CommercialPrintCalculator({
                     </span>
                   </div>
                   <div className="text-[10px] text-slate-400">
-                    Maximized Yield: <strong className="text-orange-400 font-bold">{calculation.bestYield} Pcs / Sheet</strong> ({calculation.efficiency || 0}% Sheet Utilization)
+                    Maximized Yield:{" "}
+                    <strong className="text-orange-400 font-bold">
+                      {calculation.bestYield} Pcs / Sheet
+                    </strong>{" "}
+                    ({calculation.efficiency || 0}% Sheet Utilization)
                   </div>
                 </div>
 
@@ -2162,8 +2459,14 @@ export default function CommercialPrintCalculator({
                 <div className="w-full max-w-sm bg-slate-900/90 rounded-xl p-3 border border-slate-800 relative">
                   {/* Sheet Dimension Header */}
                   <div className="flex justify-between items-center text-[10px] font-mono text-emerald-400 mb-1 px-1">
-                    <span>↔ Width: {calculation.cuttingSheetDimensions?.width || rawW} Inch</span>
-                    <span>↕ Height: {calculation.cuttingSheetDimensions?.height || rawH} Inch</span>
+                    <span>
+                      ↔ Width:{" "}
+                      {calculation.cuttingSheetDimensions?.width || rawW} Inch
+                    </span>
+                    <span>
+                      ↕ Height:{" "}
+                      {calculation.cuttingSheetDimensions?.height || rawH} Inch
+                    </span>
                   </div>
 
                   {/* Proportional Sheet Canvas Area */}
@@ -2219,7 +2522,8 @@ export default function CommercialPrintCalculator({
                             }`}
                           />
                           <span className="text-slate-300">
-                            {b.id}: <strong>{b.count} Pcs</strong> ({b.itemW}" × {b.itemH}")
+                            {b.id}: <strong>{b.count} Pcs</strong> ({b.itemW}" ×{" "}
+                            {b.itemH}")
                           </span>
                         </div>
                       ))}
@@ -2228,7 +2532,12 @@ export default function CommercialPrintCalculator({
                 </div>
 
                 <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                  <span>Finished Size: <strong>{finishedW}" × {finishedH}"</strong></span>
+                  <span>
+                    Finished Size:{" "}
+                    <strong>
+                      {finishedW}" × {finishedH}"
+                    </strong>
+                  </span>
                   <span>•</span>
                   <span>Zero Cutting Margin</span>
                 </div>
@@ -2236,16 +2545,28 @@ export default function CommercialPrintCalculator({
 
               <div className="grid grid-cols-3 gap-2 text-center text-xs">
                 <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">Net Sheets / Ply</span>
-                  <span className="font-bold text-slate-900">{calculation.netRawSheets}</span>
+                  <span className="text-[10px] text-slate-500 block">
+                    Net Sheets / Ply
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {calculation.netRawSheets}
+                  </span>
                 </div>
                 <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">Wastage / Layer</span>
-                  <span className="font-bold text-amber-600">+{calculation.wastage} Sheets</span>
+                  <span className="text-[10px] text-slate-500 block">
+                    Wastage / Layer
+                  </span>
+                  <span className="font-bold text-amber-600">
+                    +{calculation.wastage} Sheets
+                  </span>
                 </div>
                 <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">Total Sheets / Ply</span>
-                  <span className="font-bold text-slate-900">{calculation.grossRawSheets}</span>
+                  <span className="text-[10px] text-slate-500 block">
+                    Total Sheets / Ply
+                  </span>
+                  <span className="font-bold text-slate-900">
+                    {calculation.grossRawSheets}
+                  </span>
                 </div>
               </div>
 
@@ -2254,7 +2575,9 @@ export default function CommercialPrintCalculator({
                 <div className="flex justify-between items-center font-bold text-orange-950">
                   <span>Total Order Raw Sheets ({plyCount}-Ply):</span>
                   <span className="text-sm font-extrabold text-orange-600">
-                    {calculation.totalGrossRawSheetsAllPlies} Sheets ({calculation.totalNetRawSheetsAllPlies} Net + {calculation.wastage * plyCount} Wastage)
+                    {calculation.totalGrossRawSheetsAllPlies} Sheets (
+                    {calculation.totalNetRawSheetsAllPlies} Net +{" "}
+                    {calculation.wastage * plyCount} Wastage)
                   </span>
                 </div>
                 <div className="text-[11px] text-slate-600 divide-y divide-orange-100">
@@ -2264,7 +2587,8 @@ export default function CommercialPrintCalculator({
                         • Layer {idx + 1} ({p.colour}):
                       </span>
                       <span className="font-bold text-slate-900">
-                        {p.netRawSheets} net (+{p.wastage} wastage = {p.grossRawSheets} gross)
+                        {p.netRawSheets} net (+{p.wastage} wastage ={" "}
+                        {p.grossRawSheets} gross)
                       </span>
                     </div>
                   ))}
@@ -2284,21 +2608,28 @@ export default function CommercialPrintCalculator({
                 </div>
                 <div className="space-y-2 text-[11px]">
                   {calculation.paperPurchasingBreakdown?.map((item, idx) => (
-                    <div key={idx} className="p-2 bg-slate-50/80 rounded-lg border border-slate-200/80 space-y-1">
+                    <div
+                      key={idx}
+                      className="p-2 bg-slate-50/80 rounded-lg border border-slate-200/80 space-y-1"
+                    >
                       <div className="flex justify-between font-bold text-slate-800">
                         <span>{item.label}:</span>
-                        <span className="font-black text-slate-900">₹{item.groupCost}</span>
+                        <span className="font-black text-slate-900">
+                          ₹{item.groupCost}
+                        </span>
                       </div>
                       <div className="flex justify-between items-center text-[10px] text-slate-600">
                         <span>
                           {item.fullReams > 0 && (
                             <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mr-1">
-                              {item.fullReams} Ream ({item.fullReams * 500} sheets) @ ₹{item.reamRate}
+                              {item.fullReams} Ream ({item.fullReams * 500}{" "}
+                              sheets) @ ₹{item.reamRate}
                             </span>
                           )}
                           {item.remainingLooseSheets > 0 && (
                             <span className="font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                              {item.remainingLooseSheets} Loose sheets @ ₹{item.loosePrice}
+                              {item.remainingLooseSheets} Loose sheets @ ₹
+                              {item.loosePrice}
                             </span>
                           )}
                         </span>
@@ -2326,39 +2657,59 @@ export default function CommercialPrintCalculator({
               <div className="space-y-2 text-xs text-slate-600">
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Product:</span>
-                  <span className="font-bold text-slate-900">{productType}</span>
+                  <span className="font-bold text-slate-900">
+                    {productType}
+                  </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Finished Size:</span>
-                  <span className="font-bold text-slate-900">{finishedW}" × {finishedH}"</span>
+                  <span className="font-bold text-slate-900">
+                    {finishedW}" × {finishedH}"
+                  </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Volume:</span>
-                  <span className="font-bold text-slate-900">{quantity} Books × {pagesPerBook} Sets</span>
+                  <span className="font-bold text-slate-900">
+                    {quantity} Books × {pagesPerBook} Sets
+                  </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Plies:</span>
-                  <span className="font-bold text-slate-900">{plyCount} Ply ({calculation.plyCalculations.map((p) => p.colour).join(" + ")})</span>
+                  <span className="font-bold text-slate-900">
+                    {plyCount} Ply (
+                    {calculation.plyCalculations
+                      .map((p) => p.colour)
+                      .join(" + ")}
+                    )
+                  </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Printing:</span>
                   <span className="font-bold text-slate-900">
-                    {printSides === "both" ? "Front & Back (Both Sides)" : "Front Side Only"}
+                    {printSides === "both"
+                      ? "Front & Back (Both Sides)"
+                      : "Front Side Only"}
                   </span>
                 </div>
                 <div className="flex justify-between py-1.5 border-b border-slate-100">
                   <span className="text-slate-500">Binding:</span>
-                  <span className="font-bold text-slate-900">{activeBindingObj.name}</span>
+                  <span className="font-bold text-slate-900">
+                    {activeBindingObj.name}
+                  </span>
                 </div>
                 {hasNumbering && (
                   <div className="flex justify-between py-1.5 border-b border-slate-100">
                     <span className="text-slate-500">Serial Numbering:</span>
-                    <span className="font-bold text-slate-900">{calculation.numberingRange}</span>
+                    <span className="font-bold text-slate-900">
+                      {calculation.numberingRange}
+                    </span>
                   </div>
                 )}
                 {hasPunching && (
                   <div className="flex justify-between py-1.5 border-b border-slate-100">
-                    <span className="text-slate-500">Punching / Perforation:</span>
+                    <span className="text-slate-500">
+                      Punching / Perforation:
+                    </span>
                     <span className="font-bold text-emerald-600">Included</span>
                   </div>
                 )}
@@ -2382,9 +2733,15 @@ export default function CommercialPrintCalculator({
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-slate-400 block">Unit Cost</span>
+                  <span className="text-xs text-slate-400 block">
+                    Unit Cost
+                  </span>
                   <span className="text-sm font-bold text-orange-400">
-                    ₹{Math.round(calculation.finalSellingPrice / calculation.qty)} / Book
+                    ₹
+                    {Math.round(
+                      calculation.finalSellingPrice / calculation.qty,
+                    )}{" "}
+                    / Book
                   </span>
                 </div>
               </div>
@@ -2411,12 +2768,21 @@ export default function CommercialPrintCalculator({
 
                 <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
                   <div>
-                    <span className="text-slate-500 block">Total Paper Cost:</span>
-                    <span className="font-bold text-slate-900">₹{calculation.totalPaperCost}</span>
+                    <span className="text-slate-500 block">
+                      Total Paper Cost:
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      ₹{calculation.totalPaperCost}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Master Plates ({calculation.masterCount} × ₹{calculation.masterRate}):</span>
-                    <span className="font-bold text-slate-900">₹{calculation.masterCost}</span>
+                    <span className="text-slate-500 block">
+                      Master Plates ({calculation.masterCount} × ₹
+                      {calculation.masterRate}):
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      ₹{calculation.masterCost}
+                    </span>
                     <span className="text-[10px] text-slate-500 block">
                       {calculation.uniqueInkColoursCount === 1
                         ? `Same ink colour across plies (1 Master ₹${calculation.masterRate})`
@@ -2425,31 +2791,49 @@ export default function CommercialPrintCalculator({
                   </div>
                   <div>
                     <span className="text-slate-500 block">
-                      Offset Runs ({calculation.totalRuns} runs × {calculation.slabCount} slab × ₹{calculation.runRate}):
+                      Offset Runs ({calculation.totalRuns} runs ×{" "}
+                      {calculation.slabCount} slab × ₹{calculation.runRate}):
                     </span>
-                    <span className="font-bold text-slate-900">₹{calculation.totalOffsetRunCost}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹{calculation.totalOffsetRunCost}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Binding &amp; Finishing:</span>
-                    <span className="font-bold text-slate-900">₹{calculation.totalFinishingCost}</span>
+                    <span className="text-slate-500 block">
+                      Binding &amp; Finishing:
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      ₹{calculation.totalFinishingCost}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-500 block flex items-center gap-1">
-                      <FiTruck className="w-3 h-3 text-slate-400" /> Transportation:
+                      <FiTruck className="w-3 h-3 text-slate-400" />{" "}
+                      Transportation:
                     </span>
-                    <span className="font-bold text-slate-900">₹{calculation.transportationCost}</span>
+                    <span className="font-bold text-slate-900">
+                      ₹{calculation.transportationCost}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">Total Vendor Cost:</span>
-                    <span className="font-extrabold text-slate-900">₹{calculation.totalVendorCost}</span>
+                    <span className="text-slate-500 block">
+                      Total Vendor Cost:
+                    </span>
+                    <span className="font-extrabold text-slate-900">
+                      ₹{calculation.totalVendorCost}
+                    </span>
                   </div>
                 </div>
 
                 <div className="pt-2 border-t border-amber-200 flex justify-between items-center text-xs">
-                  <span className="font-bold text-amber-950">Net Company Profit:</span>
+                  <span className="font-bold text-amber-950">
+                    Net Company Profit:
+                  </span>
                   <span
                     className={`font-black ${
-                      calculation.netProfit >= 0 ? "text-emerald-700" : "text-rose-700"
+                      calculation.netProfit >= 0
+                        ? "text-emerald-700"
+                        : "text-rose-700"
                     }`}
                   >
                     ₹{calculation.netProfit.toLocaleString("en-IN")}
@@ -2470,7 +2854,9 @@ export default function CommercialPrintCalculator({
                   className="w-full mt-2 py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                 >
                   <FiDownload className="w-4 h-4 text-orange-400" />
-                  {isGeneratingPdf ? "Generating Job Card..." : "Download Vendor Job Card PDF"}
+                  {isGeneratingPdf
+                    ? "Generating Job Card..."
+                    : "Download Vendor Job Card PDF"}
                 </button>
               </div>
             )}

@@ -108,12 +108,14 @@ export default function SalesBillBookCalculator() {
 
   // Configuration for each ply (populated dynamically from MongoDB PaperMaster)
   const [pliesConfig, setPliesConfig] = useState(() =>
-    Array.from({ length: 4 }, () => ({
+    Array.from({ length: 4 }, (_, idx) => ({
       paperType: "",
       gsm: "",
       colour: "",
       inkColour: "Black",
       inkColours: ["Black"],
+      printSides: "single",
+      masterSource: idx === 0 ? "self" : "layer_1",
       printRequired: true,
     })),
   );
@@ -780,7 +782,7 @@ _A2V Commercial Printing & Design Hub_`;
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {/* Paper Type */}
                       <div>
                         <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
@@ -874,42 +876,122 @@ _A2V Commercial Printing & Design Hub_`;
                           })}
                         </div>
                       </div>
+                    </div>
 
-                      <div className="pt-2 flex items-center justify-end gap-2">
-                        <div className="flex flex-col items-center gap-2.5">
-                          <button
-                            type="button"
-                            role="switch"
-                            aria-checked={ply.printRequired !== false}
-                            aria-label={`Print Required on ${layerTitle}`}
-                            onClick={() =>
-                              handlePlyChange(
-                                idx,
-                                "printRequired",
-                                ply.printRequired === false,
-                              )
-                            }
-                            className={`w-12 h-6 flex items-center rounded-full p-1 transition-all cursor-pointer shrink-0 ${
-                              ply.printRequired !== false
-                                ? "bg-orange-600 justify-end"
-                                : "bg-slate-300 justify-start"
-                            }`}
-                          >
-                            <span className="bg-white w-4 h-4 rounded-full shadow-md" />
-                          </button>
-                          <span
-                            onClick={() =>
-                              handlePlyChange(
-                                idx,
-                                "printRequired",
-                                ply.printRequired === false,
-                              )
-                            }
-                            className="cursor-pointer text-[11px] font-semibold text-slate-700 select-none"
-                          >
-                            Print Required
-                          </span>
+                    <div className="pt-2.5 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                      {ply.printRequired !== false ? (
+                        <div className="flex flex-col sm:flex-row sm:items-end gap-3 flex-1">
+                          <div className="sm:w-52 shrink-0">
+                            <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                              Printing Sides (Layer {idx + 1})
+                            </label>
+                            <div className="grid grid-cols-2 gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handlePlyChange(idx, "printSides", "single")
+                                }
+                                className={`px-2.5 py-2 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                  (ply.printSides || "single") === "single"
+                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
+                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                                }`}
+                              >
+                                Front Only
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handlePlyChange(idx, "printSides", "both")
+                                }
+                                className={`px-2.5 py-2 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                                  ply.printSides === "both"
+                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
+                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                                }`}
+                              >
+                                Both Sides
+                              </button>
+                            </div>
+                          </div>
+
+                          {idx > 0 && (
+                            <div className="flex-1 min-w-[220px]">
+                              <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
+                                Master Plate (Design)
+                              </label>
+                              <select
+                                value={ply.masterSource || "layer_1"}
+                                onChange={(e) =>
+                                  handlePlyChange(
+                                    idx,
+                                    "masterSource",
+                                    e.target.value,
+                                  )
+                                }
+                                className="w-full text-xs font-semibold px-2.5 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none text-slate-800"
+                              >
+                                {Array.from({ length: idx }, (_, prevIdx) => prevIdx)
+                                  .filter(
+                                    (prevIdx) =>
+                                      pliesConfig[prevIdx]?.printRequired !==
+                                      false,
+                                  )
+                                  .map((prevIdx) => (
+                                    <option
+                                      key={prevIdx}
+                                      value={`layer_${prevIdx + 1}`}
+                                    >
+                                      Same as Layer {prevIdx + 1} (No Extra
+                                      Master)
+                                    </option>
+                                  ))}
+                                <option value="new">
+                                  Different Master (+₹{quote.masterRate || 30})
+                                </option>
+                              </select>
+                            </div>
+                          )}
                         </div>
+                      ) : (
+                        <div className="text-[11px] font-semibold text-slate-400 italic sm:pb-1">
+                          Blank / No Print on Layer {idx + 1}
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-2.5 sm:pb-1 shrink-0">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={ply.printRequired !== false}
+                          aria-label={`Print Required on ${layerTitle}`}
+                          onClick={() =>
+                            handlePlyChange(
+                              idx,
+                              "printRequired",
+                              ply.printRequired === false,
+                            )
+                          }
+                          className={`w-11 h-6 flex items-center rounded-full p-1 transition-all cursor-pointer shrink-0 ${
+                            ply.printRequired !== false
+                              ? "bg-orange-600 justify-end"
+                              : "bg-slate-300 justify-start"
+                          }`}
+                        >
+                          <span className="bg-white w-4 h-4 rounded-full shadow-md" />
+                        </button>
+                        <span
+                          onClick={() =>
+                            handlePlyChange(
+                              idx,
+                              "printRequired",
+                              ply.printRequired === false,
+                            )
+                          }
+                          className="cursor-pointer text-xs font-semibold text-slate-700 select-none"
+                        >
+                          Print Required
+                        </span>
                       </div>
                     </div>
                   </div>

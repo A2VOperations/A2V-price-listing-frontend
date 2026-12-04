@@ -700,6 +700,8 @@ export function calculateSalesBillBookQuote(inputs = {}, masterData = {}) {
       colour: normColour,
       inkColour: plyInks.join(" + "),
       inkColours: plyInks,
+      printSides: plyConfig.printSides === "both" ? "both" : "single",
+      masterSource: plyConfig.masterSource || (i === 0 ? "self" : "layer_1"),
       printRequired: plyConfig.printRequired !== false,
       paperKey,
       netSheets: netRawSheetsPerPly,
@@ -826,18 +828,57 @@ export function calculateSalesBillBookQuote(inputs = {}, masterData = {}) {
     slabCount = 0;
     printingCost = digSheets * digitalRatePerSheet;
   } else {
-    // Unique ink colours across all printed layers = Masters; runs = sum of colours per printed layer
-    const uniqueInks = new Set();
+    // Per-layer Printing Sides & Same/Different Master grouping
+    const resolveMasterGroup = (plyIdx) => {
+      let currIdx = plyIdx;
+      const visited = new Set();
+      while (currIdx > 0 && !visited.has(currIdx)) {
+        visited.add(currIdx);
+        const src = plyConfigsResolved[currIdx]?.masterSource || "layer_1";
+        if (src === "new" || src === "self") {
+          return `LAYER_${currIdx + 1}`;
+        }
+        const match = /^layer_(\d+)$/.exec(src);
+        if (match) {
+          const targetIdx = Number(match[1]) - 1;
+          if (
+            targetIdx >= 0 &&
+            targetIdx < currIdx &&
+            plyConfigsResolved[targetIdx]?.printRequired !== false
+          ) {
+            currIdx = targetIdx;
+            continue;
+          }
+        }
+        return `LAYER_${currIdx + 1}`;
+      }
+      return `LAYER_${currIdx + 1}`;
+    };
+
+    const uniqueMasters = new Set();
     let runsPerPrintedLayerSum = 0;
+
     printedPlies.forEach((p) => {
+      const idx = p.plyIndex - 1;
+      const layerSides = p.printSides === "both" ? 2 : 1;
       const inks =
         Array.isArray(p.inkColours) && p.inkColours.length > 0
           ? p.inkColours
           : [p.inkColour || inkColour || "Black"];
-      runsPerPrintedLayerSum += inks.length;
-      inks.forEach((c) => uniqueInks.add(String(c || "Black").trim().toUpperCase()));
+
+      runsPerPrintedLayerSum += inks.length * layerSides;
+      const masterGroup = resolveMasterGroup(idx);
+
+      inks.forEach((c) => {
+        const ink = String(c || "Black").trim().toUpperCase();
+        uniqueMasters.add(`${masterGroup}_FRONT_${ink}`);
+        if (layerSides === 2) {
+          uniqueMasters.add(`${masterGroup}_BACK_${ink}`);
+        }
+      });
     });
-    numMasters = Math.max(1, uniqueInks.size);
+
+    numMasters = uniqueMasters.size;
     masterCost = numMasters * masterRate;
     totalRuns = runsPerPrintedLayerSum;
     totalImpressions = totalFinishedSheetsPerPly * totalRuns;
