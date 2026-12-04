@@ -4,6 +4,10 @@ import AdminLayout from "./AdminLayout";
 import ProductImage from "@/components/common/ProductImage";
 import { uploadMultipleImagesApi } from "@/services/api";
 import {
+  PRINTING_SERVICES,
+  normalizeCategoryServiceType,
+} from "@/constants/printingServices";
+import {
   FiPlus,
   FiEdit2,
   FiTrash2,
@@ -40,6 +44,7 @@ export default function ProductManager() {
     refreshData,
   } = useData();
 
+  const [selectedService, setSelectedService] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubCategory, setSelectedSubCategory] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -71,11 +76,23 @@ export default function ProductManager() {
     }
   };
 
+  // Categories filtered by selected printing service
+  const serviceFilteredCategories = categories.filter(
+    (c) => !selectedService || normalizeCategoryServiceType(c) === selectedService
+  );
+  const serviceCategoryIds = new Set(
+    serviceFilteredCategories.map((c) => c.id || c.slug)
+  );
+
   // Extract all subcategories present across products
   const allSubCategories = Array.from(
     new Set(
       products
-        .filter((p) => !selectedCategory || p.categoryId === selectedCategory)
+        .filter(
+          (p) =>
+            (!selectedService || serviceCategoryIds.has(p.categoryId)) &&
+            (!selectedCategory || p.categoryId === selectedCategory)
+        )
         .map((p) => p.subCategory)
         .filter(Boolean),
     ),
@@ -83,6 +100,8 @@ export default function ProductManager() {
 
   // Filter products
   const filteredProducts = products.filter((p) => {
+    const matchesService =
+      !selectedService || serviceCategoryIds.has(p.categoryId);
     const matchesCategory =
       !selectedCategory || p.categoryId === selectedCategory;
     const matchesSubCategory =
@@ -93,7 +112,7 @@ export default function ProductManager() {
       p.name.toLowerCase().includes(q) ||
       (p.code && p.code.toLowerCase().includes(q)) ||
       (p.subCategory && p.subCategory.toLowerCase().includes(q));
-    return matchesCategory && matchesSubCategory && matchesSearch;
+    return matchesService && matchesCategory && matchesSubCategory && matchesSearch;
   });
 
   // Default Form State
@@ -1432,8 +1451,45 @@ export default function ProductManager() {
             </div>
           </div>
 
+          {/* Printing Service Tabs */}
+          <div className="flex items-center gap-2 pt-3 border-t border-slate-200 overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedService("");
+                setSelectedCategory("");
+                setSelectedSubCategory("");
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                selectedService === ""
+                  ? "bg-slate-900 text-white"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              All Services
+            </button>
+            {PRINTING_SERVICES.map((svc) => (
+              <button
+                key={svc.id}
+                type="button"
+                onClick={() => {
+                  setSelectedService(svc.id);
+                  setSelectedCategory("");
+                  setSelectedSubCategory("");
+                }}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  selectedService === svc.id
+                    ? "bg-orange-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {svc.name}
+              </button>
+            ))}
+          </div>
+
           {/* Filters Bar */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-200">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
             <div>
               <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">
                 Filter Main Category
@@ -1446,8 +1502,8 @@ export default function ProductManager() {
                 }}
                 className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-300 rounded-lg text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 font-medium"
               >
-                <option value="">All Categories ({categories.length})</option>
-                {categories.map((c) => (
+                <option value="">All Categories ({serviceFilteredCategories.length})</option>
+                {serviceFilteredCategories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
                   </option>

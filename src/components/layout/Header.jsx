@@ -80,21 +80,7 @@ export default function Header({ onToggleMobileSidebar }) {
             >
               <FiSearch className="w-5 h-5" />
             </button>
-
-            {/* Quotes Link */}
-            <Link
-              to="/quotes"
-              className="relative flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-orange-600/20 text-orange-300 hover:bg-orange-600 hover:text-white border border-orange-500/30 transition-all text-xs font-semibold"
-            >
-              <FiFileText className="w-4 h-4" />
-              <span className="hidden sm:inline">Active Quote</span>
-              {itemCount > 0 && (
-                <span className="ml-1 bg-orange-500 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">
-                  {itemCount}
-                </span>
-              )}
-            </Link>
-
+            
             {/* User Session Profile & Logout */}
             {isAuthenticated ? (
               <div className="flex items-center gap-2 pl-1 border-l border-slate-800">

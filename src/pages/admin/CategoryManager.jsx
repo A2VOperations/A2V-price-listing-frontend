@@ -5,6 +5,11 @@ import AdminLayout from "./AdminLayout";
 import ProductImage from "@/components/common/ProductImage";
 import { uploadImageApi } from "@/services/api";
 import {
+  PRINTING_SERVICES,
+  getServiceById,
+  normalizeCategoryServiceType,
+} from "@/constants/printingServices";
+import {
   FiPlus,
   FiEdit2,
   FiTrash2,
@@ -55,6 +60,7 @@ export default function CategoryManager() {
 
   // Search, Filter, Sort & View Modes
   const [searchQuery, setSearchQuery] = useState("");
+  const [serviceFilter, setServiceFilter] = useState("all"); // 'all' | 'offset' | 'digital' | 'mini-offset' | 'flex'
   const [activeFilter, setActiveFilter] = useState("all"); // 'all' | 'with-products' | 'empty' | 'missing-image'
   const [sortBy, setSortBy] = useState("name-asc"); // 'name-asc' | 'name-desc' | 'products-desc' | 'products-asc' | 'slug-asc'
   const [viewMode, setViewMode] = useState(() => {
@@ -106,6 +112,7 @@ export default function CategoryManager() {
     slug: "",
     description: "",
     image: "",
+    serviceType: "offset",
   });
 
   // Helper to slugify text
@@ -164,9 +171,26 @@ export default function CategoryManager() {
     };
   }, [categories, productCountMap]);
 
+  // Service counts
+  const serviceCountMap = useMemo(() => {
+    const counts = { all: categories.length, offset: 0, digital: 0, "mini-offset": 0, flex: 0 };
+    categories.forEach((c) => {
+      const svc = normalizeCategoryServiceType(c);
+      counts[svc] = (counts[svc] || 0) + 1;
+    });
+    return counts;
+  }, [categories]);
+
   // Filter & Sort Logic
   const filteredCategories = useMemo(() => {
     let result = [...categories];
+
+    // Service division filter
+    if (serviceFilter !== "all") {
+      result = result.filter(
+        (c) => normalizeCategoryServiceType(c) === serviceFilter
+      );
+    }
 
     // Search filter
     if (searchQuery.trim()) {
@@ -217,7 +241,7 @@ export default function CategoryManager() {
     });
 
     return result;
-  }, [categories, searchQuery, activeFilter, sortBy, productCountMap]);
+  }, [categories, serviceFilter, searchQuery, activeFilter, sortBy, productCountMap]);
 
   // Modal Handlers
   const openCreateModal = () => {
@@ -230,6 +254,7 @@ export default function CategoryManager() {
       slug: "",
       description: "",
       image: "/assets/images/categories (1).webp",
+      serviceType: serviceFilter !== "all" ? serviceFilter : "offset",
     });
     setIsModalOpen(true);
   };
@@ -244,6 +269,7 @@ export default function CategoryManager() {
       slug: category.slug || "",
       description: category.description || "",
       image: category.image || "",
+      serviceType: normalizeCategoryServiceType(category),
     });
     setIsModalOpen(true);
   };
@@ -306,6 +332,7 @@ export default function CategoryManager() {
       id: formData.id || finalSlug,
       description: formData.description.trim(),
       image: formData.image.trim() || "/assets/images/categories (1).webp",
+      serviceType: formData.serviceType || "offset",
     };
 
     try {
@@ -506,6 +533,38 @@ export default function CategoryManager() {
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Printing Service Division Tabs */}
+        <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs flex items-center gap-2 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setServiceFilter("all")}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              serviceFilter === "all"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            }`}
+          >
+            All Services ({serviceCountMap.all})
+          </button>
+          {PRINTING_SERVICES.map((svc) => {
+            const isSelected = serviceFilter === svc.id;
+            return (
+              <button
+                key={svc.id}
+                type="button"
+                onClick={() => setServiceFilter(svc.id)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  isSelected
+                    ? "bg-orange-600 text-white shadow-xs"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {svc.name} ({serviceCountMap[svc.id] || 0})
+              </button>
+            );
+          })}
         </div>
 
         {/* Filter, Search & View Controls Bar */}
@@ -716,6 +775,7 @@ export default function CategoryManager() {
             {filteredCategories.map((cat) => {
               const productCount = productCountMap[cat.id] || productCountMap[cat.slug] || 0;
               const isCopied = copiedSlug === cat.slug;
+              const svcMeta = getServiceById(normalizeCategoryServiceType(cat));
 
               return (
                 <div
@@ -731,6 +791,11 @@ export default function CategoryManager() {
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent pointer-events-none" />
+
+                    {/* Service Division Pill */}
+                    <span className="absolute top-3 left-3 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider bg-white/95 text-slate-800 rounded-lg shadow-xs">
+                      {svcMeta.shortName}
+                    </span>
 
                     {/* Product Count Pill */}
                     <Link
@@ -980,6 +1045,29 @@ export default function CategoryManager() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   {/* Left Column: Metadata */}
                   <div className="space-y-4">
+                    {/* Printing Service Division */}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                        Printing Service <span className="text-rose-500">*</span>
+                      </label>
+                      <select
+                        value={formData.serviceType || "offset"}
+                        onChange={(e) =>
+                          setFormData((prev) => ({
+                            ...prev,
+                            serviceType: e.target.value,
+                          }))
+                        }
+                        className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 focus:bg-white focus:outline-none transition-all font-semibold text-slate-900 cursor-pointer"
+                      >
+                        {PRINTING_SERVICES.map((svc) => (
+                          <option key={svc.id} value={svc.id}>
+                            {svc.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
                     {/* Category Name */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 mb-1.5">

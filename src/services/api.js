@@ -1,7 +1,8 @@
 const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
 
-export async function fetchCategoriesApi() {
-  const res = await fetch(`${API_BASE}/api/categories?_t=${Date.now()}`, {
+export async function fetchCategoriesApi(params = {}) {
+  const queryParams = new URLSearchParams({ ...params, _t: Date.now().toString() }).toString();
+  const res = await fetch(`${API_BASE}/api/categories?${queryParams}`, {
     cache: "no-store",
     headers: {
       "Cache-Control": "no-cache, no-store, must-revalidate",
@@ -13,10 +14,14 @@ export async function fetchCategoriesApi() {
   return data.data;
 }
 
-export async function createCategoryApi(categoryData) {
+export async function createCategoryApi(categoryData, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
   const res = await fetch(`${API_BASE}/api/categories`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(categoryData),
   });
   const data = await res.json();
@@ -24,10 +29,14 @@ export async function createCategoryApi(categoryData) {
   return data.data;
 }
 
-export async function updateCategoryApi(id, categoryData) {
-  const res = await fetch(`${API_BASE}/api/categories/${id}`, {
+export async function updateCategoryApi(id, categoryData, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/categories/${encodeURIComponent(id)}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(categoryData),
   });
   const data = await res.json();
@@ -35,9 +44,14 @@ export async function updateCategoryApi(id, categoryData) {
   return data.data;
 }
 
-export async function deleteCategoryApi(id) {
-  const res = await fetch(`${API_BASE}/api/categories/${id}`, {
+export async function deleteCategoryApi(id, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {};
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/categories/${encodeURIComponent(id)}`, {
     method: "DELETE",
+    headers,
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to delete category");
@@ -71,10 +85,14 @@ export async function fetchProductBySlugApi(slug) {
   return data.data;
 }
 
-export async function createProductApi(productData) {
+export async function createProductApi(productData, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
   const res = await fetch(`${API_BASE}/api/products`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(productData),
   });
   const data = await res.json();
@@ -82,10 +100,14 @@ export async function createProductApi(productData) {
   return data.data;
 }
 
-export async function updateProductApi(id, productData) {
-  const res = await fetch(`${API_BASE}/api/products/${id}`, {
+export async function updateProductApi(id, productData, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/products/${encodeURIComponent(id)}`, {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(productData),
   });
   const data = await res.json();
@@ -93,9 +115,14 @@ export async function updateProductApi(id, productData) {
   return data.data;
 }
 
-export async function deleteProductApi(id) {
-  const res = await fetch(`${API_BASE}/api/products/${id}`, {
+export async function deleteProductApi(id, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {};
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/products/${encodeURIComponent(id)}`, {
     method: "DELETE",
+    headers,
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.message || "Failed to delete product");

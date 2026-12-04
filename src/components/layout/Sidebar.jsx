@@ -3,6 +3,9 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FiGrid,
   FiLayers,
+  FiTag,
+  FiBookOpen,
+  FiMaximize2,
   FiFileText,
   FiSliders,
   FiX,
@@ -18,7 +21,7 @@ export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
   const pathname = location.pathname;
   const navigate = useNavigate();
-  const { user, isAuthenticated, isAdmin, logout } = useAuth();
+  const { user, isAuthenticated, isAdmin, isManagerOrAdmin, logout } = useAuth();
 
   const handleLogout = () => {
     if (window.confirm("Are you sure you want to sign out?")) {
@@ -29,10 +32,15 @@ export default function Sidebar({ isOpen, onClose }) {
 
   const mainNavItems = [
     { label: "Dashboard", href: "/", icon: FiGrid },
-    { label: "Visiting Cards", href: "/category/visiting-cards", icon: FiLayers },
     { label: "Quote Builder", href: "/quotes", icon: FiFileText },
-    // Only show Admin Panel if user has admin privileges
-    ...(isAdmin ? [{ label: "Admin Panel", href: "/admin", icon: FiSliders }] : []),
+    ...(isManagerOrAdmin ? [{ label: "Admin Panel", href: "/admin", icon: FiSliders }] : []),
+  ];
+
+  const serviceNavItems = [
+    { label: "Offset Printing", href: "/service/offset", icon: FiLayers },
+    { label: "Digital Printing", href: "/service/digital", icon: FiTag },
+    { label: "Mini Offset Printing", href: "/service/mini-offset", icon: FiBookOpen },
+    { label: "Flex Printing", href: "/service/flex", icon: FiMaximize2 },
   ];
 
   const sidebarContent = (
@@ -61,17 +69,17 @@ export default function Sidebar({ isOpen, onClose }) {
               key={item.href}
               to={item.href}
               onClick={onClose}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all ${
+              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-md font-medium transition-all ${
                 isActive
                   ? "bg-orange-600 text-white font-semibold shadow-sm"
                   : "text-slate-300 hover:bg-slate-800 hover:text-white"
               }`}
             >
               <div className="flex items-center space-x-2.5">
-                <Icon className={`w-4 h-4 ${isActive ? "text-white" : "text-slate-400"}`} />
+                <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-400"}`} />
                 <span>{item.label}</span>
               </div>
-              <FiChevronRight className={`w-3.5 h-3.5 ${isActive ? "text-white opacity-80" : "text-slate-600"}`} />
+              <FiChevronRight className={`w-4 h-4 ${isActive ? "text-white opacity-80" : "text-slate-600"}`} />
             </Link>
           );
         })}
@@ -96,7 +104,11 @@ export default function Sidebar({ isOpen, onClose }) {
                   {user?.name || user?.username}
                 </p>
                 <p className="text-[10px] uppercase font-bold text-orange-400">
-                  {user?.role === "admin" ? "Admin" : "User"}
+                  {user?.role === "admin"
+                    ? "Admin"
+                    : user?.role === "manager"
+                      ? "Manager"
+                      : "Sales"}
                 </p>
               </div>
             </div>

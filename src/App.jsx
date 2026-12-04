@@ -2,6 +2,7 @@ import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import PageContainer from "@/components/layout/PageContainer";
 import DashboardPage from "@/pages/DashboardPage";
+import ServicePage from "@/pages/ServicePage";
 import CategoryPage from "@/pages/CategoryPage";
 import ProductPage from "@/pages/ProductPage";
 import QuotesPage from "@/pages/QuotesPage";
@@ -28,6 +29,22 @@ export default function App() {
           element={
             <ProtectedRoute>
               <DashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/service/:serviceType"
+          element={
+            <ProtectedRoute>
+              <ServicePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/services/:serviceType"
+          element={
+            <ProtectedRoute>
+              <ServicePage />
             </ProtectedRoute>
           }
         />
