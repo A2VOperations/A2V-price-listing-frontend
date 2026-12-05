@@ -41,6 +41,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
   // Check if user was automatically logged out (e.g. 8-hour session expiry)
   useEffect(() => {
@@ -126,19 +127,19 @@ export default function LoginPage() {
 
   // Handle Resend OTP
   const handleResendOtp = async () => {
-    if (resendCooldown > 0 || isSubmitting) return;
+    if (resendCooldown > 0 || isSubmitting || isResending) return;
     setError("");
     setInfoMsg("");
 
     try {
-      setIsSubmitting(true);
+      setIsResending(true);
       const res = await resendOtp(tempToken);
       setInfoMsg(res?.message || "A fresh OTP code has been sent to your email.");
       setResendCooldown(res?.cooldownSeconds || 60);
     } catch (err) {
       setError(err.message || "Failed to resend OTP. Please try again.");
     } finally {
-      setIsSubmitting(false);
+      setIsResending(false);
     }
   };
 
@@ -331,16 +332,20 @@ export default function LoginPage() {
 
                   <button
                     type="button"
-                    disabled={resendCooldown > 0 || isSubmitting}
+                    disabled={resendCooldown > 0 || isSubmitting || isResending}
                     onClick={handleResendOtp}
                     className={`inline-flex items-center gap-1 font-bold ${
-                      resendCooldown > 0
+                      resendCooldown > 0 || isResending
                         ? "text-slate-400 cursor-not-allowed"
                         : "text-orange-600 hover:text-orange-700 cursor-pointer"
                     }`}
                   >
-                    <FiRefreshCw className={`w-3.5 h-3.5 ${isSubmitting ? "animate-spin" : ""}`} />
-                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend OTP"}
+                    <FiRefreshCw className={`w-3.5 h-3.5 ${isResending ? "animate-spin" : ""}`} />
+                    {isResending
+                      ? "Resending..."
+                      : resendCooldown > 0
+                      ? `Resend in ${resendCooldown}s`
+                      : "Resend OTP"}
                   </button>
                 </div>
               </form>

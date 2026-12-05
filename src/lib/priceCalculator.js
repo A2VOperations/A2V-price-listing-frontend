@@ -44,7 +44,7 @@ export function calculateProductPrice({
 
   // 1. Determine Base Price & Base Last Price
   let unitPrice =
-    customBasePrice !== null ? customBasePrice : (product.basePrice || 0);
+    customBasePrice !== null ? customBasePrice : product.basePrice || 0;
   let baseLastPrice = 0;
 
   // If product uses dropdown select mode with predefined fixed quantities & particular prices
@@ -55,7 +55,7 @@ export function calculateProductPrice({
     product.fixedQuantities.length > 0
   ) {
     const matched = product.fixedQuantities.find(
-      (fq) => Number(fq.qty) === effectiveQty
+      (fq) => Number(fq.qty) === effectiveQty,
     );
     if (matched) {
       unitPrice = Number(matched.price);
@@ -70,7 +70,7 @@ export function calculateProductPrice({
     } else {
       // Find nearest or calculate unit rate per card/piece (e.g. 1000, 2000, 3000, 50000)
       const sorted = [...product.fixedQuantities].sort(
-        (a, b) => Number(a.qty) - Number(b.qty)
+        (a, b) => Number(a.qty) - Number(b.qty),
       );
       const exactOrBelow = [...sorted]
         .reverse()
@@ -78,7 +78,8 @@ export function calculateProductPrice({
 
       if (exactOrBelow) {
         unitPrice =
-          (Number(exactOrBelow.price) / Number(exactOrBelow.qty)) * effectiveQty;
+          (Number(exactOrBelow.price) / Number(exactOrBelow.qty)) *
+          effectiveQty;
         if (
           exactOrBelow.lastPrice !== undefined &&
           exactOrBelow.lastPrice !== "" &&
@@ -108,10 +109,10 @@ export function calculateProductPrice({
     product.quantityPricingTiers.length > 0
   ) {
     const sortedTiers = [...product.quantityPricingTiers].sort(
-      (a, b) => b.minQty - a.minQty
+      (a, b) => b.minQty - a.minQty,
     );
     const applicableTier = sortedTiers.find(
-      (tier) => effectiveQty >= tier.minQty
+      (tier) => effectiveQty >= tier.minQty,
     );
     if (applicableTier) {
       unitPrice = applicableTier.pricePerUnit * effectiveQty;
@@ -153,7 +154,9 @@ export function calculateProductPrice({
     const normSelected = {};
     Object.entries(selectedOptions).forEach(([k, v]) => {
       if (v !== undefined && v !== null && String(v).trim()) {
-        normSelected[String(k).trim().toLowerCase()] = String(v).trim().toLowerCase();
+        normSelected[String(k).trim().toLowerCase()] = String(v)
+          .trim()
+          .toLowerCase();
       }
     });
 
@@ -190,7 +193,7 @@ export function calculateProductPrice({
 
       if (qPrices.length > 0) {
         const matchedQtyRow = qPrices.find(
-          (qp) => Number(qp.qty) === effectiveQty
+          (qp) => Number(qp.qty) === effectiveQty,
         );
 
         if (matchedQtyRow) {
@@ -206,14 +209,15 @@ export function calculateProductPrice({
         } else {
           // Calculate incremental per-card / per-unit rate from nearest or tier below
           const sorted = [...qPrices].sort(
-            (a, b) => Number(a.qty) - Number(b.qty)
+            (a, b) => Number(a.qty) - Number(b.qty),
           );
           const exactOrBelow = [...sorted]
             .reverse()
             .find((qp) => effectiveQty >= Number(qp.qty));
 
           if (exactOrBelow) {
-            const unitRate = Number(exactOrBelow.price) / Number(exactOrBelow.qty);
+            const unitRate =
+              Number(exactOrBelow.price) / Number(exactOrBelow.qty);
             comboPrice = unitRate * effectiveQty;
             if (
               exactOrBelow.lastPrice !== undefined &&
@@ -256,9 +260,7 @@ export function calculateProductPrice({
   let optionsLastPriceTotal = 0;
   const optionDetails = [];
 
-  const optionGroupsToCheck = [
-    ...(product.options || []).filter(Boolean),
-  ];
+  const optionGroupsToCheck = [...(product.options || []).filter(Boolean)];
 
   const processedKeys = new Set();
 
@@ -278,7 +280,9 @@ export function calculateProductPrice({
 
       if (groupKey === normKey || groupName === normKey) {
         const foundVal = group.values?.find(
-          (v) => String(v.label).trim().toLowerCase() === String(valLabel).trim().toLowerCase()
+          (v) =>
+            String(v.label).trim().toLowerCase() ===
+            String(valLabel).trim().toLowerCase(),
         );
 
         if (foundVal) {
@@ -291,7 +295,7 @@ export function calculateProductPrice({
             foundVal.quantityPrices.length > 0
           ) {
             const matched = foundVal.quantityPrices.find(
-              (qp) => Number(qp.qty) === effectiveQty
+              (qp) => Number(qp.qty) === effectiveQty,
             );
             if (matched) {
               adjustment = Number(matched.price) || 0;
@@ -306,7 +310,7 @@ export function calculateProductPrice({
             } else {
               // Find nearest or tier below (incremental rate)
               const sorted = [...foundVal.quantityPrices].sort(
-                (a, b) => Number(a.qty) - Number(b.qty)
+                (a, b) => Number(a.qty) - Number(b.qty),
               );
               const exactOrBelow = [...sorted]
                 .reverse()
@@ -349,8 +353,8 @@ export function calculateProductPrice({
               product.fixedQuantities.length > 0
                 ? Number(product.fixedQuantities[0].qty) || 1000
                 : product.minQuantity && product.minQuantity > 0
-                ? product.minQuantity
-                : 1;
+                  ? product.minQuantity
+                  : 1;
             const qtyRatio = effectiveQty / baseReferenceQty;
 
             if (foundVal.priceAdjustment !== undefined) {
@@ -393,7 +397,8 @@ export function calculateProductPrice({
   if (comboPrice !== null) {
     // Combination Matrix matched! Subtotal is the combination price + any extra outside options
     subtotal = Math.round((comboPrice + optionsTotal) * 100) / 100;
-    finalLastPrice = Math.round((comboLastPrice + optionsLastPriceTotal) * 100) / 100;
+    finalLastPrice =
+      Math.round((comboLastPrice + optionsLastPriceTotal) * 100) / 100;
   } else if (optionsTotal > 0) {
     // If prices are set by Variation Custom Options, don't add Particular Quantity Prices
     subtotal = Math.round(optionsTotal * 100) / 100;
@@ -422,10 +427,13 @@ export function calculateProductPrice({
     baseLastPrice: Math.round(baseLastPrice * 100) / 100,
     optionsTotal: Math.round(optionsTotal * 100) / 100,
     optionsLastPriceTotal: Math.round(optionsLastPriceTotal * 100) / 100,
-    combinationPrice: comboPrice !== null ? Math.round(comboPrice * 100) / 100 : null,
-    combinationLastPrice: comboLastPrice > 0 ? Math.round(comboLastPrice * 100) / 100 : 0,
+    combinationPrice:
+      comboPrice !== null ? Math.round(comboPrice * 100) / 100 : null,
+    combinationLastPrice:
+      comboLastPrice > 0 ? Math.round(comboLastPrice * 100) / 100 : 0,
     matchedCombination: matchedCombo
-      ? matchedCombo.combinationKey || Object.values(matchedCombo.attributes || {}).join(" + ")
+      ? matchedCombo.combinationKey ||
+        Object.values(matchedCombo.attributes || {}).join(" + ")
       : null,
     finalLastPrice: finalLastPrice > 0 ? finalLastPrice : null,
     optionDetails,

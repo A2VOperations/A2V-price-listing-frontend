@@ -58,27 +58,35 @@ export async function deleteCategoryApi(id, token = null) {
   return data;
 }
 
-export async function fetchProductsApi(params = {}) {
+export async function fetchProductsApi(params = {}, token = null) {
   const queryParams = new URLSearchParams({ ...params, _t: Date.now().toString() }).toString();
+  const authToken = getStoredAuthToken(token);
+  const headers = {
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    Pragma: "no-cache",
+  };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
   const res = await fetch(`${API_BASE}/api/products?${queryParams}`, {
     cache: "no-store",
-    headers: {
-      "Cache-Control": "no-cache, no-store, must-revalidate",
-      Pragma: "no-cache",
-    },
+    headers,
   });
   if (!res.ok) throw new Error("Failed to fetch products");
   const data = await res.json();
   return data.data;
 }
 
-export async function fetchProductBySlugApi(slug) {
+export async function fetchProductBySlugApi(slug, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    Pragma: "no-cache",
+  };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
   const res = await fetch(`${API_BASE}/api/products/${slug}?_t=${Date.now()}`, {
     cache: "no-store",
-    headers: {
-      "Cache-Control": "no-cache, no-store, must-revalidate",
-      Pragma: "no-cache",
-    },
+    headers,
   });
   if (!res.ok) throw new Error("Failed to fetch product");
   const data = await res.json();

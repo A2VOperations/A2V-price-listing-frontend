@@ -661,10 +661,15 @@ export default function ProductOrderForm({
                   Applicable Price
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 relative">
                 <span className="font-bold text-slate-900">
                   Rs. {applicableCost.toLocaleString()}/-
                 </span>
+                {currentLastPrice !== null && currentLastPrice > 0 && (
+                  <div className="absolute right-0 bottom-full mb-2 z-30 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold shadow-lg border border-slate-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
+                    Last Price: Rs. {currentLastPrice.toLocaleString()}/-
+                  </div>
+                )}
               </div>
             </div>
 
@@ -680,7 +685,7 @@ export default function ProductOrderForm({
               </div>
             )}
 
-            <div className="p-3.5 sm:px-4 flex justify-between items-center bg-slate-50/60">
+            <div className="p-3.5 sm:px-4 flex justify-between items-center bg-slate-50/60 group relative">
               <div>
                 <span className="font-bold text-slate-900 block">
                   Amount Payable
@@ -691,9 +696,16 @@ export default function ProductOrderForm({
                   </span>
                 )}
               </div>
-              <span className="font-extrabold text-orange-600 text-base">
-                Rs. {amountPayable.toLocaleString()}/-
-              </span>
+              <div className="relative">
+                <span className="font-extrabold text-orange-600 text-base cursor-default">
+                  Rs. {amountPayable.toLocaleString()}/-
+                </span>
+                {currentLastPrice !== null && currentLastPrice > 0 && (
+                  <div className="absolute right-0 bottom-full mb-2 z-30 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold shadow-lg border border-slate-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
+                    Last Price: Rs. {currentLastPrice.toLocaleString()}/-
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 

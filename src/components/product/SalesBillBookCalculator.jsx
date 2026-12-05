@@ -942,12 +942,11 @@ _A2V Commercial Printing & Design Hub_`;
                                       key={prevIdx}
                                       value={`layer_${prevIdx + 1}`}
                                     >
-                                      Same as Layer {prevIdx + 1} (No Extra
-                                      Master)
+                                      Same as Layer {prevIdx + 1}
                                     </option>
                                   ))}
                                 <option value="new">
-                                  Different Master (+₹{quote.masterRate || 30})
+                                  Different Master
                                 </option>
                               </select>
                             </div>
@@ -1202,22 +1201,6 @@ _A2V Commercial Printing & Design Hub_`;
               <div className="flex justify-between text-slate-600">
                 <span>Binding &amp; Finishing</span>
                 <strong className="text-slate-900">{quote.bindingName}</strong>
-              </div>
-              <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                <label className="flex items-center gap-2 cursor-pointer font-bold text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={includeGst}
-                    onChange={(e) => setIncludeGst(e.target.checked)}
-                    className="w-4 h-4 rounded text-orange-600 focus:ring-orange-500"
-                  />
-                  <span>Include 18% GST in Total</span>
-                </label>
-                {includeGst && (
-                  <span className="font-bold text-orange-600">
-                    +₹{quote.gstAmount.toFixed(2)}
-                  </span>
-                )}
               </div>
             </div>
 

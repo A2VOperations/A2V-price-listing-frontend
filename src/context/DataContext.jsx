@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { useAuth } from "@/context/AuthContext";
 import {
   fetchCategoriesApi,
   createCategoryApi,
@@ -13,6 +14,7 @@ import {
 const DataContext = createContext();
 
 export function DataProvider({ children }) {
+  const { token } = useAuth();
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,7 +27,7 @@ export function DataProvider({ children }) {
       setError(null);
       const [fetchedCats, fetchedProds] = await Promise.all([
         fetchCategoriesApi(),
-        fetchProductsApi(),
+        fetchProductsApi({}, token),
       ]);
 
       if (Array.isArray(fetchedCats)) {
@@ -42,20 +44,20 @@ export function DataProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     loadDataFromApi();
   }, [loadDataFromApi]);
 
   const addCategory = async (categoryData) => {
-    const newCat = await createCategoryApi(categoryData);
+    const newCat = await createCategoryApi(categoryData, token);
     setCategories((prev) => [...prev, newCat]);
     return newCat;
   };
 
   const updateCategory = async (id, categoryData) => {
-    const updatedCat = await updateCategoryApi(id, categoryData);
+    const updatedCat = await updateCategoryApi(id, categoryData, token);
     setCategories((prev) =>
       prev.map((c) => (c.id === id || c.slug === id ? updatedCat : c))
     );
@@ -63,24 +65,24 @@ export function DataProvider({ children }) {
   };
 
   const deleteCategory = async (id) => {
-    await deleteCategoryApi(id);
+    await deleteCategoryApi(id, token);
     setCategories((prev) => prev.filter((c) => c.id !== id && c.slug !== id));
   };
 
   const addProduct = async (productData) => {
-    const newProd = await createProductApi(productData);
+    const newProd = await createProductApi(productData, token);
     setProducts((prev) => [...prev, newProd]);
     return newProd;
   };
 
   const updateProduct = async (id, productData) => {
-    const updatedProd = await updateProductApi(id, productData);
+    const updatedProd = await updateProductApi(id, productData, token);
     setProducts((prev) => prev.map((p) => (p.id === id ? updatedProd : p)));
     return updatedProd;
   };
 
   const deleteProduct = async (id) => {
-    await deleteProductApi(id);
+    await deleteProductApi(id, token);
     setProducts((prev) => prev.filter((p) => p.id !== id));
   };
 

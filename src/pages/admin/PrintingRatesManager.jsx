@@ -41,7 +41,7 @@ import {
 
 export default function PrintingRatesManager() {
   const { token, isManagerOrAdmin } = useAuth();
-  const [activeTab, setActiveTab] = useState("papers"); // "papers" | "offset" | "digital" | "binding" | "finishing"
+  const [activeTab, setActiveTab] = useState("papers"); // "papers" | "offset" | "binding" | "finishing" | "sizes"
 
   // Loading & Feedback
   const [loading, setLoading] = useState(true);
@@ -776,18 +776,6 @@ export default function PrintingRatesManager() {
           </button>
 
           <button
-            onClick={() => setActiveTab("digital")}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
-              activeTab === "digital"
-                ? "bg-slate-900 text-white shadow-xs"
-                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
-            }`}
-          >
-            <FiSliders className="w-4 h-4 text-orange-500" />
-            <span>Digital Printing Rates</span>
-          </button>
-
-          <button
             onClick={() => setActiveTab("binding")}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
               activeTab === "binding"
@@ -1222,69 +1210,7 @@ export default function PrintingRatesManager() {
         )}
 
         {/* ============================================================== */}
-        {/* TAB 3: DIGITAL PRINTING RATES */}
-        {/* ============================================================== */}
-        {activeTab === "digital" && (
-          <div className="space-y-4">
-            <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center gap-2">
-              <FiInfo className="w-4 h-4 shrink-0 text-amber-600" />
-              <span>
-                <strong>Important Specification:</strong> Digital printing is strictly valid on <strong>White paper only</strong> (prohibited on Yellow/Pink). Rates are per sheet impression.
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {printingRates
-                .filter((r) => (r.processType || r.method) === "digital")
-                .map((r) => (
-                  <div
-                    key={r.rateKey}
-                    className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4"
-                  >
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">
-                          Digital Press
-                        </span>
-                        <h3 className="text-base font-bold text-slate-900 mt-1">{r.name}</h3>
-                      </div>
-                      <button
-                        onClick={() => {
-                          setEditingPrintRate(r);
-                          setPrintRateForm({ rate: r.rate, notes: "" });
-                        }}
-                        className="p-2 text-slate-400 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-colors cursor-pointer"
-                      >
-                        <FiEdit className="w-4 h-4" />
-                      </button>
-                    </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed">{r.description}</p>
-
-                    <div className="p-4 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] font-bold text-slate-400 uppercase block">
-                          Current Rate
-                        </span>
-                        <span className="text-2xl font-black text-slate-900 font-mono">
-                          ₹{r.rate}
-                        </span>
-                        <span className="text-[11px] text-slate-500 block">per printed sheet</span>
-                      </div>
-
-                      <div className="text-right text-[11px] text-slate-500">
-                        <span className="font-semibold block text-slate-700">Effective Date:</span>
-                        {r.effectiveFrom ? new Date(r.effectiveFrom).toLocaleDateString() : "System Default"}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
-
-        {/* ============================================================== */}
-        {/* TAB 4: BINDING RATES */}
+        {/* TAB 3: BINDING RATES */}
         {/* ============================================================== */}
         {activeTab === "binding" && (
           <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
