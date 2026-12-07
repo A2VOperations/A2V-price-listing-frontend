@@ -1694,14 +1694,13 @@ export default function ProductManager() {
                   <th className="p-3.5">Sub-Category</th>
                   <th className="p-3.5">Sub-Sub / Variations</th>
                   <th className="p-3.5">Custom Options</th>
-                  <th className="p-3.5">Base Price</th>
                   <th className="p-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {loading ? (
                   <tr>
-                    <td colSpan={9} className="p-12 text-center text-slate-500">
+                    <td colSpan={8} className="p-12 text-center text-slate-500">
                       <div className="flex flex-col items-center justify-center space-y-2.5">
                         <div className="w-7 h-7 border-3 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
                         <span className="text-xs font-semibold text-slate-600">
@@ -1712,7 +1711,7 @@ export default function ProductManager() {
                   </tr>
                 ) : filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="p-6 text-center text-slate-400">
+                    <td colSpan={8} className="p-6 text-center text-slate-400">
                       No products found matching filters.
                     </td>
                   </tr>
@@ -1754,12 +1753,6 @@ export default function ProductManager() {
                       <td className="p-3">
                         <span className="px-2 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200 text-[11px] font-semibold">
                           {p.options?.length || 0} custom dropdowns
-                        </span>
-                      </td>
-                      <td className="p-3 font-bold text-slate-900">
-                        ₹{p.basePrice}{" "}
-                        <span className="text-[10px] text-slate-400 font-normal">
-                          / {p.unitName}
                         </span>
                       </td>
                       <td className="p-3 text-right">
@@ -2435,7 +2428,7 @@ export default function ProductManager() {
                                           />
                                         </div>
 
-                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                        <div className="text-xs">
                                           <div>
                                             <label className="block text-[10px] text-slate-500 font-bold uppercase mb-1">
                                               Individual Code
@@ -2461,38 +2454,6 @@ export default function ProductManager() {
                                               }}
                                               placeholder="e.g. VC-7A"
                                               className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded font-mono"
-                                            />
-                                          </div>
-
-                                          <div>
-                                            <label className="block text-[10px] text-indigo-700 font-extrabold uppercase mb-1">
-                                              Individual Base Price (₹) *
-                                            </label>
-                                            <input
-                                              type="number"
-                                              value={
-                                                variantObj.basePrice ??
-                                                formData.basePrice
-                                              }
-                                              onChange={(e) => {
-                                                const updatedDetails = {
-                                                  ...formData.variantDetails,
-                                                };
-                                                updatedDetails[variantName] = {
-                                                  ...updatedDetails[
-                                                    variantName
-                                                  ],
-                                                  basePrice: Number(
-                                                    e.target.value,
-                                                  ),
-                                                };
-                                                setFormData((prev) => ({
-                                                  ...prev,
-                                                  variantDetails:
-                                                    updatedDetails,
-                                                }));
-                                              }}
-                                              className="w-full px-2.5 py-1.5 text-xs border border-indigo-300 rounded font-black text-indigo-900 bg-indigo-50/50"
                                             />
                                           </div>
                                         </div>
