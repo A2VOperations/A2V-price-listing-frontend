@@ -85,18 +85,11 @@ const STICKER_MATERIALS = [
   },
 ];
 
-const CUT_TYPES = [
-  { id: "kiss-cut", name: "Half Cut / Kiss Cut (Sheet Form)", extraPerSheet: 10 },
-  { id: "straight-cut", name: "Straight Guillotine Cut", extraPerSheet: 5 },
-  { id: "die-cut", name: "Full Die Cut (Individual Pieces)", extraPerSheet: 15 },
-  { id: "no-cut", name: "Without Cut (Full Sheet Print)", extraPerSheet: 0 },
-];
-
 const LAMINATIONS = [
   { id: "none", name: "No Lamination", price: 0 },
-  { id: "gloss", name: "Gloss Lamination (+₹10/sheet)", price: 10 },
-  { id: "matte", name: "Matte Lamination (+₹10/sheet)", price: 10 },
-  { id: "velvet", name: "Velvet Soft-Touch (+₹18/sheet)", price: 18 },
+  { id: "gloss", name: "Gloss Lamination", price: 10 },
+  { id: "matte", name: "Matte Lamination", price: 10 },
+  { id: "velvet", name: "Velvet Soft-Touch", price: 18 },
 ];
 
 export default function StickerCalculator({ product }) {
@@ -130,7 +123,7 @@ export default function StickerCalculator({ product }) {
 
   // 3. Bleed Area & Margins (Preset standard defaults, easily customizable)
   const [sideMargin, setSideMargin] = useState(0.25); // default 0.25"
-  const [gap, setGap] = useState(0.125); // default 0.125" (approx 3mm)
+  const [gap, setGap] = useState(0); // default 0"
   const [showAdvancedMargins, setShowAdvancedMargins] = useState(false);
 
   // 4. Quantity & Cost Calculation
@@ -140,7 +133,6 @@ export default function StickerCalculator({ product }) {
 
   // Material & Finishes
   const [selectedMaterialId, setSelectedMaterialId] = useState("chromo");
-  const [selectedCutId, setSelectedCutId] = useState("kiss-cut");
   const [selectedLaminationId, setSelectedLaminationId] = useState("none");
 
   const [addedSuccess, setAddedSuccess] = useState(false);
@@ -214,11 +206,10 @@ export default function StickerCalculator({ product }) {
     }
 
     const material = STICKER_MATERIALS.find((m) => m.id === selectedMaterialId) || STICKER_MATERIALS[0];
-    const cut = CUT_TYPES.find((c) => c.id === selectedCutId) || CUT_TYPES[0];
     const lam = LAMINATIONS.find((l) => l.id === selectedLaminationId) || LAMINATIONS[0];
 
     // Sheet rate calculation
-    let costPerSheet = material.ratePerSheet + cut.extraPerSheet + lam.price;
+    let costPerSheet = material.ratePerSheet + lam.price;
     if (selectedSheetId === "13x19") {
       costPerSheet += 8; // Slight bump for larger sheet size
     }
@@ -264,7 +255,6 @@ export default function StickerCalculator({ product }) {
       pricePerSticker,
       effectiveSheetCost,
       material,
-      cut,
       lam,
     };
   }, [
@@ -273,7 +263,6 @@ export default function StickerCalculator({ product }) {
     targetStickerCount,
     targetSheetCount,
     selectedMaterialId,
-    selectedCutId,
     selectedLaminationId,
     selectedSheetId,
     manualDiscount,
@@ -351,7 +340,6 @@ export default function StickerCalculator({ product }) {
       "Stickers per Sheet": `${currentYield.total} pcs (${currentYield.cols} cols × ${currentYield.rows} rows)`,
       "Total Sheets": `${calculation.sheetsNeeded} Sheets`,
       "Material": calculation.material.name,
-      "Cutting Type": calculation.cut.name,
       "Lamination": calculation.lam.name,
       "Bleed Gap": `${gap}"`,
       "Side Margin": `${sideMargin}"`,
@@ -393,7 +381,6 @@ export default function StickerCalculator({ product }) {
         stickerHeight,
         shape: shape.charAt(0).toUpperCase() + shape.slice(1),
         materialName: calculation.material.name,
-        cutName: calculation.cut.name,
         laminationName: calculation.lam.name,
         sheetsNeeded: calculation.sheetsNeeded,
         actualStickers: calculation.actualStickers,
@@ -457,7 +444,7 @@ export default function StickerCalculator({ product }) {
       {/* Main Grid: Controls on Left, Live Sheet Diagram on Right */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Left Column: Easy Inputs for 1 Sticker Size & Options */}
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-7 space-y-6">
           {/* Card 1: Sheet Size & 1 Sticker Size */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -774,7 +761,7 @@ export default function StickerCalculator({ product }) {
                           <FiPlus className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <span className="text-[10px] text-slate-500 block">Default: 0.125" (~3mm)</span>
+                      <span className="text-[10px] text-slate-500 block">Default: 0"</span>
                     </div>
                   </div>
                 </div>
@@ -789,7 +776,7 @@ export default function StickerCalculator({ product }) {
                 <span className="w-6 h-6 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs">
                   2
                 </span>
-                Material, Cutting &amp; Quantity
+                Material &amp; Quantity
               </h3>
             </div>
 
@@ -814,37 +801,10 @@ export default function StickerCalculator({ product }) {
                         <span className={`text-xs font-bold block ${isSelected ? "text-orange-950" : "text-slate-800"}`}>
                           {mat.name}
                         </span>
-                        <span className="text-[11px] text-slate-500 leading-tight block">
-                          {mat.desc}
-                        </span>
                       </div>
                       <span className="text-xs font-extrabold text-orange-700 whitespace-nowrap ml-2">
                         ₹{mat.ratePerSheet}/sheet
                       </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Cut Type */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 block">Cutting Style:</label>
-              <div className="grid grid-cols-2 gap-2">
-                {CUT_TYPES.map((cut) => {
-                  const isSelected = selectedCutId === cut.id;
-                  return (
-                    <button
-                      key={cut.id}
-                      type="button"
-                      onClick={() => setSelectedCutId(cut.id)}
-                      className={`p-2.5 rounded-xl border text-left transition-all ${
-                        isSelected
-                          ? "border-orange-600 bg-orange-50 text-orange-900 font-bold"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-xs"
-                      }`}
-                    >
-                      <span className="text-xs block leading-tight">{cut.name}</span>
                     </button>
                   );
                 })}
@@ -1160,7 +1120,7 @@ export default function StickerCalculator({ product }) {
         </div>
 
         {/* Right Column: Sticky Visual Sheet Diagram (Exact Visual Matching Image) */}
-        <div className="lg:col-span-6 space-y-4 lg:sticky lg:top-6">
+        <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-6">
           <StickerSheetPreview
             sheetWidth={sheetWidth}
             sheetHeight={sheetHeight}

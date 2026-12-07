@@ -2088,7 +2088,7 @@ export function generateStickerQuotationPdf(data) {
     stickerHeight = 2,
     shape = "Rectangle",
     materialName = "Chromo Paper (Gloss Gumming)",
-    cutName = "Half Cut / Kiss Cut",
+    cutName = "",
     laminationName = "No Lamination",
     sheetsNeeded = 25,
     actualStickers = 1000,
@@ -2284,7 +2284,7 @@ export function generateStickerQuotationPdf(data) {
   doc.text("PRICE (Rs.)", x5 - 4, tableY + 6, { align: "right" });
 
   const fullStickerName = `${productName} - ${materialName}`;
-  const stickerSubtitle = `${stickerWidth}" × ${stickerHeight}" (${shape})  |  ${cutName}${laminationName && laminationName !== "No Lamination" ? `  |  ${laminationName}` : ""}`;
+  const stickerSubtitle = `${stickerWidth}" × ${stickerHeight}" (${shape})${cutName ? `  |  ${cutName}` : ""}${laminationName && laminationName !== "No Lamination" ? `  |  ${laminationName}` : ""}`;
 
   const rowHeight = stickerSubtitle ? 14 : 10;
   let currentY = tableY + tableHeaderH;

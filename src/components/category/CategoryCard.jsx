@@ -76,14 +76,6 @@ export default function CategoryCard({ category }) {
             {category.name}
           </h3>
         </div>
-
-        <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-xs font-bold text-orange-600 group-hover:text-orange-700">
-          <span className="flex items-center gap-1.5">
-            {isCalculatorCategory && <TbCalculator className="w-3.5 h-3.5" />}
-            {actionText}
-          </span>
-          <FiArrowRight className="w-4 h-4 transform group-hover:translate-x-1 transition-transform" />
-        </div>
       </div>
     </Link>
   );

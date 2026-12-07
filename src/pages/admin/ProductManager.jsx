@@ -953,8 +953,14 @@ export default function ProductManager() {
       }
     });
 
+    const isIncremental =
+      (details.quantityType || formData.quantityType) !== "select";
+    const minQty = Number(details.minQuantity || formData.minQuantity || 1000);
+
     let sourceQuantities = [];
-    if (
+    if (isIncremental) {
+      sourceQuantities = [{ qty: minQty, price: 0, lastPrice: "" }];
+    } else if (
       Array.isArray(details.fixedQuantities) &&
       details.fixedQuantities.length > 0
     ) {
@@ -1041,17 +1047,81 @@ export default function ProductManager() {
     const combos = JSON.parse(JSON.stringify(details.combinationPrices || []));
     if (!combos[comboIdx]) return;
 
+    const isIncremental =
+      (details.quantityType || formData.quantityType) !== "select";
+    const minQty = Number(details.minQuantity || formData.minQuantity || 1000);
+    const step = Number(details.quantityStep || formData.quantityStep || 1000);
+
     const list = combos[comboIdx].quantityPrices || [];
     const lastItem = list[list.length - 1];
-    const nextQty = lastItem ? Number(lastItem.qty) + 1000 : 1000;
-    const nextPrice = lastItem ? Math.round(Number(lastItem.price) * 1.5) : 0;
+    const nextQty = lastItem
+      ? Number(lastItem.qty) + (isIncremental ? step : 1000)
+      : isIncremental
+        ? minQty
+        : 1000;
+    const nextPrice = lastItem
+      ? isIncremental && Number(lastItem.qty) > 0
+        ? Math.round((Number(lastItem.price) / Number(lastItem.qty)) * nextQty)
+        : Math.round(Number(lastItem.price) * 1.5)
+      : 0;
     const nextLastPrice =
-      lastItem?.lastPrice !== undefined ? lastItem.lastPrice : "";
+      lastItem?.lastPrice !== undefined && lastItem?.lastPrice !== ""
+        ? isIncremental && Number(lastItem.qty) > 0
+          ? Math.round(
+              (Number(lastItem.lastPrice) / Number(lastItem.qty)) * nextQty,
+            )
+          : lastItem.lastPrice
+        : "";
 
     combos[comboIdx].quantityPrices = [
       ...list,
       { qty: nextQty, price: nextPrice, lastPrice: nextLastPrice },
     ];
+
+    setFormData((prev) => ({
+      ...prev,
+      variantDetails: {
+        ...prev.variantDetails,
+        [variantName]: { ...details, combinationPrices: combos },
+      },
+    }));
+  };
+
+  const handleUpdateVariantCombinationIncrementBase = (
+    variantName,
+    comboIdx,
+    field,
+    value,
+  ) => {
+    const details = formData.variantDetails[variantName] || {};
+    const combos = JSON.parse(JSON.stringify(details.combinationPrices || []));
+    if (!combos[comboIdx]) return;
+
+    const parsed =
+      value === "" ? "" : isNaN(Number(value)) ? value : Number(value);
+    const minQty = Number(details.minQuantity || formData.minQuantity || 1000);
+
+    if (field === "price") {
+      combos[comboIdx].basePrice = parsed === "" ? 0 : parsed;
+    } else if (field === "lastPrice") {
+      combos[comboIdx].lastPrice = parsed;
+    }
+
+    const list = [...(combos[comboIdx].quantityPrices || [])];
+    if (list.length === 0) {
+      list.push({
+        qty: minQty,
+        price: field === "price" ? (parsed === "" ? 0 : parsed) : 0,
+        lastPrice: field === "lastPrice" ? parsed : "",
+      });
+    } else {
+      list[0] = {
+        ...list[0],
+        qty: list[0].qty || minQty,
+        [field]: field === "price" && parsed === "" ? 0 : parsed,
+      };
+    }
+    combos[comboIdx].quantityPrices = list;
 
     setFormData((prev) => ({
       ...prev,
@@ -1117,8 +1187,15 @@ export default function ProductManager() {
     const combos = JSON.parse(JSON.stringify(details.combinationPrices || []));
     if (!combos[comboIdx]) return;
 
+    const isIncremental =
+      (details.quantityType || formData.quantityType) !== "select";
+    const minQty = Number(details.minQuantity || formData.minQuantity || 1000);
+    const step = Number(details.quantityStep || formData.quantityStep || 1000);
+
     let sourceQuantities = [];
-    if (
+    if (isIncremental) {
+      sourceQuantities = [0, 1, 2, 3, 4].map((i) => minQty + step * i);
+    } else if (
       Array.isArray(details.fixedQuantities) &&
       details.fixedQuantities.length > 0
     ) {
@@ -1260,13 +1337,68 @@ export default function ProductManager() {
   const handleAddMainCombinationPriceRow = (comboIdx) => {
     const combos = JSON.parse(JSON.stringify(formData.combinationPrices || []));
     if (!combos[comboIdx]) return;
+    const isIncremental = formData.quantityType !== "select";
+    const minQty = Number(formData.minQuantity || 1000);
+    const step = Number(formData.quantityStep || 1000);
     const list = combos[comboIdx].quantityPrices || [];
     const lastItem = list[list.length - 1];
-    const nextQty = lastItem ? Number(lastItem.qty) + 1000 : 1000;
+    const nextQty = lastItem
+      ? Number(lastItem.qty) + (isIncremental ? step : 1000)
+      : isIncremental
+        ? minQty
+        : 1000;
+    const nextPrice =
+      lastItem && isIncremental && Number(lastItem.qty) > 0
+        ? Math.round((Number(lastItem.price) / Number(lastItem.qty)) * nextQty)
+        : 0;
+    const nextLastPrice =
+      lastItem?.lastPrice !== undefined &&
+      lastItem?.lastPrice !== "" &&
+      isIncremental &&
+      Number(lastItem.qty) > 0
+        ? Math.round(
+            (Number(lastItem.lastPrice) / Number(lastItem.qty)) * nextQty,
+          )
+        : "";
     combos[comboIdx].quantityPrices = [
       ...list,
-      { qty: nextQty, price: 0, lastPrice: "" },
+      { qty: nextQty, price: nextPrice, lastPrice: nextLastPrice },
     ];
+    setFormData((prev) => ({ ...prev, combinationPrices: combos }));
+  };
+
+  const handleUpdateMainCombinationIncrementBase = (
+    comboIdx,
+    field,
+    value,
+  ) => {
+    const combos = JSON.parse(JSON.stringify(formData.combinationPrices || []));
+    if (!combos[comboIdx]) return;
+    const parsed =
+      value === "" ? "" : isNaN(Number(value)) ? value : Number(value);
+    const minQty = Number(formData.minQuantity || 1000);
+
+    if (field === "price") {
+      combos[comboIdx].basePrice = parsed === "" ? 0 : parsed;
+    } else if (field === "lastPrice") {
+      combos[comboIdx].lastPrice = parsed;
+    }
+
+    const list = [...(combos[comboIdx].quantityPrices || [])];
+    if (list.length === 0) {
+      list.push({
+        qty: minQty,
+        price: field === "price" ? (parsed === "" ? 0 : parsed) : 0,
+        lastPrice: field === "lastPrice" ? parsed : "",
+      });
+    } else {
+      list[0] = {
+        ...list[0],
+        qty: list[0].qty || minQty,
+        [field]: field === "price" && parsed === "" ? 0 : parsed,
+      };
+    }
+    combos[comboIdx].quantityPrices = list;
     setFormData((prev) => ({ ...prev, combinationPrices: combos }));
   };
 
@@ -3772,13 +3904,123 @@ export default function ProductManager() {
                                                         </div>
 
                                                         {/* Quantity Table inside Combo Card */}
-                                                        {isExpanded && (
+                                                        {isExpanded && (() => {
+                                                          const isVariantIncremental =
+                                                            (variantObj.quantityType ||
+                                                              formData.quantityType) !==
+                                                            "select";
+                                                          const vMinQty = Number(
+                                                            variantObj.minQuantity ||
+                                                              formData.minQuantity ||
+                                                              1000,
+                                                          );
+                                                          const vStep = Number(
+                                                            variantObj.quantityStep ||
+                                                              formData.quantityStep ||
+                                                              1000,
+                                                          );
+                                                          const baseRow = qpList[0] || {
+                                                            qty: vMinQty,
+                                                            price: combo.basePrice || 0,
+                                                            lastPrice:
+                                                              combo.lastPrice !== undefined
+                                                                ? combo.lastPrice
+                                                                : "",
+                                                          };
+                                                          const baseUnitRate =
+                                                            baseRow.qty &&
+                                                            Number(baseRow.qty) > 0 &&
+                                                            baseRow.price
+                                                              ? (
+                                                                  Number(baseRow.price) /
+                                                                  Number(baseRow.qty)
+                                                                ).toFixed(2)
+                                                              : null;
+
+                                                          return (
                                                           <div className="p-3 bg-white space-y-2">
+                                                            {isVariantIncremental && (
+                                                              <div className="p-2.5 rounded-lg bg-indigo-50/50 border border-indigo-200 space-y-2">
+                                                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                                  <div className="flex items-center gap-1.5">
+                                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-indigo-600 text-white">
+                                                                      Increment Mode
+                                                                    </span>
+                                                                    <span className="text-[11px] font-bold text-slate-700">
+                                                                      Min: {vMinQty} · Step: +{vStep}
+                                                                    </span>
+                                                                  </div>
+                                                                  {baseUnitRate && (
+                                                                    <span className="text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded border border-indigo-200">
+                                                                      ₹{baseUnitRate} / pc
+                                                                    </span>
+                                                                  )}
+                                                                </div>
+                                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                                                  <div>
+                                                                    <label className="block text-[9px] font-bold uppercase text-slate-500 mb-0.5">
+                                                                      Base Qty (Min)
+                                                                    </label>
+                                                                    <input
+                                                                      type="number"
+                                                                      value={baseRow.qty}
+                                                                      readOnly
+                                                                      className="w-full px-2 py-1 text-xs border border-slate-200 rounded font-bold text-slate-600 bg-slate-100"
+                                                                    />
+                                                                  </div>
+                                                                  <div>
+                                                                    <label className="block text-[9px] font-bold uppercase text-slate-500 mb-0.5">
+                                                                      Base Price (₹)
+                                                                    </label>
+                                                                    <input
+                                                                      type="number"
+                                                                      step="any"
+                                                                      value={baseRow.price}
+                                                                      onChange={(e) =>
+                                                                        handleUpdateVariantCombinationIncrementBase(
+                                                                          variantName,
+                                                                          cIdx,
+                                                                          "price",
+                                                                          e.target.value,
+                                                                        )
+                                                                      }
+                                                                      className="w-full px-2 py-1 text-xs border border-indigo-200 rounded font-bold text-indigo-950 bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                                                      placeholder="0"
+                                                                    />
+                                                                  </div>
+                                                                  <div>
+                                                                    <label className="block text-[9px] font-bold uppercase text-slate-500 mb-0.5">
+                                                                      Hover Cost / Last Price (₹)
+                                                                    </label>
+                                                                    <input
+                                                                      type="number"
+                                                                      step="any"
+                                                                      value={
+                                                                        baseRow.lastPrice !== undefined
+                                                                          ? baseRow.lastPrice
+                                                                          : ""
+                                                                      }
+                                                                      onChange={(e) =>
+                                                                        handleUpdateVariantCombinationIncrementBase(
+                                                                          variantName,
+                                                                          cIdx,
+                                                                          "lastPrice",
+                                                                          e.target.value,
+                                                                        )
+                                                                      }
+                                                                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded font-bold text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                                                      placeholder="Hover Cost"
+                                                                    />
+                                                                  </div>
+                                                                </div>
+                                                              </div>
+                                                            )}
+
                                                             <div className="flex items-center justify-between gap-2 flex-wrap">
                                                               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                                                                Quantity Pricing
-                                                                & Last Price for
-                                                                this Combination
+                                                                {isVariantIncremental
+                                                                  ? "Incremental Step Tiers & Hover Cost"
+                                                                  : "Quantity Pricing & Last Price for this Combination"}
                                                               </span>
                                                               <div className="flex items-center gap-1.5">
                                                                 <button
@@ -3790,10 +4032,15 @@ export default function ProductManager() {
                                                                     )
                                                                   }
                                                                   className="px-2 py-0.5 text-[10px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 rounded border border-amber-200 transition-colors"
-                                                                  title="Auto-fill standard quantities from fixed quantities"
+                                                                  title={
+                                                                    isVariantIncremental
+                                                                      ? `Generate step tiers starting from ${vMinQty} by +${vStep}`
+                                                                      : "Auto-fill standard quantities from fixed quantities"
+                                                                  }
                                                                 >
-                                                                  ⚡ Auto-Fill
-                                                                  Quantities
+                                                                  {isVariantIncremental
+                                                                    ? `⚡ Generate Steps (+${vStep})`
+                                                                    : "⚡ Auto-Fill Quantities"}
                                                                 </button>
                                                                 <button
                                                                   type="button"
@@ -3806,7 +4053,9 @@ export default function ProductManager() {
                                                                   className="px-2 py-0.5 text-[10px] font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded transition-colors flex items-center gap-0.5 shadow-2xs"
                                                                 >
                                                                   <FiPlus className="w-3 h-3" />{" "}
-                                                                  Add Qty
+                                                                  {isVariantIncremental
+                                                                    ? `Add Step (+${vStep})`
+                                                                    : "Add Qty"}
                                                                 </button>
                                                               </div>
                                                             </div>
@@ -4006,7 +4255,8 @@ export default function ProductManager() {
                                                               </div>
                                                             )}
                                                           </div>
-                                                        )}
+                                                          );
+                                                        })()}
                                                       </div>
                                                     );
                                                   },
@@ -4332,11 +4582,101 @@ export default function ProductManager() {
                                           </div>
                                         </div>
 
-                                        {isExpanded && (
+                                        {isExpanded && (() => {
+                                          const isMainIncremental =
+                                            formData.quantityType !== "select";
+                                          const mMinQty = Number(
+                                            formData.minQuantity || 1000,
+                                          );
+                                          const mStep = Number(
+                                            formData.quantityStep || 1000,
+                                          );
+                                          const mBaseRow = qpList[0] || {
+                                            qty: mMinQty,
+                                            price: combo.basePrice || 0,
+                                            lastPrice:
+                                              combo.lastPrice !== undefined
+                                                ? combo.lastPrice
+                                                : "",
+                                          };
+
+                                          return (
                                           <div className="p-3 bg-white space-y-2">
+                                            {isMainIncremental && (
+                                              <div className="p-2.5 rounded-lg bg-orange-50/60 border border-orange-200 space-y-2">
+                                                <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                  <div className="flex items-center gap-1.5">
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider bg-orange-600 text-white">
+                                                      Increment Mode
+                                                    </span>
+                                                    <span className="text-[11px] font-bold text-slate-700">
+                                                      Min: {mMinQty} · Step: +{mStep}
+                                                    </span>
+                                                  </div>
+                                                </div>
+                                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                                  <div>
+                                                    <label className="block text-[9px] font-bold uppercase text-slate-500 mb-0.5">
+                                                      Base Qty (Min)
+                                                    </label>
+                                                    <input
+                                                      type="number"
+                                                      value={mBaseRow.qty}
+                                                      readOnly
+                                                      className="w-full px-2 py-1 text-xs border border-slate-200 rounded font-bold text-slate-600 bg-slate-100"
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <label className="block text-[9px] font-bold uppercase text-slate-500 mb-0.5">
+                                                      Base Price (₹)
+                                                    </label>
+                                                    <input
+                                                      type="number"
+                                                      step="any"
+                                                      value={mBaseRow.price}
+                                                      onChange={(e) =>
+                                                        handleUpdateMainCombinationIncrementBase(
+                                                          cIdx,
+                                                          "price",
+                                                          e.target.value,
+                                                        )
+                                                      }
+                                                      className="w-full px-2 py-1 text-xs border border-orange-200 rounded font-bold text-orange-950 bg-white focus:outline-none focus:ring-1 focus:ring-orange-500"
+                                                      placeholder="0"
+                                                    />
+                                                  </div>
+                                                  <div>
+                                                    <label className="block text-[9px] font-bold uppercase text-slate-500 mb-0.5">
+                                                      Hover Cost / Last Price (₹)
+                                                    </label>
+                                                    <input
+                                                      type="number"
+                                                      step="any"
+                                                      value={
+                                                        mBaseRow.lastPrice !== undefined
+                                                          ? mBaseRow.lastPrice
+                                                          : ""
+                                                      }
+                                                      onChange={(e) =>
+                                                        handleUpdateMainCombinationIncrementBase(
+                                                          cIdx,
+                                                          "lastPrice",
+                                                          e.target.value,
+                                                        )
+                                                      }
+                                                      className="w-full px-2 py-1 text-xs border border-slate-300 rounded font-bold text-slate-800 bg-white focus:outline-none focus:ring-1 focus:ring-orange-500"
+                                                      placeholder="Hover Cost"
+                                                    />
+                                                  </div>
+                                                </div>
+                                              </div>
+                                            )}
+
                                             <div className="flex items-center justify-between">
                                               <span className="text-[10px] font-bold uppercase text-slate-500">
-                                                Quantity Pricing & Last Price
+                                                {isMainIncremental
+                                                  ? "Incremental Step Tiers & Hover Cost"
+                                                  : "Quantity Pricing & Last Price"}
                                               </span>
                                               <button
                                                 type="button"
@@ -4348,7 +4688,9 @@ export default function ProductManager() {
                                                 className="px-2 py-0.5 text-[10px] font-bold bg-orange-600 hover:bg-orange-700 text-white rounded flex items-center gap-0.5"
                                               >
                                                 <FiPlus className="w-3 h-3" />{" "}
-                                                Add Qty
+                                                {isMainIncremental
+                                                  ? `Add Step (+${mStep})`
+                                                  : "Add Qty"}
                                               </button>
                                             </div>
 
@@ -4492,7 +4834,8 @@ export default function ProductManager() {
                                               </div>
                                             )}
                                           </div>
-                                        )}
+                                          );
+                                        })()}
                                       </div>
                                     );
                                   })}

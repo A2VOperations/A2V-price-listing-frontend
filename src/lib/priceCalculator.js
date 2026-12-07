@@ -247,9 +247,14 @@ export function calculateProductPrice({
         matchedCombo.basePrice !== null &&
         !isNaN(Number(matchedCombo.basePrice))
       ) {
-        comboPrice = Number(matchedCombo.basePrice);
+        const baseQty = Number(product.minQuantity) || 1;
+        const scale =
+          product.quantityType !== "select" && effectiveQty > baseQty
+            ? effectiveQty / baseQty
+            : 1;
+        comboPrice = Number(matchedCombo.basePrice) * scale;
         if (matchedCombo.lastPrice) {
-          comboLastPrice = Number(matchedCombo.lastPrice);
+          comboLastPrice = Number(matchedCombo.lastPrice) * scale;
         }
       }
     }
