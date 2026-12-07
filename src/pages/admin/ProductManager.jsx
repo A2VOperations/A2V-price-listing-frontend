@@ -3218,6 +3218,62 @@ export default function ProductManager() {
                                                           />
                                                         </div>
 
+                                                        <div
+                                                          className="flex items-center gap-1"
+                                                          title="Last flat fallback price (admin-only floor price) if no quantity pricing row matches"
+                                                        >
+                                                          <span className="text-[10px] font-bold text-slate-400 whitespace-nowrap">
+                                                            Last Flat ₹
+                                                          </span>
+                                                          <input
+                                                            type="number"
+                                                            step="any"
+                                                            value={
+                                                              val.lastPrice !==
+                                                                undefined &&
+                                                              val.lastPrice !==
+                                                                null
+                                                                ? val.lastPrice
+                                                                : ""
+                                                            }
+                                                            onChange={(e) => {
+                                                              const updatedOptions =
+                                                                [
+                                                                  ...variantOptions,
+                                                                ];
+                                                              updatedOptions[
+                                                                oIdx
+                                                              ].values[
+                                                                vIdx
+                                                              ].lastPrice =
+                                                                e.target
+                                                                  .value === ""
+                                                                  ? ""
+                                                                  : Number(
+                                                                      e.target
+                                                                        .value,
+                                                                    );
+                                                              const updatedDetails =
+                                                                {
+                                                                  ...formData.variantDetails,
+                                                                };
+                                                              updatedDetails[
+                                                                variantName
+                                                              ].options =
+                                                                updatedOptions;
+                                                              setFormData(
+                                                                (prev) => ({
+                                                                  ...prev,
+                                                                  variantDetails:
+                                                                    updatedDetails,
+                                                                }),
+                                                              );
+                                                            }}
+                                                            placeholder="0"
+                                                            className="w-16 px-1.5 py-1 bg-slate-50/70 border border-slate-300 rounded font-bold text-slate-800 text-right focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                                                          />
+                                                        </div>
+
                                                         <button
                                                           type="button"
                                                           onClick={() =>

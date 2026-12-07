@@ -258,6 +258,9 @@ export function calculateProductPrice({
   // 3. Option Price Adjustments from product config
   let optionsTotal = 0;
   let optionsLastPriceTotal = 0;
+  let optionsQtyLastPriceTotal = 0;
+  let optionsFlatLastPriceTotal = 0;
+  let hasOptionQtyLastPrice = false;
   const optionDetails = [];
 
   const optionGroupsToCheck = [...(product.options || []).filter(Boolean)];
@@ -288,12 +291,12 @@ export function calculateProductPrice({
         if (foundVal) {
           let adjustment = 0;
           let optLastPrice = 0;
+          const usesQtyPricing =
+            Array.isArray(foundVal.quantityPrices) &&
+            foundVal.quantityPrices.length > 0;
 
           // Check if choice has quantity-specific customization (Quantity, Particular Price, Last Price)
-          if (
-            Array.isArray(foundVal.quantityPrices) &&
-            foundVal.quantityPrices.length > 0
-          ) {
+          if (usesQtyPricing) {
             const matched = foundVal.quantityPrices.find(
               (qp) => Number(qp.qty) === effectiveQty,
             );
@@ -368,7 +371,7 @@ export function calculateProductPrice({
               foundVal.lastPrice !== "" &&
               !isNaN(Number(foundVal.lastPrice))
             ) {
-              optLastPrice = Number(foundVal.lastPrice) * qtyRatio;
+              optLastPrice = Number(foundVal.lastPrice);
             }
           }
 
@@ -383,6 +386,12 @@ export function calculateProductPrice({
           }
           if (optLastPrice > 0) {
             optionsLastPriceTotal += optLastPrice;
+            if (usesQtyPricing) {
+              optionsQtyLastPriceTotal += optLastPrice;
+              hasOptionQtyLastPrice = true;
+            } else {
+              optionsFlatLastPriceTotal += optLastPrice;
+            }
           }
           break;
         }
@@ -402,11 +411,16 @@ export function calculateProductPrice({
   } else if (optionsTotal > 0) {
     // If prices are set by Variation Custom Options, don't add Particular Quantity Prices
     subtotal = Math.round(optionsTotal * 100) / 100;
-    finalLastPrice = Math.round(optionsLastPriceTotal * 100) / 100;
+    finalLastPrice = hasOptionQtyLastPrice
+      ? Math.round(
+          (optionsQtyLastPriceTotal + optionsFlatLastPriceTotal) * 100,
+        ) / 100
+      : Math.round((baseLastPrice + optionsFlatLastPriceTotal) * 100) / 100;
   } else {
     // Standard Particular Quantity Prices or Tiered Prices
     subtotal = Math.round(unitPrice * 100) / 100;
-    finalLastPrice = Math.round(baseLastPrice * 100) / 100;
+    finalLastPrice =
+      Math.round((baseLastPrice + optionsFlatLastPriceTotal) * 100) / 100;
   }
 
   // If custom manual price override is provided, use it directly
