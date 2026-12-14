@@ -277,25 +277,6 @@ export default function CalculatorsPage() {
     return (
       <div className="space-y-6">
         <Breadcrumb items={[{ label: "Sticker Sheet Calculator" }]} />
-
-        {/* Dedicated Page Header for Stickers */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="p-2 rounded-xl bg-orange-600 text-white shadow-xs">
-                <FiTag className="w-5 h-5" />
-              </span>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Sticker Sheet Nesting (12×18 &amp; 13×19)
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-              Calculate sticker count and sheet yield across Chromo paper,
-              waterproof Vinyl (Gloss/Matte), and custom die-cuts.
-            </p>
-          </div>
-        </div>
-
         {/* Dedicated Sticker Calculator Form */}
         <StickerCalculator product={stickerProduct} />
       </div>
