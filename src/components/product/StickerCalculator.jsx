@@ -30,7 +30,7 @@ const SHEET_SIZES = [
     width: 18,
     height: 12,
     shortName: '12"×18"',
-    desc: "Standard Digital Sheet (Printable ~11.5\" × 17.5\")",
+    desc: 'Standard Digital Sheet (Printable ~11.5" × 17.5")',
   },
   {
     id: "13x19",
@@ -38,11 +38,13 @@ const SHEET_SIZES = [
     width: 19,
     height: 13,
     shortName: '13"×19"',
-    desc: "Large Digital Sheet (Printable ~12.5\" × 18.5\")",
+    desc: 'Large Digital Sheet (Printable ~12.5" × 18.5")',
   },
 ];
 
 const PRESET_SIZES = [
+  { label: 'Half A4 / A5 (5.83" × 8.27")', w: 8.27, h: 5.83 },
+  { label: 'A4 (8.27" × 11.69")', w: 11.69, h: 8.27 },
   { label: '2" × 2"', w: 2, h: 2, popular: true },
   { label: '2.5" × 2.5"', w: 2.5, h: 2.5 },
   { label: '3" × 3"', w: 3, h: 3, popular: true },
@@ -57,30 +59,35 @@ const STICKER_MATERIALS = [
     id: "chromo",
     name: "Chromo / Mirror Coat (Paper)",
     ratePerSheet: 35,
+    image: "/products/stickers/chromo.jpg",
     desc: "Cost-effective, smooth glossy paper base, great for product packaging & boxes.",
   },
   {
     id: "vinyl-gloss",
     name: "Vinyl White Gloss (Waterproof)",
     ratePerSheet: 55,
+    image: "/products/stickers/vinyl-gloss.jpg",
     desc: "Tear-proof, weather & water resistant, vibrant gloss finish.",
   },
   {
     id: "vinyl-matte",
     name: "Vinyl White Matte (Waterproof)",
     ratePerSheet: 55,
+    image: "/products/stickers/vinyl-matte.jpg",
     desc: "Premium non-reflective matte finish, water & scratch resistant.",
   },
   {
     id: "transparent",
     name: "Transparent / Clear Vinyl",
     ratePerSheet: 65,
+    image: "/products/stickers/transparent.jpg",
     desc: "See-through clear adhesive background for bottles & jars.",
   },
   {
     id: "kraft",
     name: "Kraft Brown Paper Sticker",
     ratePerSheet: 45,
+    image: "/products/stickers/kraft.jpg",
     desc: "Rustic eco-friendly organic vintage look.",
   },
 ];
@@ -138,9 +145,12 @@ export default function StickerCalculator({ product }) {
   const [addedSuccess, setAddedSuccess] = useState(false);
 
   // Get active sheet dimensions
-  const activeSheetDef = SHEET_SIZES.find((s) => s.id === selectedSheetId) || SHEET_SIZES[0];
-  const sheetWidth = orientation === "landscape" ? activeSheetDef.width : activeSheetDef.height;
-  const sheetHeight = orientation === "landscape" ? activeSheetDef.height : activeSheetDef.width;
+  const activeSheetDef =
+    SHEET_SIZES.find((s) => s.id === selectedSheetId) || SHEET_SIZES[0];
+  const sheetWidth =
+    orientation === "landscape" ? activeSheetDef.width : activeSheetDef.height;
+  const sheetHeight =
+    orientation === "landscape" ? activeSheetDef.height : activeSheetDef.width;
 
   // Compute stickers per sheet in current orientation
   const currentYield = useMemo(() => {
@@ -157,8 +167,10 @@ export default function StickerCalculator({ product }) {
     const cols = Math.max(0, Math.floor((printableW + g) / (stW + g)));
     const rows = Math.max(0, Math.floor((printableH + g) / (stH + g)));
     const total = cols * rows;
+    const usedW = cols > 0 ? cols * stW + (cols - 1) * g : 0;
+    const usedH = rows > 0 ? rows * stH + (rows - 1) * g : 0;
 
-    return { cols, rows, total, printableW, printableH };
+    return { cols, rows, total, printableW, printableH, usedW, usedH };
   }, [sheetWidth, sheetHeight, stickerWidth, stickerHeight, sideMargin, gap]);
 
   // Compare orientations to show helpful recommendation
@@ -205,8 +217,11 @@ export default function StickerCalculator({ product }) {
       actualStickers = sheetsNeeded * stickersPerSheet;
     }
 
-    const material = STICKER_MATERIALS.find((m) => m.id === selectedMaterialId) || STICKER_MATERIALS[0];
-    const lam = LAMINATIONS.find((l) => l.id === selectedLaminationId) || LAMINATIONS[0];
+    const material =
+      STICKER_MATERIALS.find((m) => m.id === selectedMaterialId) ||
+      STICKER_MATERIALS[0];
+    const lam =
+      LAMINATIONS.find((l) => l.id === selectedLaminationId) || LAMINATIONS[0];
 
     // Sheet rate calculation
     let costPerSheet = material.ratePerSheet + lam.price;
@@ -216,9 +231,9 @@ export default function StickerCalculator({ product }) {
 
     // Tier discount on volume sheets
     let volumeDiscountPct = 0;
-    if (sheetsNeeded >= 100) volumeDiscountPct = 0.20;
+    if (sheetsNeeded >= 100) volumeDiscountPct = 0.2;
     else if (sheetsNeeded >= 50) volumeDiscountPct = 0.15;
-    else if (sheetsNeeded >= 25) volumeDiscountPct = 0.10;
+    else if (sheetsNeeded >= 25) volumeDiscountPct = 0.1;
     else if (sheetsNeeded >= 10) volumeDiscountPct = 0.05;
 
     const baseTotal = sheetsNeeded * costPerSheet;
@@ -240,8 +255,10 @@ export default function StickerCalculator({ product }) {
     }
 
     const totalAmount = Math.max(0, Math.round(baseTotal - discountAmount));
-    const pricePerSticker = actualStickers > 0 ? (totalAmount / actualStickers).toFixed(2) : 0;
-    const effectiveSheetCost = sheetsNeeded > 0 ? (totalAmount / sheetsNeeded).toFixed(2) : 0;
+    const pricePerSticker =
+      actualStickers > 0 ? (totalAmount / actualStickers).toFixed(2) : 0;
+    const effectiveSheetCost =
+      sheetsNeeded > 0 ? (totalAmount / sheetsNeeded).toFixed(2) : 0;
 
     return {
       sheetsNeeded,
@@ -279,14 +296,20 @@ export default function StickerCalculator({ product }) {
   const handleStepWidth = (delta) => {
     setStickerWidth((prev) => {
       const current = parseFloat(prev) || 0.5;
-      return Math.max(0.5, Math.min(18, parseFloat((current + delta).toFixed(2))));
+      return Math.max(
+        0.5,
+        Math.min(18, parseFloat((current + delta).toFixed(2))),
+      );
     });
   };
 
   const handleStepHeight = (delta) => {
     setStickerHeight((prev) => {
       const current = parseFloat(prev) || 0.5;
-      return Math.max(0.5, Math.min(18, parseFloat((current + delta).toFixed(2))));
+      return Math.max(
+        0.5,
+        Math.min(18, parseFloat((current + delta).toFixed(2))),
+      );
     });
   };
 
@@ -336,16 +359,18 @@ export default function StickerCalculator({ product }) {
     const selectedOpts = {
       "Sticker Size": `${stickerWidth}" × ${stickerHeight}"`,
       "Sheet Size": `${activeSheetDef.name} (${orientation})`,
-      "Shape": shape.toUpperCase(),
+      Shape: shape.toUpperCase(),
       "Stickers per Sheet": `${currentYield.total} pcs (${currentYield.cols} cols × ${currentYield.rows} rows)`,
       "Total Sheets": `${calculation.sheetsNeeded} Sheets`,
-      "Material": calculation.material.name,
-      "Lamination": calculation.lam.name,
+      Material: calculation.material.name,
+      Lamination: calculation.lam.name,
       "Bleed Gap": `${gap}"`,
       "Side Margin": `${sideMargin}"`,
       "Cost Per Sticker": `₹${calculation.pricePerSticker}`,
       ...(calculation.discountAmount > 0
-        ? { "Discount Applied": `- Rs. ${calculation.discountAmount.toLocaleString()}/-` }
+        ? {
+            "Discount Applied": `- Rs. ${calculation.discountAmount.toLocaleString()}/-`,
+          }
         : {}),
     };
 
@@ -361,7 +386,12 @@ export default function StickerCalculator({ product }) {
       gstAmount: 0,
     };
 
-    addToQuote(customProduct, selectedOpts, calculation.actualStickers, calcData);
+    addToQuote(
+      customProduct,
+      selectedOpts,
+      calculation.actualStickers,
+      calcData,
+    );
 
     setAddedSuccess(true);
     setTimeout(() => setAddedSuccess(false), 3000);
@@ -391,7 +421,8 @@ export default function StickerCalculator({ product }) {
         totalAmount: calculation.totalAmount,
         pricePerSticker: calculation.pricePerSticker,
         clientInfo: {
-          clientName: clientName.trim() || clientInfo?.clientName || "Walk-in Client",
+          clientName:
+            clientName.trim() || clientInfo?.clientName || "Walk-in Client",
           phone: clientPhone.trim() || clientInfo?.phone || "",
         },
       });
@@ -405,7 +436,6 @@ export default function StickerCalculator({ product }) {
     }
   };
 
-
   return (
     <div className="space-y-8">
       {/* Top Banner */}
@@ -413,26 +443,34 @@ export default function StickerCalculator({ product }) {
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-orange-100 border border-white/20">
-              <FiGrid className="w-3.5 h-3.5" /> Interactive Sticker Layout & Sheet Calculator
+              <FiGrid className="w-3.5 h-3.5" /> Interactive Sticker Layout &
+              Sheet Calculator
             </span>
             <h2 className="text-2xl font-black tracking-tight text-white">
               Sticker Sheet Optimizer (12×18 &amp; 13×19)
             </h2>
             <p className="text-xs text-orange-100/80 max-w-2xl">
-              Enter the size of your single sticker to automatically generate the optimal sheet layout, bleed boundaries, total stickers per sheet, and instant pricing.
+              Enter the size of your single sticker to automatically generate
+              the optimal sheet layout, bleed boundaries, total stickers per
+              sheet, and instant pricing.
             </p>
           </div>
 
           <div className="bg-white/10 backdrop-blur-md rounded-xl p-3.5 border border-white/20 flex items-center gap-4 text-center">
             <div>
-              <span className="text-[11px] text-orange-200 block">Stickers / Sheet</span>
+              <span className="text-[11px] text-orange-200 block">
+                Stickers / Sheet
+              </span>
               <span className="text-2xl font-black text-emerald-300">
-                {currentYield.total} <span className="text-xs font-normal text-white">pcs</span>
+                {currentYield.total}{" "}
+                <span className="text-xs font-normal text-white">pcs</span>
               </span>
             </div>
             <div className="h-8 w-px bg-white/20" />
             <div>
-              <span className="text-[11px] text-orange-200 block">Grid Layout</span>
+              <span className="text-[11px] text-orange-200 block">
+                Grid Layout
+              </span>
               <span className="text-base font-bold text-white">
                 {currentYield.cols} × {currentYield.rows}
               </span>
@@ -476,7 +514,9 @@ export default function StickerCalculator({ product }) {
                       }`}
                     >
                       <div className="flex items-center justify-between">
-                        <span className={`text-base font-black ${isSelected ? "text-orange-950" : "text-slate-800"}`}>
+                        <span
+                          className={`text-base font-black ${isSelected ? "text-orange-950" : "text-slate-800"}`}
+                        >
                           {sheet.shortName}
                         </span>
                         {isSelected && (
@@ -485,17 +525,281 @@ export default function StickerCalculator({ product }) {
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-500 mt-1 leading-tight">{sheet.desc}</p>
+                      <p className="text-[11px] text-slate-500 mt-1 leading-tight">
+                        {sheet.desc}
+                      </p>
                     </button>
                   );
                 })}
+              </div>
+            </div>
+            <div className="space-y-1.5 pt-1">
+              <label
+                htmlFor="popular-sticker-size"
+                className="text-[11px] font-semibold text-slate-500 block"
+              >
+                Popular Sizes:
+              </label>
+              <select
+                id="popular-sticker-size"
+                value={(() => {
+                  const idx = PRESET_SIZES.findIndex(
+                    (p) =>
+                      Number(stickerWidth) === p.w &&
+                      Number(stickerHeight) === p.h,
+                  );
+                  return idx >= 0 ? String(idx) : "";
+                })()}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val !== "") {
+                    handleSelectPreset(PRESET_SIZES[Number(val)]);
+                  }
+                }}
+                className="w-full px-3 py-2 text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-100 transition-all cursor-pointer"
+              >
+                <option value="">-- Custom / Select Popular Size --</option>
+                {PRESET_SIZES.map((preset, idx) => (
+                  <option key={idx} value={String(idx)}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Sticker Size Inputs (Width & Height) */}
+            <div className="space-y-3 pt-1">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  Set 1 Sticker Size (in Inches):
+                </label>
+                <span className="text-[11px] text-slate-500">
+                  Width × Height
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-600">
+                      Width
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      Inches
+                    </span>
+                  </div>
+                  <div className="flex items-center bg-slate-50 border-2 border-slate-300 rounded-xl overflow-hidden focus-within:border-orange-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-100 transition-all">
+                    <button
+                      type="button"
+                      onClick={() => handleStepWidth(-0.25)}
+                      disabled={stickerWidth <= 0.5}
+                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Decrease width by 0.25 inch"
+                      aria-label="Decrease width"
+                    >
+                      <FiMinus className="w-4 h-4" />
+                    </button>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.5"
+                      max="18"
+                      value={stickerWidth}
+                      onChange={(e) =>
+                        setStickerWidth(
+                          e.target.value === ""
+                            ? ""
+                            : parseFloat(e.target.value),
+                        )
+                      }
+                      onBlur={() => {
+                        if (!stickerWidth || stickerWidth < 0.5)
+                          setStickerWidth(0.5);
+                        else if (stickerWidth > 18) setStickerWidth(18);
+                      }}
+                      className="w-full text-center text-sm font-bold text-slate-900 bg-transparent py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      placeholder="2"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleStepWidth(0.25)}
+                      disabled={stickerWidth >= 18}
+                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Increase width by 0.25 inch"
+                      aria-label="Increase width"
+                    >
+                      <FiPlus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-600">
+                      Height
+                    </span>
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      Inches
+                    </span>
+                  </div>
+                  <div className="flex items-center bg-slate-50 border-2 border-slate-300 rounded-xl overflow-hidden focus-within:border-orange-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-100 transition-all">
+                    <button
+                      type="button"
+                      onClick={() => handleStepHeight(-0.25)}
+                      disabled={stickerHeight <= 0.5}
+                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Decrease height by 0.25 inch"
+                      aria-label="Decrease height"
+                    >
+                      <FiMinus className="w-4 h-4" />
+                    </button>
+                    <input
+                      type="number"
+                      step="0.1"
+                      min="0.5"
+                      max="18"
+                      value={stickerHeight}
+                      onChange={(e) =>
+                        setStickerHeight(
+                          e.target.value === ""
+                            ? ""
+                            : parseFloat(e.target.value),
+                        )
+                      }
+                      onBlur={() => {
+                        if (!stickerHeight || stickerHeight < 0.5)
+                          setStickerHeight(0.5);
+                        else if (stickerHeight > 18) setStickerHeight(18);
+                      }}
+                      className="w-full text-center text-sm font-bold text-slate-900 bg-transparent py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      placeholder="2"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleStepHeight(0.25)}
+                      disabled={stickerHeight >= 18}
+                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+                      title="Increase height by 0.25 inch"
+                      aria-label="Increase height"
+                    >
+                      <FiPlus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Advanced Bleed & Margins Accordion */}
+              <div className="pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedMargins(!showAdvancedMargins)}
+                  className="text-xs text-orange-600 hover:text-orange-800 font-bold flex items-center justify-between w-full"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <FiSliders className="w-3.5 h-3.5" /> Bleed &amp; Margin
+                    Settings (Gaps)
+                  </span>
+                  <span className="text-[11px] text-slate-400 underline">
+                    {showAdvancedMargins
+                      ? "Hide Settings"
+                      : "Customize Bleed / Gap"}
+                  </span>
+                </button>
+
+                {showAdvancedMargins && (
+                  <div className="mt-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3 text-xs">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-semibold text-slate-700">
+                          Side Margin / Gripper (Inch)
+                        </span>
+                        <div className="flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-orange-500">
+                          <button
+                            type="button"
+                            onClick={() => handleStepMargin(-0.05)}
+                            disabled={sideMargin <= 0}
+                            className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
+                            title="Decrease margin"
+                          >
+                            <FiMinus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            step="0.05"
+                            min="0"
+                            max="1"
+                            value={sideMargin}
+                            onChange={(e) =>
+                              setSideMargin(parseFloat(e.target.value) || 0)
+                            }
+                            className="w-full text-center text-xs font-semibold py-1.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleStepMargin(0.05)}
+                            disabled={sideMargin >= 1}
+                            className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
+                            title="Increase margin"
+                          >
+                            <FiPlus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <span className="text-[10px] text-slate-500 block">
+                          Default: 0.25" (~6mm)
+                        </span>
+                      </div>
+
+                      <div className="space-y-1">
+                        <span className="text-[11px] font-semibold text-slate-700">
+                          Gap between Stickers (Inch)
+                        </span>
+                        <div className="flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-orange-500">
+                          <button
+                            type="button"
+                            onClick={() => handleStepGap(-0.025)}
+                            disabled={gap <= 0}
+                            className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
+                            title="Decrease gap"
+                          >
+                            <FiMinus className="w-3.5 h-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            step="0.025"
+                            min="0"
+                            max="1"
+                            value={gap}
+                            onChange={(e) =>
+                              setGap(parseFloat(e.target.value) || 0)
+                            }
+                            className="w-full text-center text-xs font-semibold py-1.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleStepGap(0.025)}
+                            disabled={gap >= 1}
+                            className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
+                            title="Increase gap"
+                          >
+                            <FiPlus className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                        <span className="text-[10px] text-slate-500 block">
+                          Default: 0"
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Orientation Switch */}
             <div className="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-700">Sheet Orientation:</span>
+                <span className="text-xs font-semibold text-slate-700">
+                  Sheet Orientation:
+                </span>
                 <span className="text-[11px] text-slate-500">
                   ({sheetWidth}" Width × {sheetHeight}" Height)
                 </span>
@@ -526,325 +830,20 @@ export default function StickerCalculator({ product }) {
               </div>
             </div>
 
-            {/* Sticker Size Inputs (Width & Height) */}
-            <div className="space-y-3 pt-1">
-              <div className="flex items-center justify-between">
-                <label className="text-xs font-bold text-slate-800">
-                  Set 1 Sticker Size (in Inches):
-                </label>
-                <span className="text-[11px] text-slate-500">Width × Height</span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-600">Width</span>
-                    <span className="text-[10px] text-slate-400 font-medium">Inches</span>
-                  </div>
-                  <div className="flex items-center bg-slate-50 border-2 border-slate-300 rounded-xl overflow-hidden focus-within:border-orange-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-100 transition-all">
-                    <button
-                      type="button"
-                      onClick={() => handleStepWidth(-0.25)}
-                      disabled={stickerWidth <= 0.5}
-                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Decrease width by 0.25 inch"
-                      aria-label="Decrease width"
-                    >
-                      <FiMinus className="w-4 h-4" />
-                    </button>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0.5"
-                      max="18"
-                      value={stickerWidth}
-                      onChange={(e) => setStickerWidth(e.target.value === "" ? "" : parseFloat(e.target.value))}
-                      onBlur={() => {
-                        if (!stickerWidth || stickerWidth < 0.5) setStickerWidth(0.5);
-                        else if (stickerWidth > 18) setStickerWidth(18);
-                      }}
-                      className="w-full text-center text-sm font-bold text-slate-900 bg-transparent py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      placeholder="2"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleStepWidth(0.25)}
-                      disabled={stickerWidth >= 18}
-                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Increase width by 0.25 inch"
-                      aria-label="Increase width"
-                    >
-                      <FiPlus className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-semibold text-slate-600">Height</span>
-                    <span className="text-[10px] text-slate-400 font-medium">Inches</span>
-                  </div>
-                  <div className="flex items-center bg-slate-50 border-2 border-slate-300 rounded-xl overflow-hidden focus-within:border-orange-600 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-100 transition-all">
-                    <button
-                      type="button"
-                      onClick={() => handleStepHeight(-0.25)}
-                      disabled={stickerHeight <= 0.5}
-                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Decrease height by 0.25 inch"
-                      aria-label="Decrease height"
-                    >
-                      <FiMinus className="w-4 h-4" />
-                    </button>
-                    <input
-                      type="number"
-                      step="0.1"
-                      min="0.5"
-                      max="18"
-                      value={stickerHeight}
-                      onChange={(e) => setStickerHeight(e.target.value === "" ? "" : parseFloat(e.target.value))}
-                      onBlur={() => {
-                        if (!stickerHeight || stickerHeight < 0.5) setStickerHeight(0.5);
-                        else if (stickerHeight > 18) setStickerHeight(18);
-                      }}
-                      className="w-full text-center text-sm font-bold text-slate-900 bg-transparent py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                      placeholder="2"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleStepHeight(0.25)}
-                      disabled={stickerHeight >= 18}
-                      className="p-2.5 text-slate-600 hover:text-orange-700 hover:bg-slate-200 active:bg-slate-300 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                      title="Increase height by 0.25 inch"
-                      aria-label="Increase height"
-                    >
-                      <FiPlus className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Quick Preset Buttons */}
-              <div className="space-y-1.5 pt-1">
-                <span className="text-[11px] font-semibold text-slate-500 block">Popular Sizes:</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESET_SIZES.map((preset, idx) => {
-                    const isSelected = stickerWidth === preset.w && stickerHeight === preset.h;
-                    return (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => handleSelectPreset(preset)}
-                        className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-all ${
-                          isSelected
-                            ? "bg-orange-600 text-white shadow-xs font-bold"
-                            : "bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200"
-                        }`}
-                      >
-                        {preset.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* Sticker Shape */}
-            <div className="space-y-2 pt-1">
-              <label className="text-xs font-bold text-slate-700 block">Sticker Cut Shape:</label>
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { id: "rectangle", label: "Square / Rect" },
-                  { id: "round", label: "Circle / Round" },
-                  { id: "rounded", label: "Round Corner" },
-                  { id: "oval", label: "Oval" },
-                ].map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setShape(s.id)}
-                    className={`py-2 px-1 text-center rounded-xl border text-xs font-bold transition-all ${
-                      shape === s.id
-                        ? "border-orange-600 bg-orange-50 text-orange-900"
-                        : "border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100"
-                    }`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Advanced Bleed & Margins Accordion */}
-            <div className="pt-2 border-t border-slate-100">
-              <button
-                type="button"
-                onClick={() => setShowAdvancedMargins(!showAdvancedMargins)}
-                className="text-xs text-orange-600 hover:text-orange-800 font-bold flex items-center justify-between w-full"
-              >
-                <span className="flex items-center gap-1.5">
-                  <FiSliders className="w-3.5 h-3.5" /> Bleed &amp; Margin Settings (Gaps)
-                </span>
-                <span className="text-[11px] text-slate-400 underline">
-                  {showAdvancedMargins ? "Hide Settings" : "Customize Bleed / Gap"}
-                </span>
-              </button>
-
-              {showAdvancedMargins && (
-                <div className="mt-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3 text-xs">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-700">
-                        Side Margin / Gripper (Inch)
-                      </span>
-                      <div className="flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-orange-500">
-                        <button
-                          type="button"
-                          onClick={() => handleStepMargin(-0.05)}
-                          disabled={sideMargin <= 0}
-                          className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
-                          title="Decrease margin"
-                        >
-                          <FiMinus className="w-3.5 h-3.5" />
-                        </button>
-                        <input
-                          type="number"
-                          step="0.05"
-                          min="0"
-                          max="1"
-                          value={sideMargin}
-                          onChange={(e) => setSideMargin(parseFloat(e.target.value) || 0)}
-                          className="w-full text-center text-xs font-semibold py-1.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleStepMargin(0.05)}
-                          disabled={sideMargin >= 1}
-                          className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
-                          title="Increase margin"
-                        >
-                          <FiPlus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <span className="text-[10px] text-slate-500 block">Default: 0.25" (~6mm)</span>
-                    </div>
-
-                    <div className="space-y-1">
-                      <span className="text-[11px] font-semibold text-slate-700">
-                        Gap between Stickers (Inch)
-                      </span>
-                      <div className="flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden focus-within:ring-1 focus-within:ring-orange-500">
-                        <button
-                          type="button"
-                          onClick={() => handleStepGap(-0.025)}
-                          disabled={gap <= 0}
-                          className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
-                          title="Decrease gap"
-                        >
-                          <FiMinus className="w-3.5 h-3.5" />
-                        </button>
-                        <input
-                          type="number"
-                          step="0.025"
-                          min="0"
-                          max="1"
-                          value={gap}
-                          onChange={(e) => setGap(parseFloat(e.target.value) || 0)}
-                          className="w-full text-center text-xs font-semibold py-1.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleStepGap(0.025)}
-                          disabled={gap >= 1}
-                          className="px-2 py-1.5 text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:opacity-30 disabled:pointer-events-none"
-                          title="Increase gap"
-                        >
-                          <FiPlus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                      <span className="text-[10px] text-slate-500 block">Default: 0"</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Card 2: Materials, Finishes & Quantity Pricing */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
-                <span className="w-6 h-6 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs">
-                  2
-                </span>
-                Material &amp; Quantity
-              </h3>
-            </div>
-
-            {/* Material Selection */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 block">Sticker Material:</label>
-              <div className="space-y-2">
-                {STICKER_MATERIALS.map((mat) => {
-                  const isSelected = selectedMaterialId === mat.id;
-                  return (
-                    <button
-                      key={mat.id}
-                      type="button"
-                      onClick={() => setSelectedMaterialId(mat.id)}
-                      className={`w-full p-2.5 rounded-xl border text-left flex items-center justify-between transition-all ${
-                        isSelected
-                          ? "border-orange-600 bg-orange-50/50 shadow-xs"
-                          : "border-slate-200 hover:border-slate-300 bg-slate-50/40"
-                      }`}
-                    >
-                      <div>
-                        <span className={`text-xs font-bold block ${isSelected ? "text-orange-950" : "text-slate-800"}`}>
-                          {mat.name}
-                        </span>
-                      </div>
-                      <span className="text-xs font-extrabold text-orange-700 whitespace-nowrap ml-2">
-                        ₹{mat.ratePerSheet}/sheet
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Lamination */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 block">Lamination Finish:</label>
-              <div className="grid grid-cols-2 gap-2">
-                {LAMINATIONS.map((lam) => {
-                  const isSelected = selectedLaminationId === lam.id;
-                  return (
-                    <button
-                      key={lam.id}
-                      type="button"
-                      onClick={() => setSelectedLaminationId(lam.id)}
-                      className={`p-2 rounded-xl border text-center transition-all ${
-                        isSelected
-                          ? "border-orange-600 bg-orange-50 text-orange-900 font-bold"
-                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-xs"
-                      }`}
-                    >
-                      <span className="text-xs block leading-tight">{lam.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             {/* Quantity Calculator (Enter Stickers OR Sheets) */}
             <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-800">Order Quantity Calculation:</span>
+                <span className="text-xs font-bold text-slate-800">
+                  Order Quantity Calculation:
+                </span>
                 <div className="flex bg-slate-200 p-0.5 rounded-lg text-[11px]">
                   <button
                     type="button"
                     onClick={() => setCalcMode("stickers")}
                     className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                      calcMode === "stickers" ? "bg-white text-orange-700 shadow-xs" : "text-slate-600"
+                      calcMode === "stickers"
+                        ? "bg-white text-orange-700 shadow-xs"
+                        : "text-slate-600"
                     }`}
                   >
                     By Sticker Qty
@@ -853,7 +852,9 @@ export default function StickerCalculator({ product }) {
                     type="button"
                     onClick={() => setCalcMode("sheets")}
                     className={`px-2.5 py-1 rounded-md font-bold transition-all ${
-                      calcMode === "sheets" ? "bg-white text-orange-700 shadow-xs" : "text-slate-600"
+                      calcMode === "sheets"
+                        ? "bg-white text-orange-700 shadow-xs"
+                        : "text-slate-600"
                     }`}
                   >
                     By Sheet Qty
@@ -863,7 +864,9 @@ export default function StickerCalculator({ product }) {
 
               {calcMode === "stickers" ? (
                 <div className="space-y-1.5">
-                  <span className="text-xs text-slate-600">Enter Required Number of Stickers:</span>
+                  <span className="text-xs text-slate-600">
+                    Enter Required Number of Stickers:
+                  </span>
                   <div className="flex items-center bg-white border-2 border-slate-300 rounded-xl overflow-hidden focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-100 transition-all">
                     <button
                       type="button"
@@ -880,9 +883,16 @@ export default function StickerCalculator({ product }) {
                       step="100"
                       min="50"
                       value={targetStickerCount}
-                      onChange={(e) => setTargetStickerCount(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
+                      onChange={(e) =>
+                        setTargetStickerCount(
+                          e.target.value === ""
+                            ? ""
+                            : parseInt(e.target.value, 10),
+                        )
+                      }
                       onBlur={() => {
-                        if (!targetStickerCount || targetStickerCount < 50) setTargetStickerCount(50);
+                        if (!targetStickerCount || targetStickerCount < 50)
+                          setTargetStickerCount(50);
                       }}
                       className="w-full text-center text-base font-bold text-slate-900 bg-transparent py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
@@ -900,13 +910,17 @@ export default function StickerCalculator({ product }) {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    &bull; Requires <strong>{calculation.sheetsNeeded} Sheets</strong> producing{" "}
-                    <strong>{calculation.actualStickers} total stickers</strong> ({currentYield.total} / sheet).
+                    &bull; Requires{" "}
+                    <strong>{calculation.sheetsNeeded} Sheets</strong> producing{" "}
+                    <strong>{calculation.actualStickers} total stickers</strong>{" "}
+                    ({currentYield.total} / sheet).
                   </p>
                 </div>
               ) : (
                 <div className="space-y-1.5">
-                  <span className="text-xs text-slate-600">Enter Number of Sheets to Print:</span>
+                  <span className="text-xs text-slate-600">
+                    Enter Number of Sheets to Print:
+                  </span>
                   <div className="flex items-center bg-white border-2 border-slate-300 rounded-xl overflow-hidden focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-100 transition-all">
                     <button
                       type="button"
@@ -923,9 +937,16 @@ export default function StickerCalculator({ product }) {
                       step="5"
                       min="1"
                       value={targetSheetCount}
-                      onChange={(e) => setTargetSheetCount(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
+                      onChange={(e) =>
+                        setTargetSheetCount(
+                          e.target.value === ""
+                            ? ""
+                            : parseInt(e.target.value, 10),
+                        )
+                      }
                       onBlur={() => {
-                        if (!targetSheetCount || targetSheetCount < 1) setTargetSheetCount(1);
+                        if (!targetSheetCount || targetSheetCount < 1)
+                          setTargetSheetCount(1);
                       }}
                       className="w-full text-center text-base font-bold text-slate-900 bg-transparent py-2.5 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
@@ -943,50 +964,195 @@ export default function StickerCalculator({ product }) {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    &bull; Yields <strong>{calculation.actualStickers} total stickers</strong> (
-                    {calculation.sheetsNeeded} sheets × {currentYield.total} per sheet).
+                    &bull; Yields{" "}
+                    <strong>{calculation.actualStickers} total stickers</strong>{" "}
+                    ({calculation.sheetsNeeded} sheets × {currentYield.total}{" "}
+                    per sheet).
                   </p>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Sheet Layout Metrics Row */}
+          <div className="bg-slate-900 rounded-xl p-3 border border-slate-800 shadow-sm">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+              <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                <span className="text-slate-400 block text-[11px]">
+                  Total Yield
+                </span>
+                <span className="text-emerald-400 font-bold text-base">
+                  {currentYield.total} pcs{" "}
+                  <span className="text-xs text-slate-400 font-normal">
+                    / sheet
+                  </span>
+                </span>
+              </div>
+              <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                <span className="text-slate-400 block text-[11px]">
+                  Grid Layout
+                </span>
+                <span className="text-white font-bold text-base">
+                  {currentYield.cols}{" "}
+                  <span className="text-xs text-slate-400">cols</span> ×{" "}
+                  {currentYield.rows}{" "}
+                  <span className="text-xs text-slate-400">rows</span>
+                </span>
+              </div>
+              <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                <span className="text-slate-400 block text-[11px]">
+                  Total Area Used
+                </span>
+                <span className="text-orange-400 font-bold text-base">
+                  {currentYield.usedW.toFixed(2)}" ×{" "}
+                  {currentYield.usedH.toFixed(2)}"
+                </span>
+              </div>
+              <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
+                <span className="text-slate-400 block text-[11px]">
+                  Side Bleed Margin
+                </span>
+                <span className="text-amber-300 font-bold text-base">
+                  {Math.max(0, Number(sideMargin) || 0)}"{" "}
+                  <span className="text-xs text-slate-400 font-normal">
+                    border
+                  </span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Materials, Finishes & Quantity Pricing */}
+          <div className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-sm font-bold text-slate-900 uppercase tracking-wide flex items-center gap-2">
+                <span className="w-6 h-6 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs">
+                  2
+                </span>
+                Material &amp; Quantity
+              </h3>
+            </div>
+
+            {/* Material Selection */}
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-700 block">
+                Sticker Material:
+              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+                {STICKER_MATERIALS.map((mat) => {
+                  const isSelected = selectedMaterialId === mat.id;
+                  return (
+                    <button
+                      key={mat.id}
+                      type="button"
+                      onClick={() => setSelectedMaterialId(mat.id)}
+                      className={`w-full h-full p-2.5 rounded-xl border text-center flex flex-col items-center justify-between gap-2 transition-all ${
+                        isSelected
+                          ? "border-orange-600 bg-orange-50/50 shadow-xs"
+                          : "border-slate-200 hover:border-slate-300 bg-slate-50/40"
+                      }`}
+                    >
+                      <img
+                        src={mat.image}
+                        alt={mat.name}
+                        loading="lazy"
+                        className="w-full h-20 object-cover rounded-lg border border-slate-200/70"
+                      />
+                      <span
+                        className={`text-xs font-bold leading-snug ${isSelected ? "text-orange-950" : "text-slate-800"}`}
+                      >
+                        {mat.name}
+                      </span>
+                      <span className="text-xs font-extrabold text-orange-700 whitespace-nowrap">
+                        ₹{mat.ratePerSheet}/sheet
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Lamination */}
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-slate-700 block">
+                Lamination Finish:
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {LAMINATIONS.map((lam) => {
+                  const isSelected = selectedLaminationId === lam.id;
+                  return (
+                    <button
+                      key={lam.id}
+                      type="button"
+                      onClick={() => setSelectedLaminationId(lam.id)}
+                      className={`p-2 rounded-xl border text-center transition-all ${
+                        isSelected
+                          ? "border-orange-600 bg-orange-50 text-orange-900 font-bold"
+                          : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 text-xs"
+                      }`}
+                    >
+                      <span className="text-xs block leading-tight">
+                        {lam.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Cost Summary & Add to Quote */}
             <div className="bg-slate-900 text-white p-4 sm:p-5 rounded-2xl shadow-md space-y-4">
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div>
-                  <span className="text-xs text-slate-400 block">Total Estimated Price</span>
+                  <span className="text-xs text-slate-400 block">
+                    Total Estimated Price
+                  </span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-2xl sm:text-3xl font-black text-emerald-400">
                       ₹{calculation.totalAmount.toLocaleString()}
                     </span>
                     {calculation.discountAmount > 0 && (
                       <span className="text-xs line-through text-slate-500">
-                        ₹{(calculation.totalAmount + calculation.discountAmount).toLocaleString()}
+                        ₹
+                        {(
+                          calculation.totalAmount + calculation.discountAmount
+                        ).toLocaleString()}
                       </span>
                     )}
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className="text-xs text-slate-400 block">Rate per Sticker</span>
+                  <span className="text-xs text-slate-400 block">
+                    Rate per Sticker
+                  </span>
                   <span className="text-base font-bold text-amber-300">
-                    ₹{calculation.pricePerSticker} <span className="text-xs text-slate-400 font-normal">/ pc</span>
+                    ₹{calculation.pricePerSticker}{" "}
+                    <span className="text-xs text-slate-400 font-normal">
+                      / pc
+                    </span>
                   </span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
                 <div>
-                  Sheets: <strong>{calculation.sheetsNeeded} ({activeSheetDef.shortName})</strong>
+                  Sheets:{" "}
+                  <strong>
+                    {calculation.sheetsNeeded} ({activeSheetDef.shortName})
+                  </strong>
                 </div>
                 <div>
-                  Total Pcs: <strong>{calculation.actualStickers} Stickers</strong>
+                  Total Pcs:{" "}
+                  <strong>{calculation.actualStickers} Stickers</strong>
                 </div>
                 <div>
-                  Rate / Sheet: <strong>₹{calculation.effectiveSheetCost}</strong>
+                  Rate / Sheet:{" "}
+                  <strong>₹{calculation.effectiveSheetCost}</strong>
                 </div>
                 <div>
-                  Material: <strong>{calculation.material.name.split("(")[0]}</strong>
+                  Material:{" "}
+                  <strong>{calculation.material.name.split("(")[0]}</strong>
                 </div>
               </div>
 
@@ -994,14 +1160,17 @@ export default function StickerCalculator({ product }) {
               <div className="pt-3 border-t border-slate-800 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-orange-300 flex items-center gap-1.5">
-                    <FiTag className="w-3.5 h-3.5" /> Special Discount as per Price:
+                    <FiTag className="w-3.5 h-3.5" /> Special Discount as per
+                    Price:
                   </span>
                   <div className="flex items-center bg-slate-800 rounded p-0.5 border border-slate-700">
                     <button
                       type="button"
                       onClick={() => setDiscountMode("amount")}
                       className={`px-2 py-0.5 text-[10px] font-bold rounded ${
-                        discountMode === "amount" ? "bg-orange-600 text-white" : "text-slate-400"
+                        discountMode === "amount"
+                          ? "bg-orange-600 text-white"
+                          : "text-slate-400"
                       }`}
                     >
                       ₹ Flat
@@ -1010,7 +1179,9 @@ export default function StickerCalculator({ product }) {
                       type="button"
                       onClick={() => setDiscountMode("percent")}
                       className={`px-2 py-0.5 text-[10px] font-bold rounded ${
-                        discountMode === "percent" ? "bg-orange-600 text-white" : "text-slate-400"
+                        discountMode === "percent"
+                          ? "bg-orange-600 text-white"
+                          : "text-slate-400"
                       }`}
                     >
                       % Percent
@@ -1027,7 +1198,11 @@ export default function StickerCalculator({ product }) {
                       <input
                         type="number"
                         min="0"
-                        max={discountMode === "percent" ? 100 : calculation.baseTotal}
+                        max={
+                          discountMode === "percent"
+                            ? 100
+                            : calculation.baseTotal
+                        }
                         value={manualDiscount}
                         onChange={(e) => setManualDiscount(e.target.value)}
                         placeholder="0"
@@ -1082,7 +1257,9 @@ export default function StickerCalculator({ product }) {
                   {pdfSuccess ? (
                     <>
                       <FiCheckCircle className="w-4 h-4 text-emerald-400" />
-                      <span className="text-emerald-300">Quotation Downloaded!</span>
+                      <span className="text-emerald-300">
+                        Quotation Downloaded!
+                      </span>
                     </>
                   ) : isGeneratingPdf ? (
                     <>
@@ -1110,7 +1287,10 @@ export default function StickerCalculator({ product }) {
                   ) : (
                     <>
                       <FiPlusCircle className="w-4 h-4" />
-                      <span>Add to Quote (₹{calculation.totalAmount.toLocaleString()})</span>
+                      <span>
+                        Add to Quote (₹
+                        {calculation.totalAmount.toLocaleString()})
+                      </span>
                     </>
                   )}
                 </button>
@@ -1134,17 +1314,22 @@ export default function StickerCalculator({ product }) {
           {/* Quick Specifications Guide */}
           <div className="bg-white rounded-xl border border-slate-200 p-4 text-xs space-y-2 text-slate-600">
             <h4 className="font-bold text-slate-900 flex items-center gap-1.5">
-              <FiInfo className="text-orange-600" /> Sheet &amp; Bleed Guidelines
+              <FiInfo className="text-orange-600" /> Sheet &amp; Bleed
+              Guidelines
             </h4>
             <ul className="list-disc list-inside space-y-1 text-slate-500 leading-relaxed">
               <li>
-                <strong>12" × 18" Sheet:</strong> Best for standard digital press runs with ~11.5" × 17.5" safe printable area.
+                <strong>12" × 18" Sheet:</strong> Best for standard digital
+                press runs with ~11.5" × 17.5" safe printable area.
               </li>
               <li>
-                <strong>13" × 19" Sheet:</strong> Extra large sheet size allowing higher sticker count for larger batches.
+                <strong>13" × 19" Sheet:</strong> Extra large sheet size
+                allowing higher sticker count for larger batches.
               </li>
               <li>
-                <strong>Bleed Area:</strong> Standard 0.125" (3mm) inter-sticker gap ensures razor-sharp kiss cutting without overlapping graphic cuts.
+                <strong>Bleed Area:</strong> Standard 0.125" (3mm) inter-sticker
+                gap ensures razor-sharp kiss cutting without overlapping graphic
+                cuts.
               </li>
             </ul>
           </div>

@@ -352,34 +352,6 @@ export default function StickerSheetPreview({
           </svg>
         </div>
       </div>
-
-      {/* Footer Metrics Row */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-        <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
-          <span className="text-slate-400 block text-[11px]">Total Yield</span>
-          <span className="text-emerald-400 font-bold text-base">
-            {layout.totalStickers} pcs <span className="text-xs text-slate-400 font-normal">/ sheet</span>
-          </span>
-        </div>
-        <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
-          <span className="text-slate-400 block text-[11px]">Grid Layout</span>
-          <span className="text-white font-bold text-base">
-            {layout.cols} <span className="text-xs text-slate-400">cols</span> × {layout.rows} <span className="text-xs text-slate-400">rows</span>
-          </span>
-        </div>
-        <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
-          <span className="text-slate-400 block text-[11px]">Total Area Used</span>
-          <span className="text-orange-400 font-bold text-base">
-            {layout.usedW.toFixed(2)}" × {layout.usedH.toFixed(2)}"
-          </span>
-        </div>
-        <div className="bg-slate-800/60 p-2.5 rounded-xl border border-slate-700/60">
-          <span className="text-slate-400 block text-[11px]">Side Bleed Margin</span>
-          <span className="text-amber-300 font-bold text-base">
-            {margin}" <span className="text-xs text-slate-400 font-normal">border</span>
-          </span>
-        </div>
-      </div>
     </div>
   );
 }
