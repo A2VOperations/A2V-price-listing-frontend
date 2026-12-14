@@ -1,14 +1,26 @@
 import React, { useState, useMemo } from "react";
 import {
   FiMaximize2,
-  FiSliders,
   FiShoppingBag,
   FiDownload,
   FiCheckCircle,
+  FiCopy,
+  FiMessageCircle,
+  FiRotateCcw,
+  FiAlertCircle,
+  FiMinus,
+  FiPlus,
 } from "react-icons/fi";
 import { useQuote } from "@/context/QuoteContext";
 import RollUpStandiePreview from "./RollUpStandiePreview";
 import { generateRollUpStandieQuotationPdf } from "@/lib/generateQuotationPdf";
+
+/* ----------------------------- Constants ----------------------------- */
+
+const MIN_HEIGHT = 1;
+const MAX_HEIGHT = 6;
+const DEFAULT_HEIGHT = 6;
+const HEIGHT_PRESETS = [3, 4, 5, 6];
 
 const ROLLUP_MEDIA_TYPES = [
   {
@@ -25,136 +37,212 @@ const MACHINE_OPTIONS = {
   standard: {
     id: "standard",
     name: "Standard Aluminium Roll-Up Machine Base",
-    tag: "Standard Base",
+    short: "Standard",
     description:
-      "Anodized aluminium cassette with twin swivel stabilizer feet, 3-section support pole, and carry bag.",
-    defaultRates: {
-      2.5: 1250,
-      3: 1350,
-    },
+      "Anodized aluminium cassette, twin swivel stabilizer feet, 3-section pole, carry bag.",
+    defaultRates: { 2.5: 1250, 3: 1350 },
   },
   luxury: {
     id: "luxury",
     name: "Luxury Broad Base Teardrop Roll-Up Machine",
-    tag: "Luxury Broad Base",
+    short: "Luxury Broad Base",
     description:
-      "Teardrop wide-footprint cassette with chrome endcaps, self-stabilizing base, and padded carry bag.",
-    defaultRates: {
-      2.5: 1200,
-      3: 1500,
-    },
+      "Teardrop wide-footprint cassette, chrome endcaps, self-stabilizing base, padded bag.",
+    defaultRates: { 2.5: 1200, 3: 1500 },
   },
 };
+
+const ORDER_MODES = [
+  { id: "complete", label: "Machine + Banner", hint: "Complete standee" },
+  { id: "machine-only", label: "Machine only", hint: "Stand & bag" },
+  { id: "banner-only", label: "Banner only", hint: "Replacement print" },
+];
+
+const inr = (n) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
+const toNum = (v) => {
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? n : NaN;
+};
+const selectAll = (e) => e.target.select();
+
+/* ---------------------------- Small pieces ---------------------------- */
+
+function Card({ step, title, hint, children }) {
+  return (
+    <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+        <div className="flex items-center gap-2.5">
+          {step != null && (
+            <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold shrink-0">
+              {step}
+            </span>
+          )}
+          <h2 className="text-sm font-bold text-slate-900">{title}</h2>
+        </div>
+        {hint && <span className="text-xs text-slate-500 text-right">{hint}</span>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function StepperButton({ onClick, label, children, disabled }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="w-11 h-11 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 border border-slate-200 text-slate-700 flex items-center justify-center transition-colors disabled:opacity-40 shrink-0"
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ------------------------------ Component ------------------------------ */
 
 export default function RollUpStandieOrderForm({ product, onVariantSelect }) {
   const { addToQuote } = useQuote();
 
-  // Order mode: "complete" | "machine-only" | "banner-only"
   const [orderMode, setOrderMode] = useState("complete");
-
-  // Core Requirement: Fixed Machine & Flex Width: 2.5 ft or 3 ft
   const [fixedWidth, setFixedWidth] = useState(2.5);
-
-  // Core Requirement: Customizable Height in Feet (default: standard 6 ft)
-  const [customHeight, setCustomHeight] = useState(6);
-
-  // Machine Hardware Configuration
+  const [heightInput, setHeightInput] = useState(String(DEFAULT_HEIGHT));
   const [machineType, setMachineType] = useState("standard");
-  const [customMachineRate, setCustomMachineRate] = useState(1250);
+  const [selectedMediaId] = useState("star-flex");
 
-  // Flex Banner Media Configuration (Star Flex @ ₹30/sqft)
-  const [selectedMediaId, setSelectedMediaId] = useState("star-flex");
-  const [customFlexRate, setCustomFlexRate] = useState(30);
+  // Rate overrides: "" means "use the default price list"
+  const [machineRateOverride, setMachineRateOverride] = useState("");
+  const [flexRateOverride, setFlexRateOverride] = useState("");
+  const [showRates, setShowRates] = useState(false);
 
-  // Quantity & Discount
-  const [quantity, setQuantity] = useState(1);
-  const [discount, setDiscount] = useState(0);
+  const [quantityInput, setQuantityInput] = useState("1");
+  const [discountInput, setDiscountInput] = useState("");
+  const [discountType, setDiscountType] = useState("amount"); // amount | percent
 
-  // Client Details for PDF Quotation
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
 
   const [addedSuccess, setAddedSuccess] = useState(false);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState("");
+  const [copied, setCopied] = useState(false);
 
-  // Mode helpers
-  const includeMachine =
-    orderMode === "complete" || orderMode === "machine-only";
-  const includeBanner = orderMode === "complete" || orderMode === "banner-only";
+  /* ---------------------------- Derived values ---------------------------- */
 
-  // Calculations
-  const validWidth = fixedWidth === 3 ? 3 : 2.5;
-  const validHeight = Math.min(6, Math.max(1, parseFloat(customHeight) || 6));
+  const includeMachine = orderMode !== "banner-only";
+  const includeBanner = orderMode !== "machine-only";
 
-  // Display Area in Square Feet = Fixed Width × Customizable Height
+  const parsedHeight = toNum(heightInput);
+  const heightValid =
+    !Number.isNaN(parsedHeight) &&
+    parsedHeight >= MIN_HEIGHT &&
+    parsedHeight <= MAX_HEIGHT;
+  const validHeight = heightValid ? parsedHeight : DEFAULT_HEIGHT;
+  const validWidth = fixedWidth;
+
   const totalAreaSqFt = parseFloat((validWidth * validHeight).toFixed(2));
 
-  // Machine cost
-  const activeMachineConfig =
-    MACHINE_OPTIONS[machineType] || MACHINE_OPTIONS.standard;
-  const machineUnitCost = includeMachine
-    ? Math.max(0, parseFloat(customMachineRate) || 0)
-    : 0;
+  const quantity = Math.max(1, parseInt(quantityInput, 10) || 1);
 
-  // Flex cost
-  const validFlexRate = Math.max(0, parseFloat(customFlexRate) || 0);
-  const bannerUnitCost = includeBanner
-    ? Math.round(totalAreaSqFt * validFlexRate)
-    : 0;
-
-  // Unit Total
-  const unitTotal = machineUnitCost + bannerUnitCost;
-  const grossSubtotal = Math.round(unitTotal * quantity);
-  const validDiscount = Math.max(
-    0,
-    Math.min(grossSubtotal, parseFloat(discount) || 0),
-  );
-  const netAmountPayable = Math.max(0, grossSubtotal - validDiscount);
-
-  // Active media object
+  const activeMachine = MACHINE_OPTIONS[machineType];
   const activeMedia =
     ROLLUP_MEDIA_TYPES.find((m) => m.id === selectedMediaId) ||
     ROLLUP_MEDIA_TYPES[0];
 
-  // Handle Fixed Width change (updates machine default rate)
-  const handleWidthChange = (newWidth) => {
-    setFixedWidth(newWidth);
-    const newRate =
-      activeMachineConfig.defaultRates[newWidth] ||
-      (newWidth === 3 ? 1350 : 1250);
-    setCustomMachineRate(newRate);
+  const defaultMachineRate = activeMachine.defaultRates[validWidth];
+  const defaultFlexRate = activeMedia.defaultRate;
+
+  const machineRateOverridden = machineRateOverride !== "";
+  const flexRateOverridden = flexRateOverride !== "";
+
+  const machineRate = machineRateOverridden
+    ? Math.max(0, toNum(machineRateOverride) || 0)
+    : defaultMachineRate;
+  const flexRate = flexRateOverridden
+    ? Math.max(0, toNum(flexRateOverride) || 0)
+    : defaultFlexRate;
+
+  const machineUnitCost = includeMachine ? machineRate : 0;
+  const bannerUnitCost = includeBanner
+    ? Math.round(totalAreaSqFt * flexRate)
+    : 0;
+  const unitTotal = machineUnitCost + bannerUnitCost;
+  const grossSubtotal = Math.round(unitTotal * quantity);
+
+  const rawDiscount = Math.max(0, toNum(discountInput) || 0);
+  const validDiscount = useMemo(() => {
+    const value =
+      discountType === "percent"
+        ? Math.round((grossSubtotal * Math.min(100, rawDiscount)) / 100)
+        : rawDiscount;
+    return Math.min(grossSubtotal, value);
+  }, [discountType, rawDiscount, grossSubtotal]);
+  const discountTooHigh =
+    discountType === "amount"
+      ? rawDiscount > grossSubtotal
+      : rawDiscount > 100;
+  const netAmountPayable = Math.max(0, grossSubtotal - validDiscount);
+
+  const modeLabel =
+    includeMachine && includeBanner
+      ? "Machine + Banner"
+      : includeMachine
+        ? "Machine Only"
+        : "Banner Only";
+
+  const formReady = heightValid;
+
+  /* ------------------------------- Handlers ------------------------------- */
+
+  // Changing width / model resets any machine price override so the
+  // price list is never silently stale.
+  const handleWidthChange = (w) => {
+    setFixedWidth(w);
+    setMachineRateOverride("");
+  };
+  const handleMachineTypeChange = (t) => {
+    setMachineType(t);
+    setMachineRateOverride("");
   };
 
-  // Handle Machine Type change
-  const handleMachineTypeChange = (newType) => {
-    setMachineType(newType);
-    const config = MACHINE_OPTIONS[newType] || MACHINE_OPTIONS.standard;
-    const newRate = config.defaultRates[validWidth] || 1250;
-    setCustomMachineRate(newRate);
+  const setHeightClamped = (v) => {
+    const n = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, v));
+    setHeightInput(String(parseFloat(n.toFixed(2))));
+  };
+  const stepHeight = (delta) =>
+    setHeightClamped((heightValid ? parsedHeight : DEFAULT_HEIGHT) + delta);
+
+  const handleHeightBlur = () => {
+    if (Number.isNaN(parsedHeight)) return setHeightInput(String(DEFAULT_HEIGHT));
+    setHeightClamped(parsedHeight);
   };
 
-  // Handle Media change
-  const handleMediaChange = (media) => {
-    setSelectedMediaId(media.id);
-    setCustomFlexRate(media.defaultRate);
+  const handleReset = () => {
+    setOrderMode("complete");
+    setFixedWidth(2.5);
+    setHeightInput(String(DEFAULT_HEIGHT));
+    setMachineType("standard");
+    setMachineRateOverride("");
+    setFlexRateOverride("");
+    setQuantityInput("1");
+    setDiscountInput("");
+    setDiscountType("amount");
+    setClientName("");
+    setClientPhone("");
+    setPdfError("");
   };
 
-  // Handle Add to Quote Cart
   const handleAddToQuote = () => {
-    const quoteItem = {
+    if (!formReady) return;
+    addToQuote({
       productId: product?.id || "STD-001",
       code: product?.code || "STD-001",
-      name: `Roll-Up Standee (${validWidth}×${validHeight} Ft, ${
-        includeMachine && includeBanner
-          ? "Machine + Banner"
-          : includeMachine
-            ? "Hardware Machine Only"
-            : "Banner Print Only"
-      })`,
+      name: `Roll-Up Standee (${validWidth}×${validHeight} Ft, ${modeLabel})`,
       categoryId: "flex-board",
       subCategory: "STANDIE",
       unitPrice: unitTotal,
-      quantity: quantity,
+      quantity,
       subtotal: grossSubtotal,
       discount: validDiscount,
       total: netAmountPayable,
@@ -163,37 +251,36 @@ export default function RollUpStandieOrderForm({ product, onVariantSelect }) {
         "Custom Standee Height": `${validHeight} Ft (${Math.round(validHeight * 12)}")`,
         "Total Banner Area": `${totalAreaSqFt} Sq.Ft.`,
         "Roll-Up Standee Machine": includeMachine
-          ? `${activeMachineConfig.name} (${validWidth} Ft) @ ₹${machineUnitCost}`
+          ? `${activeMachine.name} (${validWidth} Ft) @ ₹${machineUnitCost}`
           : "Not Included (Banner Only)",
         "Flex Printing Substrate": includeBanner
-          ? `${activeMedia.name} (${totalAreaSqFt} sq.ft. @ ₹${validFlexRate}/sqft = ₹${bannerUnitCost})`
+          ? `${activeMedia.name} (${totalAreaSqFt} sq.ft. @ ₹${flexRate}/sqft = ₹${bannerUnitCost})`
           : "Not Included (Hardware Only)",
         "Carry Bag": includeMachine
           ? "Complimentary Padded Shoulder Bag Included"
           : "N/A",
       },
-    };
-
-    addToQuote(quoteItem);
+    });
     setAddedSuccess(true);
     setTimeout(() => setAddedSuccess(false), 3000);
   };
 
-  // Handle Download PDF
-  const handleDownloadPdf = async () => {
+  const handleDownloadPdf = () => {
+    if (!formReady) return;
     setIsGeneratingPdf(true);
+    setPdfError("");
     try {
       generateRollUpStandieQuotationPdf({
         machineWidth: validWidth,
         customHeight: validHeight,
         totalAreaSqFt,
         machineType,
-        machineName: activeMachineConfig.name,
+        machineName: activeMachine.name,
         machineCost: machineUnitCost,
         includeMachine,
         includeBanner,
         mediaName: activeMedia.name,
-        flexRate: validFlexRate,
+        flexRate,
         flexCost: bannerUnitCost,
         unitPrice: unitTotal,
         quantity,
@@ -209,543 +296,536 @@ export default function RollUpStandieOrderForm({ product, onVariantSelect }) {
       });
     } catch (err) {
       console.error("PDF generation failed:", err);
+      setPdfError("Could not create the PDF. Please try again.");
     } finally {
       setIsGeneratingPdf(false);
     }
   };
 
+  // Plain-text quote the salesperson can paste into WhatsApp / SMS
+  const quoteText = useMemo(() => {
+    const lines = [
+      `*Roll-Up Standee Quotation*`,
+      clientName.trim() ? `Client: ${clientName.trim()}` : null,
+      `Type: ${modeLabel}`,
+      `Size: ${validWidth} ft × ${validHeight} ft (${totalAreaSqFt} sq.ft.)`,
+      includeMachine
+        ? `Machine: ${activeMachine.short} – ${inr(machineUnitCost)}`
+        : null,
+      includeBanner
+        ? `Banner (${activeMedia.name}): ${totalAreaSqFt} sqft × ₹${flexRate} = ${inr(bannerUnitCost)}`
+        : null,
+      `Rate per unit: ${inr(unitTotal)}`,
+      `Quantity: ${quantity}`,
+      validDiscount > 0 ? `Discount: -${inr(validDiscount)}` : null,
+      `*Total payable: ${inr(netAmountPayable)}*`,
+    ];
+    return lines.filter(Boolean).join("\n");
+  }, [
+    clientName, modeLabel, validWidth, validHeight, totalAreaSqFt,
+    includeMachine, includeBanner, activeMachine, activeMedia, machineUnitCost,
+    flexRate, bannerUnitCost, unitTotal, quantity, validDiscount, netAmountPayable,
+  ]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(quoteText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("Copy this quote:", quoteText);
+    }
+  };
+
+  const handleWhatsApp = () => {
+    const phone = clientPhone.replace(/\D/g, "");
+    const base = phone.length >= 10 ? `https://wa.me/${phone.length === 10 ? "91" + phone : phone}` : "https://wa.me/";
+    window.open(`${base}?text=${encodeURIComponent(quoteText)}`, "_blank", "noopener");
+  };
+
+  /* ------------------------------ Step numbers ----------------------------- */
+
+  let step = 0;
+  const nextStep = () => ++step;
+
+  /* --------------------------------- Render -------------------------------- */
+
   return (
-    <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 items-start">
-      {/* Left Column: Interactive Configuration Form */}
-      <div className="xl:col-span-7 space-y-6">
-        {/* Product Identity Header Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs relative overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-start pb-28 xl:pb-0">
+      {/* ============================ LEFT: FORM ============================ */}
+      <div className="xl:col-span-7 space-y-5">
+        {/* Header + mode */}
+        <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold uppercase tracking-wider font-mono">
-                Code: #{product?.code || "STD-001"}
+              <span className="px-2.5 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200 text-xs font-bold font-mono">
+                #{product?.code || "STD-001"}
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-                SUBCATEGORY: STANDIE
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                Ready stock, same-day dispatch
               </span>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Ready Stock / Same Day Dispatch
-            </span>
+            <button
+              type="button"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900"
+            >
+              <FiRotateCcw className="w-3.5 h-3.5" />
+              Start over
+            </button>
           </div>
 
-          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Roll-Up Standee Machine & Banner System
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight mt-3">
+            Roll-Up Standee Quote
           </h1>
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-            Professional aluminium roll-up standee with fixed width base (
-            <strong>2.5 Ft</strong> or <strong>3 Ft</strong>), customizable
-            display height, heavy-duty spring roller mechanism, 1440 DPI
-            anti-curl banner printing, and padded shoulder travel bag.
+          <p className="text-sm text-slate-500 mt-1">
+            Pick the width, set the height, and the price updates instantly.
           </p>
 
-          {/* Quick Order Mode Selector */}
-          <div className="mt-5 grid grid-cols-3 gap-2 p-1.5 rounded-xl bg-slate-100 border border-slate-200">
-            <button
-              type="button"
-              onClick={() => setOrderMode("complete")}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all text-center ${
-                orderMode === "complete"
-                  ? "bg-white text-blue-700 shadow-sm border border-slate-200/80"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Complete Standee
-              <span className="block text-[9.5px] font-normal text-slate-400">
-                Machine + Banner
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setOrderMode("machine-only")}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all text-center ${
-                orderMode === "machine-only"
-                  ? "bg-white text-purple-700 shadow-sm border border-slate-200/80"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Machine Only
-              <span className="block text-[9.5px] font-normal text-slate-400">
-                Hardware Stand & Bag
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setOrderMode("banner-only")}
-              className={`py-2 px-3 rounded-lg text-xs font-bold transition-all text-center ${
-                orderMode === "banner-only"
-                  ? "bg-white text-emerald-700 shadow-sm border border-slate-200/80"
-                  : "text-slate-600 hover:text-slate-900"
-              }`}
-            >
-              Banner Print Only
-              <span className="block text-[9.5px] font-normal text-slate-400">
-                Replacement Print
-              </span>
-            </button>
-          </div>
-        </div>
-
-        {/* STEP 1: FIXED MACHINE & BANNER WIDTH SELECTION (Core User Requirement) */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center space-x-2">
-              <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
-                1
-              </span>
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-                Select Fixed Standee Width
-              </h2>
-            </div>
-            <span className="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-              Machine & Banner Width is Fixed
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Option A: 2.5 Ft Fixed Width */}
-            <div
-              onClick={() => handleWidthChange(2.5)}
-              className={`cursor-pointer rounded-xl p-4 border-2 transition-all relative ${
-                fixedWidth === 2.5
-                  ? "border-blue-600 bg-blue-50/40 shadow-sm ring-2 ring-blue-500/20"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
-              }`}
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="inline-block px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold mb-1.5">
-                    Most Popular
-                  </span>
-                  <h3 className="text-lg font-black text-slate-900">
-                    2.5 Ft Machine Base
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Width: <strong>2.5 Ft (30 Inches / 76 cm)</strong>
-                  </p>
-                </div>
-                <div
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    fixedWidth === 2.5
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-slate-300"
+          <div
+            role="radiogroup"
+            aria-label="What is the customer buying?"
+            className="mt-4 grid grid-cols-3 gap-1.5 p-1.5 rounded-xl bg-slate-100 border border-slate-200"
+          >
+            {ORDER_MODES.map((m) => {
+              const active = orderMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => setOrderMode(m.id)}
+                  className={`py-2.5 px-2 rounded-lg text-xs sm:text-sm font-bold text-center transition-all ${
+                    active
+                      ? "bg-white text-blue-700 shadow-sm border border-slate-200"
+                      : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
-                  {fixedWidth === 2.5 && (
-                    <FiCheckCircle className="w-3.5 h-3.5" />
-                  )}
-                </div>
-              </div>
+                  {m.label}
+                  <span className="block text-[11px] font-normal text-slate-400">
+                    {m.hint}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
 
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 space-y-1 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 font-medium">
-                    Machine Base:
-                  </span>
-                  <span className="font-black text-blue-700 font-mono">
-                    ₹1,250
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 font-medium">
-                    Inside Banner Width:
-                  </span>
-                  <span className="font-bold text-slate-800 font-mono">
-                    Fixed 2.5 Ft
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Option B: 3 Ft Fixed Width */}
-            <div
-              onClick={() => handleWidthChange(3)}
-              className={`cursor-pointer rounded-xl p-4 border-2 transition-all relative ${
-                fixedWidth === 3
-                  ? "border-blue-600 bg-blue-50/40 shadow-sm ring-2 ring-blue-500/20"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
-              }`}
-            >
-              <div className="flex items-start justify-between">
-                <div>
-                  <span className="inline-block px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold mb-1.5">
-                    Wide Display
-                  </span>
-                  <h3 className="text-lg font-black text-slate-900">
-                    3 Ft Machine Base
-                  </h3>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Width: <strong>3 Ft (36 Inches / 91 cm)</strong>
-                  </p>
-                </div>
-                <div
-                  className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                    fixedWidth === 3
-                      ? "border-blue-600 bg-blue-600 text-white"
-                      : "border-slate-300"
+        {/* Width */}
+        <Card
+          step={nextStep()}
+          title="Width"
+          hint={
+            includeMachine
+              ? "Machine and banner share the same width"
+              : "Choose the width of the machine this banner fits"
+          }
+        >
+          <div role="radiogroup" aria-label="Standee width" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[2.5, 3].map((w) => {
+              const active = fixedWidth === w;
+              const price = activeMachine.defaultRates[w];
+              return (
+                <button
+                  key={w}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => handleWidthChange(w)}
+                  className={`text-left rounded-xl p-4 border-2 transition-all ${
+                    active
+                      ? "border-blue-600 bg-blue-50/50 ring-2 ring-blue-500/20"
+                      : "border-slate-200 hover:border-slate-300 bg-white"
                   }`}
                 >
-                  {fixedWidth === 3 && (
-                    <FiCheckCircle className="w-3.5 h-3.5" />
-                  )}
-                </div>
-              </div>
-
-              <div className="mt-3 pt-2.5 border-t border-slate-200/60 space-y-1 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 font-medium">
-                    Machine Base:
-                  </span>
-                  <span className="font-black text-blue-700 font-mono">
-                    ₹1,350
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-slate-500 font-medium">
-                    Inside Banner Width:
-                  </span>
-                  <span className="font-bold text-slate-800 font-mono">
-                    Fixed 3 Ft
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* STEP 2: CUSTOMIZABLE HEIGHT CONFIGURATION (Core User Requirement) */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center space-x-2">
-              <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
-                2
-              </span>
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-                Customize Standee Height
-              </h2>
-            </div>
-            <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
-              Customizable (Max 6 Ft)
-            </span>
-          </div>
-
-          <div className="space-y-3">
-            <label className="text-xs font-bold text-slate-700 block">
-              Enter Custom Height (in Feet, up to 6 Ft):
-            </label>
-
-            <div className="flex items-center gap-3">
-              <div className="relative flex-1">
-                <input
-                  type="number"
-                  step="0.5"
-                  min="1"
-                  max="6"
-                  value={customHeight}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === "" || parseFloat(val) <= 6) {
-                      setCustomHeight(val);
-                    } else {
-                      setCustomHeight(6);
-                    }
-                  }}
-                  onBlur={() => {
-                    const val = parseFloat(customHeight);
-                    if (!val || val < 1) setCustomHeight(3);
-                    else if (val > 6) setCustomHeight(6);
-                  }}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 font-bold text-slate-900 text-base font-mono outline-hidden"
-                  placeholder="e.g. 6 (Max 6 Ft)"
-                />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                  Feet ({Math.round(validHeight * 12)}")
-                </span>
-              </div>
-
-              {/* Step +/- buttons */}
-              <div className="flex gap-1.5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCustomHeight((prev) =>
-                      Math.max(1, (parseFloat(prev) || 6) - 0.5),
-                    )
-                  }
-                  className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center transition-colors"
-                >
-                  -
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setCustomHeight((prev) =>
-                      Math.min(6, (parseFloat(prev) || 6) + 0.5),
-                    )
-                  }
-                  className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center transition-colors"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            {/* Quick Height Preset Buttons */}
-            <div>
-              <span className="text-[11px] font-medium text-slate-500 block mb-1.5">
-                Quick Height Presets:
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {[3, 5, 6].map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    onClick={() => setCustomHeight(h)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-                      parseFloat(customHeight) === h
-                        ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    {h} Ft {h === 6 ? "(Max / Standard)" : ""}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Real-Time Dimension & Area Calculation Pill */}
-            <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <FiMaximize2 className="w-4 h-4 text-blue-600 shrink-0" />
-                <span className="text-slate-700 font-medium">
-                  Calculated Display Area:
-                </span>
-                <span className="font-bold text-slate-900 font-mono">
-                  {validWidth} ft (W) × {validHeight} ft (H)
-                </span>
-              </div>
-              <div className="font-black text-blue-700 font-mono text-sm bg-white px-2.5 py-0.5 rounded border border-blue-200">
-                {totalAreaSqFt} Sq.Ft.
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* STEP 3: FLEX PRINTING MEDIA (Star Flex @ ₹30/sqft) */}
-        {includeBanner && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <div className="flex items-center space-x-2">
-                <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
-                  3
-                </span>
-                <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-                  Flex Banner Printing Inside Machine
-                </h2>
-              </div>
-              <span className="text-[11px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                Star Flex @ ₹30/Sq.Ft.
-              </span>
-            </div>
-
-            <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center shrink-0">
-                  <FiCheckCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Star Flex - High Gloss Finish
-                    </h3>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-                      ₹30 / Sq.Ft.
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-lg font-black text-slate-900">
+                        {w} ft wide
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {w === 2.5 ? "30 in / 76 cm" : "36 in / 91 cm"}
+                        {w === 2.5 ? " · Most popular" : " · Wide display"}
+                      </div>
+                    </div>
+                    <span
+                      className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                        active
+                          ? "border-blue-600 bg-blue-600 text-white"
+                          : "border-slate-300"
+                      }`}
+                    >
+                      {active && <FiCheckCircle className="w-3.5 h-3.5" />}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Fixed {validWidth} Ft (W) × {validHeight} Ft (H) ={" "}
-                    <strong className="text-slate-800 font-mono">
-                      {totalAreaSqFt} Sq.Ft.
-                    </strong>{" "}
-                    (Star Flex high-gloss frontlit media)
-                  </p>
-                </div>
-              </div>
-
-              <div className="text-right sm:border-l sm:border-blue-200 sm:pl-5 shrink-0">
-                <span className="text-xs text-slate-500 block">
-                  Banner Total:
-                </span>
-                <span className="text-lg font-black text-blue-700 font-mono block">
-                  ₹{bannerUnitCost}
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">
-                  {totalAreaSqFt} sqft × ₹{validFlexRate}
-                </span>
-              </div>
-            </div>
+                  {includeMachine && (
+                    <div className="mt-3 pt-2.5 border-t border-slate-200/70 flex items-center justify-between text-xs">
+                      <span className="text-slate-500">
+                        {activeMachine.short} machine
+                      </span>
+                      <span className="font-black text-blue-700 font-mono">
+                        {inr(price)}
+                      </span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
           </div>
+        </Card>
+
+        {/* Height */}
+        <Card step={nextStep()} title="Height" hint={`Any size from ${MIN_HEIGHT} to ${MAX_HEIGHT} ft`}>
+          <div className="flex items-center gap-2">
+            <StepperButton
+              label="Decrease height by half a foot"
+              onClick={() => stepHeight(-0.5)}
+              disabled={heightValid && parsedHeight <= MIN_HEIGHT}
+            >
+              <FiMinus className="w-4 h-4" />
+            </StepperButton>
+
+            <div className="relative flex-1">
+              <input
+                type="text"
+                inputMode="decimal"
+                value={heightInput}
+                onFocus={selectAll}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (/^\d*\.?\d{0,2}$/.test(v)) setHeightInput(v);
+                }}
+                onBlur={handleHeightBlur}
+                aria-invalid={!heightValid}
+                aria-label="Height in feet"
+                className={`w-full h-11 px-4 pr-24 rounded-xl border font-bold text-slate-900 text-lg font-mono outline-hidden focus:ring-2 ${
+                  heightValid
+                    ? "border-slate-300 focus:border-blue-500 focus:ring-blue-100"
+                    : "border-red-400 focus:ring-red-100"
+                }`}
+              />
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400 pointer-events-none">
+                ft ({Math.round(validHeight * 12)} in)
+              </span>
+            </div>
+
+            <StepperButton
+              label="Increase height by half a foot"
+              onClick={() => stepHeight(0.5)}
+              disabled={heightValid && parsedHeight >= MAX_HEIGHT}
+            >
+              <FiPlus className="w-4 h-4" />
+            </StepperButton>
+          </div>
+
+          {!heightValid && (
+            <p className="flex items-center gap-1.5 text-xs font-medium text-red-600">
+              <FiAlertCircle className="w-4 h-4 shrink-0" />
+              Enter a height between {MIN_HEIGHT} and {MAX_HEIGHT} ft to see the price.
+            </p>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-slate-500 mr-1">Common sizes:</span>
+            {HEIGHT_PRESETS.map((h) => (
+              <button
+                key={h}
+                type="button"
+                onClick={() => setHeightInput(String(h))}
+                className={`px-3.5 py-2 rounded-lg text-sm font-bold border transition-colors ${
+                  heightValid && parsedHeight === h
+                    ? "bg-blue-600 text-white border-blue-600"
+                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                }`}
+              >
+                {h} ft{h === 6 ? " (standard)" : ""}
+              </button>
+            ))}
+          </div>
+
+          <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 flex items-center justify-between gap-3 text-sm">
+            <span className="flex items-center gap-2 text-slate-700">
+              <FiMaximize2 className="w-4 h-4 text-blue-600 shrink-0" />
+              <span className="font-mono font-bold text-slate-900">
+                {validWidth} × {validHeight} ft
+              </span>
+            </span>
+            <span className="font-black text-blue-700 font-mono bg-white px-2.5 py-0.5 rounded border border-blue-200">
+              {totalAreaSqFt} sq.ft.
+            </span>
+          </div>
+        </Card>
+
+        {/* Machine model */}
+        {includeMachine && (
+          <Card step={nextStep()} title="Machine model">
+            <div role="radiogroup" aria-label="Machine model" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {Object.values(MACHINE_OPTIONS).map((m) => {
+                const active = machineType === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => handleMachineTypeChange(m.id)}
+                    className={`text-left rounded-xl p-4 border-2 transition-all ${
+                      active
+                        ? "border-blue-600 bg-blue-50/50 ring-2 ring-blue-500/20"
+                        : "border-slate-200 hover:border-slate-300 bg-white"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-black text-slate-900">{m.short}</span>
+                      <span className="font-black text-blue-700 font-mono text-sm">
+                        {inr(m.defaultRates[validWidth])}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+                      {m.description}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          </Card>
         )}
 
-        {/* STEP 4: QUANTITY & DISCOUNT */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <div className="flex items-center space-x-2">
-              <span className="w-6 h-6 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
-                4
+        {/* Banner info + rate editing */}
+        <Card
+          title="Pricing"
+          hint={includeBanner ? `${activeMedia.name} @ ${inr(flexRate)} / sq.ft.` : undefined}
+        >
+          {includeBanner && (
+            <div className="p-4 rounded-xl bg-blue-50/50 border border-blue-200 flex items-center justify-between gap-4">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">
+                  {activeMedia.name} banner ({activeMedia.tag})
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {totalAreaSqFt} sq.ft. × {inr(flexRate)}
+                </p>
+              </div>
+              <span className="text-lg font-black text-blue-700 font-mono">
+                {inr(bannerUnitCost)}
               </span>
-              <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wide">
-                Quantity & Pricing Adjustment
-              </h2>
             </div>
-            <span className="text-xs font-semibold text-slate-500">
-              Unit Subtotal:{" "}
-              <strong className="text-slate-900 font-mono">₹{unitTotal}</strong>
-            </span>
-          </div>
+          )}
 
+          <button
+            type="button"
+            onClick={() => setShowRates((s) => !s)}
+            aria-expanded={showRates}
+            className="text-xs font-semibold text-blue-600 hover:text-blue-800"
+          >
+            {showRates ? "Hide rate editor" : "Change rates for this customer"}
+            {(machineRateOverridden || flexRateOverridden) && " (custom rates in use)"}
+          </button>
+
+          {showRates && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-amber-50/60 border border-amber-200">
+              {includeMachine && (
+                <label className="block text-xs font-semibold text-slate-700">
+                  Machine price (₹)
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={machineRateOverridden ? machineRateOverride : String(defaultMachineRate)}
+                    onFocus={selectAll}
+                    onChange={(e) =>
+                      /^\d*\.?\d{0,2}$/.test(e.target.value) &&
+                      setMachineRateOverride(e.target.value)
+                    }
+                    className="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 font-mono font-bold outline-hidden focus:border-blue-500"
+                  />
+                  <span className="block mt-1 font-normal text-slate-500">
+                    Price list: {inr(defaultMachineRate)}
+                    {machineRateOverridden && (
+                      <button
+                        type="button"
+                        onClick={() => setMachineRateOverride("")}
+                        className="ml-2 font-semibold text-blue-600"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </span>
+                </label>
+              )}
+              {includeBanner && (
+                <label className="block text-xs font-semibold text-slate-700">
+                  Banner rate (₹ per sq.ft.)
+                  <input
+                    type="text"
+                    inputMode="decimal"
+                    value={flexRateOverridden ? flexRateOverride : String(defaultFlexRate)}
+                    onFocus={selectAll}
+                    onChange={(e) =>
+                      /^\d*\.?\d{0,2}$/.test(e.target.value) &&
+                      setFlexRateOverride(e.target.value)
+                    }
+                    className="mt-1 w-full h-10 px-3 rounded-lg border border-slate-300 font-mono font-bold outline-hidden focus:border-blue-500"
+                  />
+                  <span className="block mt-1 font-normal text-slate-500">
+                    Price list: {inr(defaultFlexRate)}
+                    {flexRateOverridden && (
+                      <button
+                        type="button"
+                        onClick={() => setFlexRateOverride("")}
+                        className="ml-2 font-semibold text-blue-600"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </span>
+                </label>
+              )}
+            </div>
+          )}
+        </Card>
+
+        {/* Quantity & discount */}
+        <Card
+          step={nextStep()}
+          title="Quantity and discount"
+          hint={`Per unit: ${inr(unitTotal)}`}
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Quantity */}
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1.5">
-                Quantity (Units):
+                Quantity
               </label>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                  className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-base flex items-center justify-center"
+                <StepperButton
+                  label="Decrease quantity"
+                  disabled={quantity <= 1}
+                  onClick={() => setQuantityInput(String(Math.max(1, quantity - 1)))}
                 >
-                  -
-                </button>
+                  <FiMinus className="w-4 h-4" />
+                </StepperButton>
                 <input
-                  type="number"
-                  min="1"
-                  value={quantity}
+                  type="text"
+                  inputMode="numeric"
+                  value={quantityInput}
+                  onFocus={selectAll}
                   onChange={(e) =>
-                    setQuantity(Math.max(1, parseInt(e.target.value) || 1))
+                    /^\d{0,4}$/.test(e.target.value) && setQuantityInput(e.target.value)
                   }
-                  className="flex-1 py-2 px-3 rounded-xl border border-slate-300 font-black text-slate-900 text-center text-base font-mono outline-hidden"
+                  onBlur={() => setQuantityInput(String(quantity))}
+                  aria-label="Quantity"
+                  className="flex-1 min-w-0 h-11 px-3 rounded-xl border border-slate-300 font-black text-slate-900 text-center text-lg font-mono outline-hidden focus:border-blue-500"
                 />
-                <button
-                  type="button"
-                  onClick={() => setQuantity((prev) => prev + 1)}
-                  className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 font-bold text-base flex items-center justify-center"
+                <StepperButton
+                  label="Increase quantity"
+                  onClick={() => setQuantityInput(String(quantity + 1))}
                 >
-                  +
-                </button>
+                  <FiPlus className="w-4 h-4" />
+                </StepperButton>
               </div>
             </div>
 
-            {/* Discount */}
             <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1.5">
-                Special Discount (₹):
-              </label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">
-                  ₹
-                </span>
-                <input
-                  type="number"
-                  min="0"
-                  value={discount}
-                  onChange={(e) => setDiscount(e.target.value)}
-                  className="w-full pl-7 pr-3 py-2 rounded-xl border border-slate-300 font-bold text-slate-900 text-base font-mono outline-hidden focus:border-blue-500"
-                  placeholder="0"
-                />
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-bold text-slate-700">
+                  Discount <span className="font-normal text-slate-400">(optional)</span>
+                </label>
+                <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-xs font-bold">
+                  {[
+                    { id: "amount", label: "₹" },
+                    { id: "percent", label: "%" },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setDiscountType(t.id)}
+                      className={`px-3 py-1 ${
+                        discountType === t.id
+                          ? "bg-slate-900 text-white"
+                          : "bg-white text-slate-600 hover:bg-slate-50"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
               </div>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={discountInput}
+                onFocus={selectAll}
+                onChange={(e) =>
+                  /^\d*\.?\d{0,2}$/.test(e.target.value) && setDiscountInput(e.target.value)
+                }
+                placeholder={discountType === "percent" ? "e.g. 10" : "e.g. 500"}
+                aria-label="Discount"
+                className="w-full h-11 px-3 rounded-xl border border-slate-300 font-bold text-slate-900 text-lg font-mono outline-hidden focus:border-blue-500"
+              />
+              {discountTooHigh ? (
+                <p className="mt-1 text-xs text-amber-700 font-medium">
+                  Discount can't be more than the total, so it was capped at{" "}
+                  {inr(validDiscount)}.
+                </p>
+              ) : (
+                discountType === "percent" &&
+                validDiscount > 0 && (
+                  <p className="mt-1 text-xs text-slate-500">
+                    = {inr(validDiscount)} off
+                  </p>
+                )
+              )}
             </div>
           </div>
-        </div>
+        </Card>
 
-        {/* CLIENT DETAILS & ACTION BAR */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div className="flex items-center space-x-2 pb-3 border-b border-slate-100">
-            <span className="text-xs font-bold text-slate-900 uppercase tracking-wide">
-              Quotation Client Details
-            </span>
-            <span className="text-[10px] text-slate-400 font-normal">
-              (Optional, printed on official PDF quotation)
-            </span>
-          </div>
-
+        {/* Client + actions */}
+        <Card title="Customer details" hint="Optional · shown on the quotation">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-slate-600 block mb-1">
-                Client / Company Name
-              </label>
+            <label className="block text-xs font-medium text-slate-600">
+              Name / company
               <input
                 type="text"
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
                 placeholder="e.g. Acme Media Corp"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:border-blue-500 outline-hidden"
+                className="mt-1 w-full h-11 px-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:border-blue-500 outline-hidden"
               />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-slate-600 block mb-1">
-                Contact Phone / Email
-              </label>
+            </label>
+            <label className="block text-xs font-medium text-slate-600">
+              Phone / email
               <input
                 type="text"
                 value={clientPhone}
                 onChange={(e) => setClientPhone(e.target.value)}
-                placeholder="e.g. +91 98765 43210"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium focus:border-blue-500 outline-hidden"
+                placeholder="e.g. 98765 43210"
+                className="mt-1 w-full h-11 px-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:border-blue-500 outline-hidden"
               />
-            </div>
+            </label>
           </div>
 
-          {/* Action Buttons */}
-          <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              type="button"
+          <div className="hidden xl:grid grid-cols-2 gap-3 pt-1">
+            <AddButton
+              added={addedSuccess}
+              disabled={!formReady}
+              total={netAmountPayable}
               onClick={handleAddToQuote}
-              className={`w-full py-3 px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md ${
-                addedSuccess
-                  ? "bg-emerald-600 text-white"
-                  : "bg-blue-600 hover:bg-blue-700 text-white hover:shadow-lg active:scale-[0.99]"
-              }`}
-            >
-              {addedSuccess ? (
-                <>
-                  <FiCheckCircle className="w-5 h-5" />
-                  Added to Quote Cart!
-                </>
-              ) : (
-                <>
-                  <FiShoppingBag className="w-5 h-5" />
-                  Add to Quote Cart (₹{netAmountPayable.toLocaleString("en-IN")}
-                  )
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              disabled={isGeneratingPdf}
+            />
+            <PdfButton
+              loading={isGeneratingPdf}
+              disabled={!formReady}
               onClick={handleDownloadPdf}
-              className="w-full py-3 px-4 rounded-xl font-bold text-sm border-2 border-slate-300 hover:border-slate-800 text-slate-800 bg-white hover:bg-slate-50 flex items-center justify-center gap-2 transition-all"
-            >
-              <FiDownload className="w-5 h-5 text-blue-600" />
-              {isGeneratingPdf ? "Generating PDF..." : "Download Quotation PDF"}
-            </button>
+            />
           </div>
-        </div>
+          {pdfError && (
+            <p className="text-xs font-medium text-red-600">{pdfError}</p>
+          )}
+        </Card>
       </div>
 
-      {/* Right Column: Visualizer Preview & Final Price Card */}
-      <div className="xl:col-span-5 space-y-6 xl:sticky xl:top-6">
-        {/* Visualizer Component */}
+      {/* ========================= RIGHT: PREVIEW + TOTAL ========================= */}
+      <div className="xl:col-span-5 space-y-5 xl:sticky xl:top-6">
         <RollUpStandiePreview
           machineWidth={validWidth}
           customHeight={validHeight}
@@ -753,97 +833,202 @@ export default function RollUpStandieOrderForm({ product, onVariantSelect }) {
           includeMachine={includeMachine}
           includeBanner={includeBanner}
           mediaName={activeMedia.name}
-          flexRate={validFlexRate}
+          flexRate={flexRate}
           machineCost={machineUnitCost}
           flexCost={bannerUnitCost}
           totalAreaSqFt={totalAreaSqFt}
           totalPrice={unitTotal}
         />
 
-        {/* Complete Financial Overview Card */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
+        <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Quotation Price Summary
-            </h3>
-            <span className="text-xs font-mono font-semibold text-slate-700">
-              Qty: {quantity}
+            <h3 className="text-sm font-bold text-slate-900">Price summary</h3>
+            <span className="text-xs font-mono font-semibold text-slate-600">
+              {validWidth} × {validHeight} ft · Qty {quantity}
             </span>
           </div>
 
-          <div className="space-y-2 text-xs">
+          <div className="space-y-2 text-sm">
             {includeMachine && (
-              <div className="flex items-center justify-between text-slate-600">
-                <span>
-                  Machine Base ({validWidth} Ft Base × {quantity}):
-                </span>
-                <span className="font-mono font-semibold text-slate-900">
-                  ₹{(machineUnitCost * quantity).toLocaleString("en-IN")}
-                </span>
-              </div>
+              <Row
+                label={`Machine (${activeMachine.short}) ${quantity > 1 ? `× ${quantity}` : ""}`}
+                value={inr(machineUnitCost * quantity)}
+                custom={machineRateOverridden}
+              />
             )}
-
             {includeBanner && (
-              <div className="flex items-center justify-between text-slate-600">
-                <span>
-                  Banner Print ({totalAreaSqFt} sqft × {quantity} @ ₹
-                  {validFlexRate}):
-                </span>
-                <span className="font-mono font-semibold text-slate-900">
-                  ₹{(bannerUnitCost * quantity).toLocaleString("en-IN")}
-                </span>
-              </div>
+              <Row
+                label={`Banner ${totalAreaSqFt} sq.ft. @ ${inr(flexRate)} ${quantity > 1 ? `× ${quantity}` : ""}`}
+                value={inr(bannerUnitCost * quantity)}
+                custom={flexRateOverridden}
+              />
             )}
-
-            <div className="flex items-center justify-between text-slate-600">
-              <span>Cassette Fitting & Assembly:</span>
-              <span className="font-bold text-emerald-600 uppercase text-[11px]">
-                Complimentary
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-slate-600">
-              <span>Padded Shoulder Travel Bag:</span>
-              <span className="font-bold text-emerald-600 uppercase text-[11px]">
-                Included Free
-              </span>
-            </div>
+            {includeMachine && (
+              <>
+                <FreeRow label="Fitting and assembly" value="Free" />
+                <FreeRow label="Padded shoulder bag" value="Free" />
+              </>
+            )}
 
             <div className="pt-2 border-t border-slate-100 flex items-center justify-between font-bold text-slate-700">
-              <span>Gross Subtotal:</span>
-              <span className="font-mono">
-                ₹{grossSubtotal.toLocaleString("en-IN")}
-              </span>
+              <span>Subtotal</span>
+              <span className="font-mono">{inr(grossSubtotal)}</span>
             </div>
 
             {validDiscount > 0 && (
               <div className="flex items-center justify-between text-red-600 font-bold">
-                <span>Special Discount:</span>
-                <span className="font-mono">
-                  - ₹{validDiscount.toLocaleString("en-IN")}
+                <span>
+                  Discount{discountType === "percent" ? ` (${Math.min(100, rawDiscount)}%)` : ""}
                 </span>
+                <span className="font-mono">− {inr(validDiscount)}</span>
               </div>
             )}
           </div>
 
-          {/* Final Net Amount */}
-          <div className="p-3.5 rounded-xl bg-slate-900 text-white flex items-center justify-between shadow-md">
+          <div className="p-4 rounded-xl bg-slate-900 text-white flex items-center justify-between shadow-md">
             <div>
-              <span className="text-[10px] text-slate-400 uppercase tracking-wider block font-semibold">
-                Net Amount Payable
+              <span className="text-xs text-slate-300 block font-semibold">
+                Total payable
               </span>
-              <span className="text-[10px] text-blue-300">
-                Inclusive of standee machine & printing
-              </span>
-            </div>
-            <div className="text-right">
-              <span className="text-xl font-black text-amber-400 font-mono">
-                ₹{netAmountPayable.toLocaleString("en-IN")}
+              <span className="text-[11px] text-blue-300">
+                {modeLabel}
+                {quantity > 1 && ` · ${inr(netAmountPayable / quantity)} each`}
               </span>
             </div>
+            <span className="text-2xl font-black text-amber-400 font-mono">
+              {inr(netAmountPayable)}
+            </span>
+          </div>
+
+          {/* Share row */}
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleCopy}
+              disabled={!formReady}
+              className="h-11 rounded-xl border border-slate-300 hover:border-slate-800 bg-white text-slate-800 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              {copied ? (
+                <>
+                  <FiCheckCircle className="w-4 h-4 text-emerald-600" /> Copied
+                </>
+              ) : (
+                <>
+                  <FiCopy className="w-4 h-4" /> Copy quote
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={handleWhatsApp}
+              disabled={!formReady}
+              className="h-11 rounded-xl border border-emerald-300 hover:border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              <FiMessageCircle className="w-4 h-4" /> WhatsApp
+            </button>
+          </div>
+        </section>
+      </div>
+
+      {/* ===================== Mobile / tablet sticky action bar ===================== */}
+      <div className="xl:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.08)]">
+        <div className="max-w-3xl mx-auto flex items-center gap-3">
+          <div className="shrink-0">
+            <span className="block text-[11px] font-semibold text-slate-500">
+              Total
+            </span>
+            <span className="block text-lg font-black text-slate-900 font-mono leading-tight">
+              {inr(netAmountPayable)}
+            </span>
+          </div>
+          <div className="flex-1 grid grid-cols-[1fr_auto] gap-2">
+            <AddButton
+              compact
+              added={addedSuccess}
+              disabled={!formReady}
+              total={netAmountPayable}
+              onClick={handleAddToQuote}
+            />
+            <button
+              type="button"
+              aria-label="Download quotation PDF"
+              disabled={!formReady || isGeneratingPdf}
+              onClick={handleDownloadPdf}
+              className="w-12 h-12 rounded-xl border-2 border-slate-300 bg-white flex items-center justify-center disabled:opacity-50"
+            >
+              <FiDownload className="w-5 h-5 text-blue-600" />
+            </button>
           </div>
         </div>
       </div>
     </div>
+  );
+}
+
+/* ----------------------------- Presentational ----------------------------- */
+
+function Row({ label, value, custom }) {
+  return (
+    <div className="flex items-center justify-between gap-3 text-slate-600">
+      <span>
+        {label}
+        {custom && (
+          <span className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.5 rounded">
+            Custom rate
+          </span>
+        )}
+      </span>
+      <span className="font-mono font-semibold text-slate-900 shrink-0">{value}</span>
+    </div>
+  );
+}
+
+function FreeRow({ label, value }) {
+  return (
+    <div className="flex items-center justify-between text-slate-600">
+      <span>{label}</span>
+      <span className="font-bold text-emerald-600 text-xs">{value}</span>
+    </div>
+  );
+}
+
+function AddButton({ added, disabled, total, onClick, compact }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`w-full ${compact ? "h-12" : "py-3"} px-4 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed ${
+        added
+          ? "bg-emerald-600 text-white"
+          : "bg-blue-600 hover:bg-blue-700 text-white active:scale-[0.99]"
+      }`}
+    >
+      {added ? (
+        <>
+          <FiCheckCircle className="w-5 h-5" />
+          Added to quote
+        </>
+      ) : (
+        <>
+          <FiShoppingBag className="w-5 h-5" />
+          {compact ? "Add to quote" : `Add to quote (${inr(total)})`}
+        </>
+      )}
+    </button>
+  );
+}
+
+function PdfButton({ loading, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled || loading}
+      onClick={onClick}
+      className="w-full py-3 px-4 rounded-xl font-bold text-sm border-2 border-slate-300 hover:border-slate-800 text-slate-800 bg-white hover:bg-slate-50 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <FiDownload className="w-5 h-5 text-blue-600" />
+      {loading ? "Creating PDF…" : "Download quotation PDF"}
+    </button>
   );
 }
