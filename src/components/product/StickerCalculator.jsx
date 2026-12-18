@@ -973,7 +973,11 @@ export default function StickerCalculator({ product }) {
               <Segmented
                 label="Bleed"
                 value={bleedRequired ? "required" : "not_required"}
-                onChange={(v) => setBleedRequired(v === "required")}
+                onChange={(v) => {
+                  const isReq = v === "required";
+                  setBleedRequired(isReq);
+                  if (isReq) setPlotter("none");
+                }}
                 options={[
                   { value: "not_required", label: "Not Required", sub: "₹0 / sheet" },
                   {
@@ -1048,7 +1052,9 @@ export default function StickerCalculator({ product }) {
           {/* 5. Plotter & Lamination */}
           <Section step={5} title="Plotter & lamination">
             <div>
-              <FieldLabel aside="Any plotter: +₹10 / sheet">Plotter</FieldLabel>
+              <FieldLabel aside={bleedRequired ? "Disabled when Bleed is Required" : "Any plotter: +₹10 / sheet"}>
+                Plotter
+              </FieldLabel>
               <div role="radiogroup" aria-label="Plotter" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                 {PLOTTERS.map((p) => {
                   const active = plotter === p.id;
@@ -1058,11 +1064,14 @@ export default function StickerCalculator({ product }) {
                       type="button"
                       role="radio"
                       aria-checked={active}
-                      onClick={() => setPlotter(p.id)}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors cursor-pointer ${ring} ${
-                        active
-                          ? "border-orange-600 bg-orange-50/60 text-orange-900 ring-1 ring-orange-600"
-                          : "border-slate-200 text-slate-700 hover:border-slate-300"
+                      disabled={bleedRequired}
+                      onClick={() => !bleedRequired && setPlotter(p.id)}
+                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-2.5 py-2.5 text-xs font-medium transition-colors ${ring} ${
+                        bleedRequired
+                          ? "border-slate-200 bg-slate-50 text-slate-400 opacity-50 cursor-not-allowed"
+                          : active
+                            ? "border-orange-600 bg-orange-50/60 text-orange-900 ring-1 ring-orange-600 cursor-pointer"
+                            : "border-slate-200 text-slate-700 hover:border-slate-300 cursor-pointer"
                       }`}
                     >
                       <ShapeIcon shape={p.id} />
