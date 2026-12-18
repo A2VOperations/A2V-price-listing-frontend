@@ -1,13 +1,17 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
-  FiBookOpen,
-  FiLayers,
   FiCheck,
-  FiDownload,
+  FiCheckCircle,
   FiCopy,
+  FiDownload,
   FiShield,
   FiChevronDown,
   FiTruck,
+  FiPlus,
+  FiMinus,
+  FiRotateCcw,
+  FiAlertTriangle,
+  FiRefreshCw,
 } from "react-icons/fi";
 import { useQuote } from "@/context/QuoteContext";
 import { useAuth } from "@/context/AuthContext";
@@ -31,6 +35,280 @@ import {
 } from "@/utils/salesBillBookEngine";
 import { generateGeneralProductQuotationPdf } from "@/lib/generateQuotationPdf";
 
+/* -------------------------------------------------------------------------- */
+/*  Constants                                                                 */
+/* -------------------------------------------------------------------------- */
+
+const PLY_OPTIONS = [
+  { value: 1, label: "1-Ply", sub: "Single" },
+  { value: 2, label: "2-Ply", sub: "Duplicate" },
+  { value: 3, label: "3-Ply", sub: "Triplicate" },
+  { value: 4, label: "4-Ply", sub: "Quadruplicate" },
+];
+
+const LAYER_NAMES = [
+  "Original (top copy)",
+  "Duplicate carbon copy",
+  "Triplicate carbon copy",
+  "Quadruplicate carbon copy",
+];
+
+const INK_COLOURS = [
+  { name: "Black", swatch: "bg-slate-900" },
+  { name: "Red", swatch: "bg-red-600" },
+  { name: "Blue", swatch: "bg-blue-600" },
+  { name: "Green", swatch: "bg-green-600" },
+];
+
+const SHEET_DOT = {
+  Yellow: "bg-amber-300 border-amber-400",
+  Pink: "bg-pink-300 border-pink-400",
+  Blue: "bg-sky-300 border-sky-400",
+};
+
+const SIZE_GROUP_LABELS = {
+  "ISO A-Series": "ISO standard A-series",
+  "Office & Letter": "Office and US letter sizes",
+  "Fractional Demy": "Fractional demy press cuts",
+  Specialty: "Specialty sizes",
+};
+
+const QUANTITY_PRESETS = [5, 10, 20, 50, 100, 200];
+const SETS_PRESETS = [50, 100];
+
+// Print process / ink are decided per layer below; these are the engine's global defaults.
+const PRINT_PROCESS = "single_color_offset";
+const INK_COLOUR = "Black";
+
+const makeInitialPlies = () =>
+  Array.from({ length: 4 }, (_, idx) => ({
+    paperType: "",
+    gsm: "",
+    colour: "",
+    inkColour: "Black",
+    inkColours: ["Black"],
+    printSides: "single",
+    masterSource: idx === 0 ? "self" : "layer_1",
+    printRequired: true,
+  }));
+
+const rupee = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
+
+const inkText = (ply) =>
+  (Array.isArray(ply.inkColours) && ply.inkColours.length > 0 ? ply.inkColours : [ply.inkColour || "Black"]).join(" + ");
+
+const plyPrintText = (ply) =>
+  ply.printRequired === false
+    ? "No print"
+    : `${inkText(ply)}, ${ply.printSides === "both" ? "both sides" : "front only"}`;
+
+/* -------------------------------------------------------------------------- */
+/*  Small UI building blocks                                                  */
+/* -------------------------------------------------------------------------- */
+
+const ring =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600";
+
+const inputClass =
+  "w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/25";
+
+function Section({ step, title, children }) {
+  return (
+    <section aria-labelledby={`bb-step-${step}`} className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      <h3 id={`bb-step-${step}`} className="flex items-center gap-3 text-base font-semibold text-slate-900">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+          {step}
+        </span>
+        {title}
+      </h3>
+      <div className="mt-5 space-y-6">{children}</div>
+    </section>
+  );
+}
+
+function FieldLabel({ children, htmlFor, aside }) {
+  return (
+    <div className="mb-2 flex items-baseline justify-between gap-3">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-slate-700">
+        {children}
+      </label>
+      {aside && <span className="text-xs text-slate-400">{aside}</span>}
+    </div>
+  );
+}
+
+function Chip({ active, onClick, disabled, children }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${ring} ${
+        active
+          ? "border-orange-600 bg-orange-50 text-orange-900"
+          : "border-slate-300 text-slate-700 hover:border-slate-400"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Segmented({ label, options, value, onChange, className = "" }) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={`grid gap-1 rounded-lg bg-slate-100 p-1 ${className}`}
+      style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
+    >
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={`rounded-md px-2.5 py-2 text-center text-sm font-medium transition-colors ${ring} ${
+              active
+                ? "bg-white text-slate-900 shadow-sm ring-1 ring-slate-200"
+                : "text-slate-600 hover:text-slate-900"
+            }`}
+          >
+            <span className="block">{o.label}</span>
+            {o.sub && (
+              <span className={`block text-xs font-normal ${active ? "text-slate-500" : "text-slate-400"}`}>
+                {o.sub}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function RadioCard({ active, onClick, children }) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={active}
+      onClick={onClick}
+      className={`w-full rounded-lg border p-4 text-left transition-colors ${ring} ${
+        active ? "border-orange-600 bg-orange-50/60 ring-1 ring-orange-600" : "border-slate-200 hover:border-slate-300"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Switch({ checked, onChange, label, help }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`flex w-full items-center justify-between gap-4 rounded-lg border border-slate-200 p-4 text-left transition-colors hover:border-slate-300 ${ring}`}
+    >
+      <span>
+        <span className="block text-sm font-medium text-slate-900">{label}</span>
+        {help && <span className="block text-xs text-slate-500">{help}</span>}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`flex h-6 w-11 shrink-0 items-center rounded-full p-1 transition-colors ${
+          checked ? "justify-end bg-orange-600" : "justify-start bg-slate-300"
+        }`}
+      >
+        <span className="h-4 w-4 rounded-full bg-white shadow" />
+      </span>
+    </button>
+  );
+}
+
+function SelectField({ id, label, value, onChange, disabled, children }) {
+  return (
+    <div>
+      <label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">
+        {label}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          className="w-full appearance-none rounded-lg border border-slate-300 bg-white py-2.5 pl-3.5 pr-9 text-sm font-medium text-slate-900 focus:border-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-600/25 disabled:bg-slate-50 disabled:text-slate-400"
+        >
+          {children}
+        </select>
+        <FiChevronDown
+          aria-hidden="true"
+          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+        />
+      </div>
+    </div>
+  );
+}
+
+/** Number input with big − / + buttons. Empty while typing, clamped on blur. */
+function Stepper({ id, label, aside, value, onChange, step, min, max = Infinity, suffix }) {
+  const current = parseInt(value, 10);
+  const clamp = (n) => Math.max(min, Math.min(max, n));
+  const nudge = (d) => onChange(clamp((Number.isNaN(current) ? min : current) + d));
+  const btn =
+    "flex h-11 w-11 shrink-0 items-center justify-center text-slate-600 hover:bg-slate-100 active:bg-slate-200 disabled:pointer-events-none disabled:opacity-30";
+
+  return (
+    <div>
+      <FieldLabel htmlFor={id} aside={aside}>
+        {label}
+      </FieldLabel>
+      <div className="flex items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white focus-within:border-orange-600 focus-within:ring-2 focus-within:ring-orange-600/25">
+        <button
+          type="button"
+          aria-label={`Decrease ${label}`}
+          onClick={() => nudge(-step)}
+          disabled={!Number.isNaN(current) && current <= min}
+          className={btn}
+        >
+          <FiMinus className="h-4 w-4" />
+        </button>
+        <input
+          id={id}
+          type="number"
+          inputMode="numeric"
+          min={min}
+          value={value}
+          onChange={(e) => onChange(e.target.value === "" ? "" : parseInt(e.target.value, 10))}
+          onBlur={() => onChange(Number.isNaN(current) ? min : clamp(current))}
+          className="w-full min-w-0 bg-transparent text-center text-base font-semibold tabular-nums text-slate-900 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        />
+        {suffix && <span className="pointer-events-none flex items-center pr-2 text-sm text-slate-400">{suffix}</span>}
+        <button
+          type="button"
+          aria-label={`Increase ${label}`}
+          onClick={() => nudge(step)}
+          disabled={!Number.isNaN(current) && current >= max}
+          className={btn}
+        >
+          <FiPlus className="h-4 w-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Calculator                                                                */
+/* -------------------------------------------------------------------------- */
+
 export default function SalesBillBookCalculator() {
   const { addToQuote } = useQuote();
   const { isManagerOrAdmin } = useAuth();
@@ -44,42 +322,34 @@ export default function SalesBillBookCalculator() {
   const [finishingRates, setFinishingRates] = useState([]);
   const [bookSizes, setBookSizes] = useState([]);
   const [loadingMasters, setLoadingMasters] = useState(true);
-  const [dbConnected, setDbConnected] = useState(false);
+  const [masterIssues, setMasterIssues] = useState([]); // names of masters that failed to load
 
   // Load live admin rates
   const loadAdminMasters = useCallback(async () => {
     try {
       setLoadingMasters(true);
-      const [papersRes, printRes, bindRes, finishRes, sizesRes] =
-        await Promise.allSettled([
-          fetchPaperMastersApi(),
-          fetchPrintingRatesApi(),
-          fetchBindingRatesApi(),
-          fetchFinishingRatesApi(),
-          fetchBookSizesApi(),
-        ]);
+      const [papersRes, printRes, bindRes, finishRes, sizesRes] = await Promise.allSettled([
+        fetchPaperMastersApi(),
+        fetchPrintingRatesApi(),
+        fetchBindingRatesApi(),
+        fetchFinishingRatesApi(),
+        fetchBookSizesApi(),
+      ]);
 
-      if (papersRes.status === "fulfilled" && Array.isArray(papersRes.value)) {
-        setPapers(papersRes.value);
-        setDbConnected(true);
-      }
-      if (printRes.status === "fulfilled" && Array.isArray(printRes.value)) {
-        setPrintingRates(printRes.value);
-      }
-      if (bindRes.status === "fulfilled" && Array.isArray(bindRes.value)) {
-        setBindingRates(bindRes.value);
-      }
-      if (finishRes.status === "fulfilled" && Array.isArray(finishRes.value)) {
-        setFinishingRates(finishRes.value);
-      }
-      if (sizesRes.status === "fulfilled" && Array.isArray(sizesRes.value)) {
-        setBookSizes(sizesRes.value);
-      }
+      const failed = [];
+      const take = (res, name, setter) => {
+        if (res.status === "fulfilled" && Array.isArray(res.value)) setter(res.value);
+        else failed.push(name);
+      };
+      take(papersRes, "paper", setPapers);
+      take(printRes, "printing", setPrintingRates);
+      take(bindRes, "binding", setBindingRates);
+      take(finishRes, "finishing", setFinishingRates);
+      take(sizesRes, "book size", setBookSizes);
+      setMasterIssues(failed);
     } catch (err) {
-      console.warn(
-        "Could not fetch some master rates, using calibrated defaults:",
-        err,
-      );
+      console.warn("Could not fetch some master rates, using calibrated defaults:", err);
+      setMasterIssues(["rates"]);
     } finally {
       setLoadingMasters(false);
     }
@@ -92,37 +362,13 @@ export default function SalesBillBookCalculator() {
   // ---------------------------------------------------------------------------
   // 2. SALESPERSON ORDER REQUIREMENTS STATE
   // ---------------------------------------------------------------------------
-  // Size selection (Defaults to A4)
   const [selectedSizeId, setSelectedSizeId] = useState("a4");
-
-  // Quantity of Books
   const [quantity, setQuantity] = useState(10);
-  const [customQuantity, setCustomQuantity] = useState("");
-
-  // Sets / Pages per book
   const [setsPerBook, setSetsPerBook] = useState(100);
-  const [customSets, setCustomSets] = useState("");
-
-  // Copy / Ply count: 1 to 4 plies
   const [plyCount, setPlyCount] = useState(2); // Default Duplicate (2-ply)
 
-  // Configuration for each ply (populated dynamically from MongoDB PaperMaster)
-  const [pliesConfig, setPliesConfig] = useState(() =>
-    Array.from({ length: 4 }, (_, idx) => ({
-      paperType: "",
-      gsm: "",
-      colour: "",
-      inkColour: "Black",
-      inkColours: ["Black"],
-      printSides: "single",
-      masterSource: idx === 0 ? "self" : "layer_1",
-      printRequired: true,
-    })),
-  );
-
-  // Printing & Inking
-  const [printProcess, setPrintProcess] = useState("single_color_offset");
-  const [inkColour, setInkColour] = useState("Black");
+  // Configuration for each ply (populated dynamically from PaperMaster)
+  const [pliesConfig, setPliesConfig] = useState(makeInitialPlies);
 
   // Binding
   const [bindingType, setBindingType] = useState("normal");
@@ -145,9 +391,7 @@ export default function SalesBillBookCalculator() {
     if (!exists) {
       const preferred =
         dynamicBindingOptions.find(
-          (opt) =>
-            opt.id === "BIND_NORMAL_A4" ||
-            opt.name.toLowerCase().includes("normal"),
+          (opt) => opt.id === "BIND_NORMAL_A4" || opt.name.toLowerCase().includes("normal"),
         ) || dynamicBindingOptions[0];
       if (preferred) setBindingType(preferred.id);
     }
@@ -158,28 +402,35 @@ export default function SalesBillBookCalculator() {
   const [startNumber, setStartNumber] = useState("0001");
   const [punching, setPunching] = useState(false);
 
-  // Sales Margin & GST (50% Margin by default)
+  // Sales margin (50% by default, managers only) & GST
   const [salesMarginPercent, setSalesMarginPercent] = useState(50);
   const [includeGst, setIncludeGst] = useState(false);
 
-  // Customer Contact for Quotation
-  const [clientInfo, setClientInfo] = useState({
-    name: "",
-    phone: "",
-    company: "",
-  });
+  // Customer contact for quotation
+  const [clientInfo, setClientInfo] = useState({ name: "", phone: "", company: "" });
 
-  // UI Feedback
-  const [copiedSuccess, setCopiedSuccess] = useState(false);
+  // UI feedback
+  const [copyState, setCopyState] = useState("idle"); // 'idle' | 'ok' | 'error'
   const [cartSuccess, setCartSuccess] = useState(false);
+
+  const resetAll = () => {
+    setSelectedSizeId("a4");
+    setQuantity(10);
+    setSetsPerBook(100);
+    setPlyCount(2);
+    setPliesConfig(makeInitialPlies());
+    setBindingType("normal");
+    setNumbering(false);
+    setStartNumber("0001");
+    setPunching(false);
+    setIncludeGst(false);
+  };
 
   // ---------------------------------------------------------------------------
   // 3. DYNAMIC OPTIONS RESOLUTION FOR SELECTED SIZE RULE
   // ---------------------------------------------------------------------------
   const activeSizeRules = useMemo(() => {
-    return Array.isArray(bookSizes) && bookSizes.length > 0
-      ? bookSizes
-      : SALES_BOOK_SIZE_RULES;
+    return Array.isArray(bookSizes) && bookSizes.length > 0 ? bookSizes : SALES_BOOK_SIZE_RULES;
   }, [bookSizes]);
 
   const sizeGroups = useMemo(() => {
@@ -193,20 +444,12 @@ export default function SalesBillBookCalculator() {
   }, [activeSizeRules]);
 
   const currentSizeRule = useMemo(() => {
-    return (
-      activeSizeRules.find((r) => (r.sizeId || r.id) === selectedSizeId) ||
-      activeSizeRules[0]
-    );
+    return activeSizeRules.find((r) => (r.sizeId || r.id) === selectedSizeId) || activeSizeRules[0];
   }, [activeSizeRules, selectedSizeId]);
 
   // Auto-select the least-wastage raw sheet from backend PaperMaster using finished width & height
   const optimalSheet = useMemo(() => {
-    return selectLeastWastageSheetFromDb(
-      papers,
-      currentSizeRule.widthInch,
-      currentSizeRule.heightInch,
-      currentSizeRule,
-    );
+    return selectLeastWastageSheetFromDb(papers, currentSizeRule.widthInch, currentSizeRule.heightInch, currentSizeRule);
   }, [papers, currentSizeRule]);
 
   // Papers matching the auto-selected least-wastage raw sheet (e.g. 18x22 or 23x36)
@@ -225,60 +468,28 @@ export default function SalesBillBookCalculator() {
 
   // Auto-sync ply configs to valid backend PaperMaster entries when DB papers load or size changes
   useEffect(() => {
-    if (
-      !Array.isArray(papers) ||
-      papers.length === 0 ||
-      sizePapers.length === 0
-    )
-      return;
+    if (!Array.isArray(papers) || papers.length === 0 || sizePapers.length === 0) return;
     setPliesConfig((prev) =>
       prev.map((ply, idx) => {
         const plyNumber = idx + 1;
         const defaultSheet = !ply.paperType
-          ? sizePapers.find(
-              (p) =>
-                Array.isArray(p.defaultPlies) &&
-                p.defaultPlies.includes(plyNumber),
-            ) ||
-            papers.find(
-              (p) =>
-                Array.isArray(p.defaultPlies) &&
-                p.defaultPlies.includes(plyNumber),
-            )
+          ? sizePapers.find((p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(plyNumber)) ||
+            papers.find((p) => Array.isArray(p.defaultPlies) && p.defaultPlies.includes(plyNumber))
           : null;
 
         const targetType = defaultSheet?.paperType || ply.paperType;
         const targetGsm = defaultSheet?.gsm || ply.gsm;
         const targetColour = defaultSheet?.colour || ply.colour;
 
-        const validType = availablePaperTypes.includes(targetType)
-          ? targetType
-          : availablePaperTypes[0] || targetType;
+        const validType = availablePaperTypes.includes(targetType) ? targetType : availablePaperTypes[0] || targetType;
         const validGsms = getAvailableGsms(sizePapers, validType);
-        const validGsm = validGsms.includes(Number(targetGsm))
-          ? Number(targetGsm)
-          : validGsms[0] || targetGsm;
-        const validColours = getAvailableColours(
-          sizePapers,
-          validType,
-          validGsm,
-        );
-        const validColour = validColours.includes(targetColour)
-          ? targetColour
-          : validColours[0] || targetColour;
-        if (
-          validType === ply.paperType &&
-          validGsm === Number(ply.gsm) &&
-          validColour === ply.colour
-        ) {
+        const validGsm = validGsms.includes(Number(targetGsm)) ? Number(targetGsm) : validGsms[0] || targetGsm;
+        const validColours = getAvailableColours(sizePapers, validType, validGsm);
+        const validColour = validColours.includes(targetColour) ? targetColour : validColours[0] || targetColour;
+        if (validType === ply.paperType && validGsm === Number(ply.gsm) && validColour === ply.colour) {
           return ply;
         }
-        return {
-          ...ply,
-          paperType: validType,
-          gsm: validGsm,
-          colour: validColour,
-        };
+        return { ...ply, paperType: validType, gsm: validGsm, colour: validColour };
       }),
     );
   }, [papers, sizePapers, availablePaperTypes]);
@@ -289,9 +500,7 @@ export default function SalesBillBookCalculator() {
       const updated = [...prev];
       const ply = updated[index];
       const current =
-        Array.isArray(ply?.inkColours) && ply.inkColours.length > 0
-          ? ply.inkColours
-          : [ply?.inkColour || "Black"];
+        Array.isArray(ply?.inkColours) && ply.inkColours.length > 0 ? ply.inkColours : [ply?.inkColour || "Black"];
       let nextInks;
       if (current.includes(colour)) {
         if (current.length === 1) return prev;
@@ -299,11 +508,7 @@ export default function SalesBillBookCalculator() {
       } else {
         nextInks = [...current, colour];
       }
-      updated[index] = {
-        ...ply,
-        inkColours: nextInks,
-        inkColour: nextInks.join(" + "),
-      };
+      updated[index] = { ...ply, inkColours: nextInks, inkColour: nextInks.join(" + ") };
       return updated;
     });
   };
@@ -319,20 +524,12 @@ export default function SalesBillBookCalculator() {
         if (validGsms.length > 0 && !validGsms.includes(Number(nextPly.gsm))) {
           nextPly.gsm = validGsms[0];
         }
-        const validColours = getAvailableColours(
-          sizePapers,
-          value,
-          nextPly.gsm,
-        );
+        const validColours = getAvailableColours(sizePapers, value, nextPly.gsm);
         if (validColours.length > 0 && !validColours.includes(nextPly.colour)) {
           nextPly.colour = validColours[0];
         }
       } else if (field === "gsm") {
-        const validColours = getAvailableColours(
-          sizePapers,
-          nextPly.paperType,
-          Number(value),
-        );
+        const validColours = getAvailableColours(sizePapers, nextPly.paperType, Number(value));
         if (validColours.length > 0 && !validColours.includes(nextPly.colour)) {
           nextPly.colour = validColours[0];
         }
@@ -346,14 +543,10 @@ export default function SalesBillBookCalculator() {
   // ---------------------------------------------------------------------------
   // 4. PRICE QUOTATION CALCULATION
   // ---------------------------------------------------------------------------
-  const activePlies = useMemo(() => {
-    return pliesConfig.slice(0, plyCount);
-  }, [pliesConfig, plyCount]);
+  const activePlies = useMemo(() => pliesConfig.slice(0, plyCount), [pliesConfig, plyCount]);
 
-  const activeQuantity = customQuantity
-    ? Number(customQuantity) || 1
-    : quantity;
-  const activeSets = customSets ? Number(customSets) || 100 : setsPerBook;
+  const activeQuantity = Math.max(1, parseInt(quantity, 10) || 1);
+  const activeSets = Math.max(1, parseInt(setsPerBook, 10) || 100);
 
   const quote = useMemo(() => {
     return calculateSalesBillBookQuote(
@@ -362,29 +555,21 @@ export default function SalesBillBookCalculator() {
         quantity: activeQuantity,
         setsPerBook: activeSets,
         plies: activePlies,
-        printProcess,
-        inkColour,
+        printProcess: PRINT_PROCESS,
+        inkColour: INK_COLOUR,
         numbering,
         punching,
         bindingType,
         includeGst,
         salesMarginPercent: Number(salesMarginPercent ?? 0),
       },
-      {
-        papers,
-        printingRates,
-        bindingRates,
-        finishingRates,
-        bookSizes,
-      },
+      { papers, printingRates, bindingRates, finishingRates, bookSizes },
     );
   }, [
     selectedSizeId,
     activeQuantity,
     activeSets,
     activePlies,
-    printProcess,
-    inkColour,
     numbering,
     punching,
     bindingType,
@@ -397,11 +582,15 @@ export default function SalesBillBookCalculator() {
     bookSizes,
   ]);
 
-  // ---------------------------------------------------------------------------
-  // 5. ACTIONS: WHATSAPP QUOTE, ADD TO CART, PDF QUOTATION
-  // ---------------------------------------------------------------------------
+  const displayTotal = includeGst ? quote.grandTotalWithGst : quote.finalOrderPrice;
+  const gstAmount = Math.max(0, quote.grandTotalWithGst - quote.finalOrderPrice);
+  const printSummaryLines = activePlies.map((ply, i) => `Layer ${i + 1}: ${plyPrintText(ply)}`);
+  const printSummary = printSummaryLines.join("; ");
 
-  const handleCopyWhatsApp = () => {
+  // ---------------------------------------------------------------------------
+  // 5. ACTIONS: WHATSAPP QUOTE, ADD TO QUOTE, PDF QUOTATION
+  // ---------------------------------------------------------------------------
+  const handleCopyWhatsApp = async () => {
     const plySummary = quote.plyBreakdown
       .map((p) => `${p.layerName}: ${p.colour} ${p.paperType} ${p.gsm} GSM`)
       .join("\n• ");
@@ -411,19 +600,25 @@ export default function SalesBillBookCalculator() {
 📦 *Quantity:* ${quote.numBooks} Books (${quote.numSets} Sets / Book)
 📑 *Copy Type:* ${quote.numPlies}-Ply
 • ${plySummary}
-🎨 *Print:* ${printProcess === "two_color_offset" ? "2-Color Offset" : "Single Color Offset"} (${inkColour} Ink)
+🎨 *Print:*
+• ${printSummaryLines.join("\n• ")}
 📚 *Binding:* ${quote.bindingName}
 🔢 *Numbering:* ${numbering ? `Yes (Starting ${startNumber})` : "No"}
 ----------------------------------------
 💰 *Price Per Book:* ₹${quote.pricePerBook.toFixed(2)}
-💵 *Total Amount:* ₹${includeGst ? quote.grandTotalWithGst.toLocaleString("en-IN") : quote.finalOrderPrice.toLocaleString("en-IN")} ${includeGst ? "(Incl. 18% GST)" : "(Excl. GST)"}
+💵 *Total Amount:* ₹${displayTotal.toLocaleString("en-IN")} ${includeGst ? "(Incl. 18% GST)" : "(Excl. GST)"}
 🚚 *Turnaround:* ${quote.turnaroundDays}
 ----------------------------------------
 _A2V Commercial Printing & Design Hub_`;
 
-    navigator.clipboard.writeText(text);
-    setCopiedSuccess(true);
-    setTimeout(() => setCopiedSuccess(false), 2500);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState("ok");
+    } catch (err) {
+      console.warn("Clipboard copy failed:", err);
+      setCopyState("error");
+    }
+    setTimeout(() => setCopyState("idle"), 2500);
   };
 
   const handleAddToCart = () => {
@@ -439,17 +634,15 @@ _A2V Commercial Printing & Design Hub_`;
     const selectedOptions = {
       Size: `${quote.finishedSizeName} (${quote.finishedDimensions})`,
       "Copies (Ply)": `${quote.numPlies}-Ply (${quote.numSets} Sets/Book)`,
-      Paper: quote.plyBreakdown
-        .map((p) => `${p.layerName}: ${p.paperType} ${p.gsm} GSM (${p.colour})`)
-        .join(" | "),
-      Printing: `${printProcess === "two_color_offset" ? "2-Color" : "Single Color"} (${inkColour})`,
+      Paper: quote.plyBreakdown.map((p) => `${p.layerName}: ${p.paperType} ${p.gsm} GSM (${p.colour})`).join(" | "),
+      Printing: printSummary,
       Binding: quote.bindingName,
       Numbering: numbering ? `Yes (${startNumber}+)` : "No",
     };
 
     const calculation = {
       pricePerUnit: quote.pricePerBook,
-      totalAmount: includeGst ? quote.grandTotalWithGst : quote.finalOrderPrice,
+      totalAmount: displayTotal,
       isGstIncluded: includeGst,
     };
 
@@ -467,11 +660,9 @@ _A2V Commercial Printing & Design Hub_`;
       "Paper Specifications": quote.plyBreakdown
         .map((p) => `${p.layerName}: ${p.paperType} ${p.gsm} GSM ${p.colour}`)
         .join("; "),
-      "Printing Ink": `${printProcess === "two_color_offset" ? "2-Color Offset" : "Single Color Offset"} (${inkColour} Ink)`,
+      "Printing Ink": printSummary,
       "Book Binding": quote.bindingName,
-      "Serial Numbering": numbering
-        ? `Consecutive (${startNumber} onwards)`
-        : "Not Included",
+      "Serial Numbering": numbering ? `Consecutive (${startNumber} onwards)` : "Not Included",
       "Production Turnaround": quote.turnaroundDays,
     };
 
@@ -483,7 +674,7 @@ _A2V Commercial Printing & Design Hub_`;
       quantity: quote.numBooks,
       unitName: "Books",
       applicableCost: quote.pricePerBook,
-      totalAmount: includeGst ? quote.grandTotalWithGst : quote.finalOrderPrice,
+      totalAmount: displayTotal,
       clientInfo: {
         clientName: clientInfo.name || "Valued Customer",
         phone: clientInfo.phone || "",
@@ -507,869 +698,623 @@ _A2V Commercial Printing & Design Hub_`;
   // RENDER
   // ---------------------------------------------------------------------------
   return (
-    <div className="space-y-8">
-      {/* 1. Header Banner */}
-      <div className="bg-linear-to-r from-slate-900 via-indigo-950 to-slate-900 rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden border border-slate-800">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30 text-xs font-bold tracking-wide uppercase">
-              <FiBookOpen className="w-3.5 h-3.5" />
-              Sales Counter Estimator
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-              Bill Book &amp; Cash Memo Calculator
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-              Fast, accurate customer quotations for Invoices, Receipts,
-              Challans, and Pads. Raw paper sizes and sheet cutting are
-              automated behind the scenes using live Admin Masters.
-            </p>
-          </div>
+    <div className="space-y-6 pb-24 lg:pb-0">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-2xl">
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Bill book quote calculator</h2>
+          <p className="mt-1 text-sm text-slate-600">
+            For invoices, receipts, challans and pads. Pick the size, copies and paper. Sheet size and cutting are worked
+            out for you from the live admin rates.
+          </p>
         </div>
-      </div>
+        <button
+          type="button"
+          onClick={resetAll}
+          className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 ${ring}`}
+        >
+          <FiRotateCcw className="h-4 w-4" />
+          Start over
+        </button>
+      </header>
 
-      {/* Main Two-Column Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left Column: Form Controls (7 Cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* STEP 1: Select Finished Book Size (Dropdown Way) */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs">
-                  1
-                </span>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                  Select Finished Book Size
-                </h3>
-              </div>
-              <span className="text-[11px] text-slate-500 font-medium">
-                13 Standard Sizes
-              </span>
-            </div>
+      {loadingMasters && (
+        <p role="status" className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          Loading the latest rates…
+        </p>
+      )}
 
-            {/* Main Dropdown Select */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                <span>Choose Size from Dropdown:</span>
-                <span className="text-orange-600 font-semibold">
-                  Selected: {currentSizeRule.name} ({currentSizeRule.dimensions}
-                  )
-                </span>
-              </label>
+      {!loadingMasters && masterIssues.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
+        >
+          <p className="flex items-start gap-3">
+            <FiAlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              <strong className="font-semibold">Couldn’t load live {masterIssues.join(", ")} rates.</strong> Prices may use
+              built-in defaults. Retry, or check with a manager before quoting a customer.
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={loadAdminMasters}
+            className={`inline-flex items-center gap-2 rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-semibold text-amber-950 hover:bg-amber-100 ${ring}`}
+          >
+            <FiRefreshCw className="h-4 w-4" />
+            Retry
+          </button>
+        </div>
+      )}
 
-              <div className="relative">
-                <select
-                  value={selectedSizeId}
-                  onChange={(e) => setSelectedSizeId(e.target.value)}
-                  className="w-full text-sm font-bold pl-4 pr-10 py-3 bg-white border-2 border-orange-500/40 hover:border-orange-500 rounded-xl text-slate-900 focus:ring-2 focus:ring-orange-500 focus:outline-none transition-all shadow-xs appearance-none cursor-pointer"
-                >
-                  {sizeGroups.map(([groupName, rules]) => {
-                    const groupLabels = {
-                      "ISO A-Series": "📄 ISO Standard A-Series",
-                      "Office & Letter": "🏢 Office & US Letter Sizes",
-                      "Fractional Demy": "📐 Fractional Demy Press Cuts",
-                      Specialty: "✨ Specialty Sizes",
-                    };
-                    return (
-                      <optgroup
-                        key={groupName}
-                        label={groupLabels[groupName] || groupName}
-                      >
-                        {rules.map((rule) => {
-                          const rId = rule.sizeId || rule.id;
-                          return (
-                            <option key={rId} value={rId}>
-                              {rule.name} — {rule.dimensions}
-                              {rule.tag ? ` (${rule.tag})` : ""}
-                            </option>
-                          );
-                        })}
-                      </optgroup>
-                    );
-                  })}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-orange-600">
-                  <FiChevronDown className="w-5 h-5 stroke-[2.5]" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* STEP 2: Quantity & Structure (Books & Sets) */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs">
-                2
-              </span>
-              <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                Quantity, Sets &amp; Copies (Plies)
-              </h3>
-            </div>
-
-            {/* Book Quantity */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                <span>Number of Books</span>
-                <span className="text-slate-500 font-normal">
-                  Selected:{" "}
-                  <strong className="text-slate-900">
-                    {activeQuantity} Books
-                  </strong>
-                </span>
-              </label>
-              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                {[5, 10, 20, 50, 100, 200].map((qty) => (
-                  <button
-                    key={qty}
-                    type="button"
-                    onClick={() => {
-                      setQuantity(qty);
-                      setCustomQuantity("");
-                    }}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                      !customQuantity && quantity === qty
-                        ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    {qty} Books
-                  </button>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        {/* ------------------------------------------------------------------ */}
+        {/*  Inputs                                                             */}
+        {/* ------------------------------------------------------------------ */}
+        <div className="space-y-6 lg:col-span-7">
+          {/* 1. Size */}
+          <Section step={1} title="Finished book size">
+            <div>
+              <SelectField
+                id="bb-size"
+                label="Size"
+                value={selectedSizeId}
+                onChange={(e) => setSelectedSizeId(e.target.value)}
+              >
+                {sizeGroups.map(([groupName, rules]) => (
+                  <optgroup key={groupName} label={SIZE_GROUP_LABELS[groupName] || groupName}>
+                    {rules.map((rule) => {
+                      const rId = rule.sizeId || rule.id;
+                      return (
+                        <option key={rId} value={rId}>
+                          {rule.name} — {rule.dimensions}
+                          {rule.tag ? ` (${rule.tag})` : ""}
+                        </option>
+                      );
+                    })}
+                  </optgroup>
                 ))}
-              </div>
-              <div className="pt-1">
-                <input
-                  type="number"
-                  placeholder="Or enter custom books count (e.g. 15, 30)..."
-                  value={customQuantity}
-                  onChange={(e) => setCustomQuantity(e.target.value)}
-                  className="w-full text-xs px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                  min="1"
-                />
-              </div>
+              </SelectField>
+              <p className="mt-2 text-sm text-slate-600">
+                {currentSizeRule.name} · {currentSizeRule.dimensions}. Printed on{" "}
+                <strong className="font-semibold text-slate-900">{quote.rawSheetDimensions}</strong> sheets,{" "}
+                {quote.yieldPerSheet} per sheet, {quote.wastePercent}% waste.
+              </p>
             </div>
+          </Section>
 
-            {/* Sets per Book */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 flex items-center justify-between">
-                <span>Sets / Pages per Book</span>
-                <span className="text-slate-500 font-normal">
-                  Selected:{" "}
-                  <strong className="text-slate-900">{activeSets} Sets</strong>
-                </span>
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[50, 100].map((sets) => (
-                  <button
-                    key={sets}
-                    type="button"
-                    onClick={() => {
-                      setSetsPerBook(sets);
-                      setCustomSets("");
-                    }}
-                    className={`py-2 px-3 rounded-xl border text-xs font-bold transition-all ${
-                      !customSets && setsPerBook === sets
-                        ? "bg-slate-900 text-white border-slate-900 shadow-xs"
-                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                    }`}
-                  >
-                    {sets} Sets / Book
-                  </button>
-                ))}
-                <div className="col-span-2">
-                  <input
-                    type="number"
-                    placeholder="Custom sets (e.g. 75, 120)..."
-                    value={customSets}
-                    onChange={(e) => setCustomSets(e.target.value)}
-                    className="w-full text-xs px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                    min="1"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Plies / Copies Count */}
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <label className="text-xs font-bold text-slate-700">
-                Number of Copies / Plies per Set:
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { count: 1, label: "1-Ply", sub: "Single Copy" },
-                  { count: 2, label: "2-Ply", sub: "Duplicate" },
-                  { count: 3, label: "3-Ply", sub: "Triplicate" },
-                  { count: 4, label: "4-Ply", sub: "Quadruplicate" },
-                ].map((ply) => (
-                  <button
-                    key={ply.count}
-                    type="button"
-                    onClick={() => setPlyCount(ply.count)}
-                    className={`p-3 rounded-xl border text-center transition-all ${
-                      plyCount === ply.count
-                        ? "border-orange-500 bg-orange-50/70 ring-2 ring-orange-500/20 text-orange-900"
-                        : "border-slate-200 hover:bg-slate-50 text-slate-700"
-                    }`}
-                  >
-                    <div className="text-xs font-black">{ply.label}</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">
-                      {ply.sub}
-                    </div>
-                  </button>
+          {/* 2. Quantity & copies */}
+          <Section step={2} title="Quantity, sets and copies">
+            <div className="space-y-3">
+              <Stepper
+                id="bb-quantity"
+                label="Number of books"
+                value={quantity}
+                onChange={setQuantity}
+                step={5}
+                min={1}
+                suffix="books"
+              />
+              <div className="flex flex-wrap gap-2">
+                {QUANTITY_PRESETS.map((q) => (
+                  <Chip key={q} active={activeQuantity === q} onClick={() => setQuantity(q)}>
+                    {q}
+                  </Chip>
                 ))}
               </div>
             </div>
-          </div>
 
-          {/* STEP 3: Paper Selection per Layer (Live Admin Master Rates) */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs">
-                  3
-                </span>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                  Paper Quality &amp; Colour per Layer
-                </h3>
+            <div className="space-y-3">
+              <Stepper
+                id="bb-sets"
+                label="Sets (pages) per book"
+                value={setsPerBook}
+                onChange={setSetsPerBook}
+                step={10}
+                min={1}
+                suffix="sets"
+              />
+              <div className="flex flex-wrap gap-2">
+                {SETS_PRESETS.map((s) => (
+                  <Chip key={s} active={activeSets === s} onClick={() => setSetsPerBook(s)}>
+                    {s} sets
+                  </Chip>
+                ))}
               </div>
             </div>
+
+            <div>
+              <p className="mb-2 text-sm font-medium text-slate-700">Copies per set</p>
+              <Segmented
+                label="Number of copies (plies)"
+                value={plyCount}
+                onChange={setPlyCount}
+                options={PLY_OPTIONS}
+              />
+            </div>
+
+            <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
+              {activeQuantity} books × {activeSets} sets × {plyCount}-ply ={" "}
+              <strong className="font-semibold">{quote.totalFinishedPages?.toLocaleString("en-IN")} leaves</strong> in
+              the order.
+            </p>
+          </Section>
+
+          {/* 3. Paper + print per layer */}
+          <Section step={3} title="Paper and printing for each copy">
+            {availablePaperTypes.length === 0 && !loadingMasters && (
+              <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950">
+                No paper options were found for this size. Try another size, or ask a manager to check the paper masters.
+              </p>
+            )}
 
             <div className="space-y-4">
               {activePlies.map((ply, idx) => {
-                const layerTitle =
-                  idx === 0
-                    ? "Layer 1 - Original (Top Copy)"
-                    : idx === 1
-                      ? "Layer 2 - Duplicate Carbon Copy"
-                      : idx === 2
-                        ? "Layer 3 - Triplicate Carbon Copy"
-                        : "Layer 4 - Quadruplicate Carbon Copy";
-
-                const layerAvailableGsms = getAvailableGsms(
-                  sizePapers,
-                  ply.paperType,
-                );
-                const layerAvailableColours = getAvailableColours(
-                  sizePapers,
-                  ply.paperType,
-                  ply.gsm,
-                );
-
-                // Find matching breakdown info
-                const breakdownItem = quote.plyBreakdown[idx] || {};
+                const layerAvailableGsms = getAvailableGsms(sizePapers, ply.paperType);
+                const layerAvailableColours = getAvailableColours(sizePapers, ply.paperType, ply.gsm);
+                const printing = ply.printRequired !== false;
+                const selectedInks =
+                  Array.isArray(ply.inkColours) && ply.inkColours.length > 0
+                    ? ply.inkColours
+                    : [ply.inkColour || "Black"];
 
                 return (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`w-3 h-3 rounded-full border ${
-                            ply.colour === "Yellow"
-                              ? "bg-amber-300 border-amber-400"
-                              : ply.colour === "Pink"
-                                ? "bg-pink-300 border-pink-400"
-                                : ply.colour === "Blue"
-                                  ? "bg-sky-300 border-sky-400"
-                                  : "bg-white border-slate-300"
-                          }`}
-                        />
-                        <span className="font-bold text-xs text-slate-800">
-                          {layerTitle}
-                        </span>
-                      </div>
+                  <div key={idx} className="space-y-4 rounded-lg border border-slate-200 p-4">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className={`h-3.5 w-3.5 rounded-full border ${SHEET_DOT[ply.colour] || "border-slate-300 bg-white"}`}
+                      />
+                      <h4 className="text-sm font-semibold text-slate-900">
+                        Copy {idx + 1} · {LAYER_NAMES[idx]}
+                      </h4>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      {/* Paper Type */}
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                          Paper Type
-                        </label>
-                        <select
-                          value={ply.paperType}
-                          onChange={(e) =>
-                            handlePlyChange(idx, "paperType", e.target.value)
-                          }
-                          className="w-full text-xs font-semibold px-2.5 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                        >
-                          {availablePaperTypes.map((type) => (
-                            <option key={type} value={type}>
-                              {type}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <SelectField
+                        id={`bb-type-${idx}`}
+                        label="Paper type"
+                        value={ply.paperType}
+                        onChange={(e) => handlePlyChange(idx, "paperType", e.target.value)}
+                      >
+                        {availablePaperTypes.map((type) => (
+                          <option key={type} value={type}>
+                            {type}
+                          </option>
+                        ))}
+                      </SelectField>
+                      <SelectField
+                        id={`bb-gsm-${idx}`}
+                        label="GSM"
+                        value={ply.gsm}
+                        onChange={(e) => handlePlyChange(idx, "gsm", Number(e.target.value))}
+                      >
+                        {layerAvailableGsms.map((g) => (
+                          <option key={g} value={g}>
+                            {g} GSM
+                          </option>
+                        ))}
+                      </SelectField>
+                      <SelectField
+                        id={`bb-colour-${idx}`}
+                        label="Sheet colour"
+                        value={ply.colour}
+                        onChange={(e) => handlePlyChange(idx, "colour", e.target.value)}
+                      >
+                        {layerAvailableColours.map((col) => (
+                          <option key={col} value={col}>
+                            {col}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </div>
 
-                      {/* GSM */}
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                          GSM Weight
-                        </label>
-                        <select
-                          value={ply.gsm}
-                          onChange={(e) =>
-                            handlePlyChange(idx, "gsm", Number(e.target.value))
-                          }
-                          className="w-full text-xs font-semibold px-2.5 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                        >
-                          {layerAvailableGsms.map((g) => (
-                            <option key={g} value={g}>
-                              {g} GSM
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                    <Switch
+                      checked={printing}
+                      onChange={(on) => handlePlyChange(idx, "printRequired", on)}
+                      label="Print on this copy"
+                      help={printing ? undefined : "This copy will be left blank"}
+                    />
 
-                      {/* Colour */}
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                          Sheet Colour
-                        </label>
-                        <select
-                          value={ply.colour}
-                          onChange={(e) =>
-                            handlePlyChange(idx, "colour", e.target.value)
-                          }
-                          className="w-full text-xs font-semibold px-2.5 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                        >
-                          {layerAvailableColours.map((col) => (
-                            <option key={col} value={col}>
-                              {col}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* Ink Colour (Independent 1–4 colours per layer; unique colours across layers = Masters) */}
-                      <div>
-                        <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                          Ink Colour
-                        </label>
-                        <div className="flex gap-1">
-                          {["Black", "Red", "Blue", "Green"].map((col) => {
-                            const selectedInks =
-                              Array.isArray(ply.inkColours) &&
-                              ply.inkColours.length > 0
-                                ? ply.inkColours
-                                : [ply.inkColour || "Black"];
-                            const isSel = selectedInks.includes(col);
-                            return (
-                              <button
-                                key={col}
-                                type="button"
-                                disabled={ply.printRequired === false}
-                                onClick={() => handleTogglePlyInk(idx, col)}
-                                className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition-all ${
-                                  ply.printRequired === false
-                                    ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
-                                    : isSel
-                                      ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
-                                      : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-                                }`}
+                    {printing && (
+                      <div className="space-y-4">
+                        <div>
+                          <p className="mb-2 text-sm font-medium text-slate-700">
+                            Ink colours <span className="font-normal text-slate-400">(pick one or more)</span>
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {INK_COLOURS.map((c) => (
+                              <Chip
+                                key={c.name}
+                                active={selectedInks.includes(c.name)}
+                                onClick={() => handleTogglePlyInk(idx, c.name)}
                               >
-                                {col}
-                              </button>
-                            );
-                          })}
+                                <span aria-hidden="true" className={`h-3 w-3 rounded-full ${c.swatch}`} />
+                                {c.name}
+                              </Chip>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    </div>
 
-                    <div className="pt-2.5 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                      {ply.printRequired !== false ? (
-                        <div className="flex flex-col sm:flex-row sm:items-end gap-3 flex-1">
-                          <div className="sm:w-52 shrink-0">
-                            <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                              Printing Sides (Layer {idx + 1})
-                            </label>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handlePlyChange(idx, "printSides", "single")
-                                }
-                                className={`px-2.5 py-2 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
-                                  (ply.printSides || "single") === "single"
-                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
-                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-                                }`}
-                              >
-                                Front Only
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handlePlyChange(idx, "printSides", "both")
-                                }
-                                className={`px-2.5 py-2 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
-                                  ply.printSides === "both"
-                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
-                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-                                }`}
-                              >
-                                Both Sides
-                              </button>
-                            </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <div>
+                            <p className="mb-1.5 text-sm font-medium text-slate-700">Print sides</p>
+                            <Segmented
+                              label={`Print sides for copy ${idx + 1}`}
+                              value={ply.printSides || "single"}
+                              onChange={(v) => handlePlyChange(idx, "printSides", v)}
+                              options={[
+                                { value: "single", label: "Front only" },
+                                { value: "both", label: "Both sides" },
+                              ]}
+                            />
                           </div>
 
                           {idx > 0 && (
-                            <div className="flex-1 min-w-[220px]">
-                              <label className="text-[10px] font-bold uppercase text-slate-500 block mb-1">
-                                Master Plate (Design)
-                              </label>
-                              <select
-                                value={ply.masterSource || "layer_1"}
-                                onChange={(e) =>
-                                  handlePlyChange(
-                                    idx,
-                                    "masterSource",
-                                    e.target.value,
-                                  )
-                                }
-                                className="w-full text-xs font-semibold px-2.5 py-2 bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none text-slate-800"
-                              >
-                                {Array.from({ length: idx }, (_, prevIdx) => prevIdx)
-                                  .filter(
-                                    (prevIdx) =>
-                                      pliesConfig[prevIdx]?.printRequired !==
-                                      false,
-                                  )
-                                  .map((prevIdx) => (
-                                    <option
-                                      key={prevIdx}
-                                      value={`layer_${prevIdx + 1}`}
-                                    >
-                                      Same as Layer {prevIdx + 1}
-                                    </option>
-                                  ))}
-                                <option value="new">
-                                  Different Master
-                                </option>
-                              </select>
-                            </div>
+                            <SelectField
+                              id={`bb-master-${idx}`}
+                              label="Master plate (design)"
+                              value={ply.masterSource || "layer_1"}
+                              onChange={(e) => handlePlyChange(idx, "masterSource", e.target.value)}
+                            >
+                              {Array.from({ length: idx }, (_, prevIdx) => prevIdx)
+                                .filter((prevIdx) => pliesConfig[prevIdx]?.printRequired !== false)
+                                .map((prevIdx) => (
+                                  <option key={prevIdx} value={`layer_${prevIdx + 1}`}>
+                                    Same as copy {prevIdx + 1}
+                                  </option>
+                                ))}
+                              <option value="new">Different master</option>
+                            </SelectField>
                           )}
                         </div>
-                      ) : (
-                        <div className="text-[11px] font-semibold text-slate-400 italic sm:pb-1">
-                          Blank / No Print on Layer {idx + 1}
-                        </div>
-                      )}
-
-                      <div className="flex items-center gap-2.5 sm:pb-1 shrink-0">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={ply.printRequired !== false}
-                          aria-label={`Print Required on ${layerTitle}`}
-                          onClick={() =>
-                            handlePlyChange(
-                              idx,
-                              "printRequired",
-                              ply.printRequired === false,
-                            )
-                          }
-                          className={`w-11 h-6 flex items-center rounded-full p-1 transition-all cursor-pointer shrink-0 ${
-                            ply.printRequired !== false
-                              ? "bg-orange-600 justify-end"
-                              : "bg-slate-300 justify-start"
-                          }`}
-                        >
-                          <span className="bg-white w-4 h-4 rounded-full shadow-md" />
-                        </button>
-                        <span
-                          onClick={() =>
-                            handlePlyChange(
-                              idx,
-                              "printRequired",
-                              ply.printRequired === false,
-                            )
-                          }
-                          className="cursor-pointer text-xs font-semibold text-slate-700 select-none"
-                        >
-                          Print Required
-                        </span>
                       </div>
-                    </div>
+                    )}
                   </div>
                 );
               })}
             </div>
-          </div>
+          </Section>
 
-          {/* STEP 4: Binding & Numbering */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
-            <div className="flex items-center gap-2">
-              <span className="w-7 h-7 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center font-bold text-xs">
-                4
-              </span>
-              <h3 className="font-bold text-slate-900 text-sm sm:text-base">
-                Book Binding &amp; Numbering
-              </h3>
-            </div>
-
-            {/* Binding Style */}
-            <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700">
-                Book Binding Style:
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {/* 4. Binding & finishing */}
+          <Section step={4} title="Binding and finishing">
+            <div>
+              <p className="mb-2 text-sm font-medium text-slate-700">Binding style</p>
+              <div role="radiogroup" aria-label="Binding style" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {dynamicBindingOptions.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setBindingType(opt.id)}
-                    className={`p-3 rounded-xl border text-left transition-all ${
-                      bindingType === opt.id
-                        ? "border-orange-500 bg-orange-50/70 ring-2 ring-orange-500/20 text-orange-900 shadow-xs"
-                        : "border-slate-200 hover:bg-slate-50 text-slate-700"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="text-xs font-bold text-slate-900">
-                        {opt.name}
-                      </div>
-                      <span className="text-[10px] font-bold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded">
+                  <RadioCard key={opt.id} active={bindingType === opt.id} onClick={() => setBindingType(opt.id)}>
+                    <span className="flex items-start justify-between gap-3">
+                      <span className="text-sm font-semibold text-slate-900">{opt.name}</span>
+                      <span className="shrink-0 text-sm font-medium tabular-nums text-orange-800">
                         ₹{opt.ratePerBook}/book
                       </span>
-                    </div>
-                  </button>
+                    </span>
+                    {opt.description && <span className="mt-1 block text-xs text-slate-500">{opt.description}</span>}
+                  </RadioCard>
                 ))}
               </div>
             </div>
 
-            {/* Serial Numbering Toggle */}
-            <div className="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-bold text-slate-800">
-                  Consecutive Serial Numbering
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                {numbering && (
+            <div className="space-y-3">
+              <Switch
+                checked={numbering}
+                onChange={setNumbering}
+                label="Consecutive serial numbering"
+                help="Numbers every set in order"
+              />
+              {numbering && (
+                <div className="max-w-xs">
+                  <label htmlFor="bb-start-number" className="mb-1.5 block text-sm font-medium text-slate-700">
+                    Starting number
+                  </label>
                   <input
+                    id="bb-start-number"
                     type="text"
                     value={startNumber}
                     onChange={(e) => setStartNumber(e.target.value)}
-                    placeholder="Start (0001)"
-                    className="w-24 text-xs px-2 py-1.5 border border-slate-200 rounded-lg text-center font-mono font-bold"
+                    placeholder="0001"
+                    className={`${inputClass} font-mono font-semibold`}
                   />
-                )}
-                <button
-                  type="button"
-                  onClick={() => setNumbering(!numbering)}
-                  className={`w-12 h-6 flex items-center rounded-full p-1 transition-all ${
-                    numbering
-                      ? "bg-orange-600 justify-end"
-                      : "bg-slate-300 justify-start"
-                  }`}
-                >
-                  <span className="bg-white w-4 h-4 rounded-full shadow-md" />
-                </button>
-              </div>
+                </div>
+              )}
             </div>
 
-            {/* Punching / Perforation Toggle */}
-            <div className="p-3 rounded-xl border border-slate-200 flex items-center justify-between">
-              <div>
-                <div className="text-xs font-bold text-slate-800">
-                  Punching / Perforation
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPunching(!punching)}
-                className={`w-12 h-6 flex items-center rounded-full p-1 transition-all ${
-                  punching
-                    ? "bg-orange-600 justify-end"
-                    : "bg-slate-300 justify-start"
-                }`}
-              >
-                <span className="bg-white w-4 h-4 rounded-full shadow-md" />
-              </button>
-            </div>
-          </div>
+            <Switch checked={punching} onChange={setPunching} label="Punching / perforation" />
+          </Section>
         </div>
 
-        {/* Right Column: Live Quotation Card & Actions (5 Cols - Sticky) */}
-        <div className="lg:col-span-4 space-y-6 lg:sticky lg:top-6">
-          <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-7 shadow-xl space-y-6">
-            {/* Header: Quotation Summary */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-              <div>
-                <span className="text-[10px] font-black uppercase text-orange-600 tracking-wider">
-                  Live Customer Quote
-                </span>
-                <h2 className="text-lg font-black text-slate-900 mt-0.5">
-                  Quotation Estimate
-                </h2>
-              </div>
-              <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
-                {quote.totalBooks} Books
+        {/* ------------------------------------------------------------------ */}
+        {/*  Quote                                                              */}
+        {/* ------------------------------------------------------------------ */}
+        <div className="space-y-4 lg:sticky lg:top-4 lg:col-span-5 lg:overflow-y-auto lg:pr-1">
+          <div id="bb-quote" className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-sm font-semibold text-slate-900">Quote</h3>
+              <span className="text-sm text-slate-500">
+                {quote.numBooks} {quote.numBooks === 1 ? "book" : "books"}
               </span>
             </div>
 
-            {/* Big Price Display */}
-            <div className="bg-gradient-to-br from-slate-900 to-indigo-950 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden space-y-3">
-              <div className="flex items-baseline justify-between">
+            <div className="mt-3 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-4xl font-bold tabular-nums tracking-tight text-slate-900">
+                  {rupee(displayTotal)}
+                </p>
+                <p className="mt-0.5 text-sm text-slate-500">{includeGst ? "Including 18% GST" : "Excluding GST"}</p>
+              </div>
+              <p className="pb-5 text-right text-sm text-slate-600">
+                <span className="block text-base font-semibold tabular-nums text-slate-900">
+                  ₹{quote.pricePerBook.toFixed(2)}
+                </span>
+                per book
+              </p>
+            </div>
+
+            <div className="mt-4">
+              <Segmented
+                label="GST"
+                value={includeGst ? "gst" : "nogst"}
+                onChange={(v) => setIncludeGst(v === "gst")}
+                options={[
+                  { value: "nogst", label: "Excl. GST" },
+                  { value: "gst", label: "Incl. 18% GST" },
+                ]}
+              />
+            </div>
+
+            {includeGst && (
+              <dl className="mt-4 divide-y divide-slate-200 border-y border-slate-200 text-sm">
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-slate-600">Subtotal</dt>
+                  <dd className="tabular-nums text-slate-900">{rupee(quote.finalOrderPrice)}</dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="text-slate-600">GST (18%)</dt>
+                  <dd className="tabular-nums text-slate-900">{rupee(gstAmount)}</dd>
+                </div>
+              </dl>
+            )}
+
+            <dl className="mt-5 divide-y divide-slate-200 border-y border-slate-200 text-sm">
+              {[
+                ["Size", `${quote.finishedSizeName} (${quote.finishedDimensions})`],
+                ["Sets and copies", `${quote.numSets} sets · ${quote.numPlies}-ply`],
+                ["Binding", quote.bindingName],
+                ["Numbering", numbering ? `Yes, from ${startNumber}` : "No"],
+                ["Punching", punching ? "Yes" : "No"],
+                ["Turnaround", quote.turnaroundDays],
+              ].map(([term, detail]) => (
+                <div key={term} className="flex justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-slate-600">{term}</dt>
+                  <dd className="text-right font-medium text-slate-900">{detail}</dd>
+                </div>
+              ))}
+              <div className="py-2.5">
+                <dt className="mb-1 text-slate-600">Paper</dt>
+                <dd className="space-y-0.5 text-slate-900">
+                  {quote.plyBreakdown.map((p, i) => (
+                    <p key={i} className="flex justify-between gap-4">
+                      <span className="text-slate-500">{p.layerName}</span>
+                      <span className="text-right font-medium">
+                        {p.colour} {p.paperType} {p.gsm} GSM
+                      </span>
+                    </p>
+                  ))}
+                </dd>
+              </div>
+              <div className="py-2.5">
+                <dt className="mb-1 text-slate-600">Printing</dt>
+                <dd className="space-y-0.5 text-slate-900">
+                  {activePlies.map((ply, i) => (
+                    <p key={i} className="flex justify-between gap-4">
+                      <span className="text-slate-500">Copy {i + 1}</span>
+                      <span className="text-right font-medium">{plyPrintText(ply)}</span>
+                    </p>
+                  ))}
+                </dd>
+              </div>
+            </dl>
+
+            {/* Client */}
+            <div className="mt-6">
+              <p className="text-sm font-medium text-slate-700">Client (shown on the quotation PDF)</p>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="text-[11px] uppercase tracking-wider text-slate-300 font-bold">
-                    Price Per Book
-                  </div>
-                  <div className="text-3xl sm:text-4xl font-black text-white mt-1">
-                    ₹{quote.pricePerBook.toFixed(2)}
-                  </div>
+                  <label htmlFor="bb-client-name" className="mb-1 block text-xs text-slate-500">
+                    Name
+                  </label>
+                  <input
+                    id="bb-client-name"
+                    type="text"
+                    value={clientInfo.name}
+                    onChange={(e) => setClientInfo({ ...clientInfo, name: e.target.value })}
+                    placeholder="Valued customer"
+                    className={inputClass}
+                  />
                 </div>
-                <div className="text-right">
-                  <div className="text-[11px] uppercase tracking-wider text-orange-300 font-bold">
-                    Total Order Value
-                  </div>
-                  <div className="text-2xl sm:text-3xl font-black text-orange-400 mt-1">
-                    ₹
-                    {includeGst
-                      ? quote.grandTotalWithGst.toLocaleString("en-IN")
-                      : quote.finalOrderPrice.toLocaleString("en-IN")}
-                  </div>
+                <div>
+                  <label htmlFor="bb-client-phone" className="mb-1 block text-xs text-slate-500">
+                    Phone
+                  </label>
+                  <input
+                    id="bb-client-phone"
+                    type="tel"
+                    value={clientInfo.phone}
+                    onChange={(e) => setClientInfo({ ...clientInfo, phone: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="bb-client-company" className="mb-1 block text-xs text-slate-500">
+                    Company (optional)
+                  </label>
+                  <input
+                    id="bb-client-company"
+                    type="text"
+                    value={clientInfo.company}
+                    onChange={(e) => setClientInfo({ ...clientInfo, company: e.target.value })}
+                    className={inputClass}
+                  />
                 </div>
               </div>
-
-              <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-300">
-                <span>
-                  {quote.finishedSizeName} • {quote.numPlies}-Ply
-                </span>
-                <span>{quote.turnaroundDays}</span>
-              </div>
             </div>
 
-            {/* Specification Summary Chips */}
-            <div className="space-y-2">
-              <div className="text-xs font-bold text-slate-700">
-                Specification Details:
-              </div>
-              <div className="flex flex-wrap gap-1.5 text-xs">
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg font-medium">
-                  Size: {quote.finishedSizeName} ({quote.finishedDimensions})
-                </span>
-                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-medium">
-                  Auto Sheet: {quote.rawSheetDimensions} ({quote.yieldPerSheet}
-                  -Out • {quote.wastePercent}% waste)
-                </span>
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg font-medium">
-                  {quote.numSets} Sets / Book
-                </span>
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg font-medium">
-                  {quote.bindingName}
-                </span>
-                <span className="px-2.5 py-1 bg-slate-100 text-slate-700 rounded-lg font-medium">
-                  {printProcess === "two_color_offset"
-                    ? "2-Color Offset"
-                    : "Single Color"}{" "}
-                  ({inkColour})
-                </span>
-                {numbering && (
-                  <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg font-medium">
-                    Serial Numbering ({startNumber}+)
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {/* Transparent Customer Breakdown */}
-            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
-              <div className="flex justify-between text-slate-600">
-                <span>Total Finished Pages</span>
-                <strong className="text-slate-900">
-                  {quote.totalFinishedPages.toLocaleString()} Leaves
-                </strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Paper &amp; Materials</span>
-                <strong className="text-slate-900">
-                  {quote.plyBreakdown
-                    .map((p) => `${p.colour} ${p.paperType}`)
-                    .join(", ")}
-                </strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Printing Technology</span>
-                <strong className="text-slate-900">
-                  Mini Offset High Speed
-                </strong>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Binding &amp; Finishing</span>
-                <strong className="text-slate-900">{quote.bindingName}</strong>
-              </div>
-            </div>
-
-            {/* Optional Customer Contact for PDF */}
-            <div className="space-y-2.5 pt-2 border-t border-slate-100">
-              <div className="text-xs font-bold text-slate-700">
-                Client Details (For PDF Quotation):
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  placeholder="Client / Company Name"
-                  value={clientInfo.name}
-                  onChange={(e) =>
-                    setClientInfo({ ...clientInfo, name: e.target.value })
-                  }
-                  className="text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                />
-                <input
-                  type="text"
-                  placeholder="Phone Number"
-                  value={clientInfo.phone}
-                  onChange={(e) =>
-                    setClientInfo({ ...clientInfo, phone: e.target.value })
-                  }
-                  className="text-xs px-2.5 py-1.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Action Buttons */}
-            <div className="space-y-2.5 pt-2">
-              {/* WhatsApp Quote Button */}
-              <button
-                type="button"
-                onClick={handleCopyWhatsApp}
-                className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.99]"
-              >
-                {copiedSuccess ? (
-                  <>
-                    <FiCheck className="w-4 h-4" /> Copied to Clipboard!
-                  </>
-                ) : (
-                  <>
-                    <FiCopy className="w-4 h-4" /> Copy WhatsApp Quotation
-                  </>
-                )}
-              </button>
-
-              {/* Download PDF Quotation */}
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-md active:scale-[0.99]"
-              >
-                <FiDownload className="w-4 h-4" /> Download Official Quotation
-                PDF
-              </button>
-
-              {/* Add to Quote Cart */}
+            {/* Actions */}
+            <div className="mt-6 space-y-2.5">
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="w-full py-2.5 px-4 rounded-xl border border-orange-600 bg-orange-50 hover:bg-orange-100 text-orange-700 font-bold text-xs flex items-center justify-center gap-2 transition-all active:scale-[0.99]"
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-lg bg-orange-700 px-5 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-orange-800 ${ring}`}
               >
                 {cartSuccess ? (
                   <>
-                    <FiCheck className="w-4 h-4" /> Added to Quote Cart!
+                    <FiCheckCircle className="h-4 w-4" />
+                    Added to quote
                   </>
                 ) : (
                   <>
-                    <FiLayers className="w-4 h-4" /> Add to Quote Cart
+                    <FiPlus className="h-4 w-4" />
+                    Add to quote · {rupee(displayTotal)}
                   </>
                 )}
               </button>
-            </div>
 
-            {/* MANAGER / ADMIN PRODUCTION AUDIT (CONFIDENTIAL FIREWALL) */}
-            {isManagerOrAdmin && (
-              <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-900">
-                  <span className="flex items-center gap-1.5">
-                    <FiShield className="w-4 h-4 text-amber-600" />
-                    Manager Production Audit (Confidential)
-                  </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
-                    {salesMarginPercent}% Margin
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-                  <div>
-                    <span className="text-slate-500 block">
-                      Total Paper Cost:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{Math.round(quote.totalPaperCost)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Master Plates ({quote.numMasters} × ₹{quote.masterRate}):
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{Math.round(quote.masterCost)}
-                    </span>
-                    <span className="text-[10px] text-slate-500 block">
-                      {quote.numMasters <= 1
-                        ? `Same ink colour across plies (1 Master ₹${quote.masterRate})`
-                        : `${quote.numMasters} unique ink masters`}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Offset Runs ({quote.totalRuns} runs × {quote.slabCount}{" "}
-                      slab × ₹{quote.runRatePer1000}):
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{Math.round(quote.runCost)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Binding &amp; Finishing:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹
-                      {Math.round(
-                        quote.bindingCost +
-                          quote.numberingCost +
-                          (quote.punchingCost || 0) +
-                          quote.coverGattaCost,
-                      )}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block flex items-center gap-1">
-                      <FiTruck className="w-3 h-3 text-slate-400" />{" "}
-                      Transportation:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{Math.round(quote.transportationCost)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Total Vendor Cost:
-                    </span>
-                    <span className="font-extrabold text-slate-900">
-                      ₹{Math.round(quote.totalProductionCost)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-amber-200/80 flex justify-between items-center text-xs">
-                  <span className="font-bold text-slate-800">
-                    Net Company Profit:
-                  </span>
-                  <span className="font-black text-emerald-700">
-                    ₹
-                    {Math.round(
-                      quote.finalOrderPrice - quote.totalProductionCost,
-                    )}
-                  </span>
-                </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={handleCopyWhatsApp}
+                  className={`inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-400 hover:bg-slate-50 ${ring}`}
+                >
+                  {copyState === "ok" ? (
+                    <>
+                      <FiCheck className="h-4 w-4 text-emerald-600" />
+                      Copied
+                    </>
+                  ) : (
+                    <>
+                      <FiCopy className="h-4 w-4" />
+                      Copy for WhatsApp
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPdf}
+                  className={`inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-400 hover:bg-slate-50 ${ring}`}
+                >
+                  <FiDownload className="h-4 w-4" />
+                  Download PDF
+                </button>
               </div>
-            )}
+
+              {copyState === "error" && (
+                <p role="alert" className="text-sm text-rose-700">
+                  Couldn’t copy automatically. Use Download PDF, or try again on a secure (https) page.
+                </p>
+              )}
+              <p role="status" aria-live="polite" className="sr-only">
+                {cartSuccess ? "Added to quote." : ""}
+                {copyState === "ok" ? "Quotation copied to clipboard." : ""}
+              </p>
+            </div>
           </div>
+
+          {/* Manager / admin production audit (confidential) */}
+          {isManagerOrAdmin && (
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-5 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="flex items-center gap-2 font-semibold text-amber-950">
+                  <FiShield className="h-4 w-4" />
+                  Manager audit (confidential)
+                </h3>
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-amber-950 ring-1 ring-inset ring-amber-300">
+                  {salesMarginPercent}% margin
+                </span>
+              </div>
+
+              <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-slate-900">
+                <div>
+                  <dt className="text-xs text-slate-600">Total paper cost</dt>
+                  <dd className="font-semibold tabular-nums">{rupee(Math.round(quote.totalPaperCost))}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-600">
+                    Master plates ({quote.numMasters} × ₹{quote.masterRate})
+                  </dt>
+                  <dd className="font-semibold tabular-nums">{rupee(Math.round(quote.masterCost))}</dd>
+                  <dd className="text-xs text-slate-600">
+                    {quote.numMasters <= 1
+                      ? `Same ink across copies (1 master ₹${quote.masterRate})`
+                      : `${quote.numMasters} unique ink masters`}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-600">
+                    Offset runs ({quote.totalRuns} × {quote.slabCount} slab × ₹{quote.runRatePer1000})
+                  </dt>
+                  <dd className="font-semibold tabular-nums">{rupee(Math.round(quote.runCost))}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-600">Binding and finishing</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {rupee(
+                      Math.round(
+                        quote.bindingCost + quote.numberingCost + (quote.punchingCost || 0) + quote.coverGattaCost,
+                      ),
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="flex items-center gap-1 text-xs text-slate-600">
+                    <FiTruck className="h-3 w-3" />
+                    Transportation
+                  </dt>
+                  <dd className="font-semibold tabular-nums">{rupee(Math.round(quote.transportationCost))}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-slate-600">Total vendor cost</dt>
+                  <dd className="font-semibold tabular-nums">{rupee(Math.round(quote.totalProductionCost))}</dd>
+                </div>
+              </dl>
+
+              <div className="mt-4 flex items-center justify-between border-t border-amber-300 pt-3">
+                <span className="font-semibold text-slate-900">Net company profit</span>
+                <span className="font-bold tabular-nums text-emerald-800">
+                  {rupee(Math.round(quote.finalOrderPrice - quote.totalProductionCost))}
+                </span>
+              </div>
+
+              <div className="mt-4">
+                <Stepper
+                  id="bb-margin"
+                  label="Sales margin"
+                  aside="Managers only"
+                  value={salesMarginPercent}
+                  onChange={setSalesMarginPercent}
+                  step={5}
+                  min={0}
+                  max={300}
+                  suffix="%"
+                />
+              </div>
+            </div>
+          )}
         </div>
+      </div>
+
+      {/* Phone / tablet: keep the total in view */}
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
+        <div>
+          <p className="text-xl font-bold tabular-nums text-slate-900">{rupee(displayTotal)}</p>
+          <p className="text-xs text-slate-500">
+            ₹{quote.pricePerBook.toFixed(2)} per book · {quote.numBooks} books
+          </p>
+        </div>
+        <a
+          href="#bb-quote"
+          className={`rounded-lg bg-orange-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-orange-800 ${ring}`}
+        >
+          Review quote
+        </a>
       </div>
     </div>
   );

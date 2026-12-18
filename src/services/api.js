@@ -519,3 +519,57 @@ export async function deleteBookSizeApi(sizeId, token = null) {
   if (!res.ok) throw new Error(data.message || "Failed to delete book size");
   return data;
 }
+
+export async function fetchStickerRatesApi(params = {}) {
+  const qs = new URLSearchParams({ ...params, _t: Date.now().toString() }).toString();
+  const res = await fetch(`${API_BASE}/api/masters/sticker-rates?${qs}`, {
+    cache: "no-store",
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to fetch sticker rates");
+  return data.data;
+}
+
+export async function createStickerRateApi(payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/sticker-rates`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to create sticker rate");
+  return data.data;
+}
+
+export async function updateStickerRateApi(id, payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/sticker-rates/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to update sticker rate");
+  return data.data;
+}
+
+export async function deleteStickerRateApi(id, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {};
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/masters/sticker-rates/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to delete sticker rate");
+  return data;
+}

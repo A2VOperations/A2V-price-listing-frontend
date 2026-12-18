@@ -9,13 +9,16 @@ import {
   FiPhone,
   FiScissors,
   FiShield,
-  FiDollarSign,
   FiCheck,
+  FiCheckCircle,
   FiAlertTriangle,
+  FiAlertCircle,
   FiPlus,
   FiMinus,
   FiTruck,
-  FiLock,
+  FiRotateCcw,
+  FiShoppingBag,
+  FiChevronDown,
 } from "react-icons/fi";
 import { useQuote } from "@/context/QuoteContext";
 import { useAuth } from "@/context/AuthContext";
@@ -31,11 +34,33 @@ import {
 } from "@/lib/generateQuotationPdf";
 import { resolveBindingRateForSizeAndPly } from "@/utils/salesBillBookEngine";
 
+/* ------------------------------------------------------------------ */
+/* Constants                                                           */
+/* ------------------------------------------------------------------ */
+
+// Business rule switch: when false, salespeople cannot add / download a quote
+// whose final price is below the approved minimum (managers and admins can).
+const ALLOW_BELOW_MINIMUM_FOR_SALES = false;
+
+const PRODUCT_TYPES = [
+  "Bill Book",
+  "Receipt Book",
+  "Cash Memo",
+  "Delivery Challan",
+  "Bilty Book",
+  "Order Book",
+  "Writing Pad",
+  "Gumming Pad",
+  "Donation Receipt",
+  "Jagran Slip",
+];
+
 // Standard commercial finished sizes (calibrated for Indian commercial print shops)
 const PRESET_SIZES = [
   {
     id: "4.5x11",
     name: '4.5" × 11" (Standard Bill Book - 8 Out of 18×22)',
+    short: '4.5" × 11"',
     w: 4.5,
     h: 11,
     popular: true,
@@ -43,6 +68,7 @@ const PRESET_SIZES = [
   {
     id: "a4",
     name: 'A4 (8.27" × 11.69" - 4 Out of 18×22)',
+    short: "A4",
     w: 8.27,
     h: 11.69,
     popular: true,
@@ -50,20 +76,34 @@ const PRESET_SIZES = [
   {
     id: "a5",
     name: 'A5 / A4 Half (5.83" × 8.27" - 8 Out of 18×22)',
+    short: "A5",
     w: 5.83,
     h: 8.27,
     popular: true,
   },
-  { id: "legal", name: 'Legal (8.5" × 14.0")', w: 8.5, h: 14.0 },
-  { id: "1/4-demy", name: '1/4 Demy (9" × 11" - 4 Out of 18×22)', w: 9, h: 11 },
+  { id: "legal", name: 'Legal (8.5" × 14.0")', short: "Legal", w: 8.5, h: 14.0 },
+  {
+    id: "1/4-demy",
+    name: '1/4 Demy (9" × 11" - 4 Out of 18×22)',
+    short: "1/4 Demy",
+    w: 9,
+    h: 11,
+  },
   {
     id: "1/8-demy",
     name: '1/8 Demy (4.5" × 11" - 8 Out of 18×22)',
+    short: "1/8 Demy",
     w: 4.5,
     h: 11,
   },
-  { id: "1/6-demy", name: '1/6 Demy (5.5" × 6.0" - 6 Out)', w: 5.5, h: 6.0 },
-  { id: "custom", name: "Custom Dimensions", w: 4.5, h: 11 },
+  {
+    id: "1/6-demy",
+    name: '1/6 Demy (5.5" × 6.0" - 6 Out)',
+    short: "1/6 Demy",
+    w: 5.5,
+    h: 6.0,
+  },
+  { id: "custom", name: "Custom Dimensions", short: "Custom", w: 4.5, h: 11 },
 ];
 
 const BINDING_OPTIONS = [
@@ -94,12 +134,43 @@ const BINDING_OPTIONS = [
   },
 ];
 
+const PLY_OPTIONS = [
+  { ply: 1, label: "1-Ply", desc: "Single" },
+  { ply: 2, label: "2-Ply", desc: "Duplicate" },
+  { ply: 3, label: "3-Ply", desc: "Triplicate" },
+  { ply: 4, label: "4-Ply", desc: "Quadruplicate" },
+];
+
+const LAYER_NAMES = ["Original", "Duplicate", "Triplicate", "Quadruplicate"];
+const INK_OPTIONS = [
+  { name: "Black", dot: "bg-slate-900" },
+  { name: "Red", dot: "bg-red-500" },
+  { name: "Blue", dot: "bg-blue-600" },
+  { name: "Green", dot: "bg-emerald-600" },
+];
+const PAGE_OPTIONS = Array.from({ length: 20 }, (_, i) => (i + 1) * 50);
+const MAX_PAGES = PAGE_OPTIONS[PAGE_OPTIONS.length - 1];
+
+const DECIMAL_RE = /^\d*\.?\d{0,2}$/;
+const inr = (n) => `₹${Math.round(Number(n) || 0).toLocaleString("en-IN")}`;
+const selectAll = (e) => e.target.select();
+
+const colourDot = (colour = "") => {
+  const c = colour.toLowerCase();
+  if (c === "white") return "bg-white border-slate-400";
+  if (c === "yellow") return "bg-amber-300 border-amber-400";
+  if (c === "pink") return "bg-pink-300 border-pink-400";
+  if (c === "green") return "bg-emerald-300 border-emerald-400";
+  if (c === "blue") return "bg-sky-300 border-sky-400";
+  return "bg-slate-200 border-slate-400";
+};
+
 /**
  * Maximized Guillotine Combination Cutting Optimizer
  * Computes the maximum possible pieces from a raw sheet by testing:
  * 1. Pure vertical layout
  * 2. Pure horizontal layout
- * 3. Horizontal primary split with combination orientations (matching Image 1)
+ * 3. Horizontal primary split with combination orientations
  * 4. Vertical primary split with combination orientations
  */
 function calculateSheetCuttingLayout(rawW, rawH, finishedW, finishedH) {
@@ -452,6 +523,93 @@ function calculateSheetCuttingLayout(rawW, rawH, finishedW, finishedH) {
   };
 }
 
+/* ------------------------------------------------------------------ */
+/* Small UI pieces                                                     */
+/* ------------------------------------------------------------------ */
+
+function Card({ step, icon: Icon, title, hint, children }) {
+  return (
+    <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-orange-100">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="w-7 h-7 rounded-full bg-orange-600 text-white flex items-center justify-center text-xs font-black shrink-0">
+            {step}
+          </span>
+          <h2 className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+            {Icon && <Icon className="text-orange-600 w-4 h-4 shrink-0" />}
+            {title}
+          </h2>
+        </div>
+        {hint && (
+          <span className="text-xs text-slate-500 text-right hidden sm:block">
+            {hint}
+          </span>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function StepBtn({ onClick, label, disabled, children }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+      className="w-11 h-11 rounded-xl bg-orange-50 hover:bg-orange-100 active:bg-orange-200 border border-orange-200 text-orange-800 flex items-center justify-center transition-colors disabled:opacity-40 shrink-0"
+    >
+      {children}
+    </button>
+  );
+}
+
+function Switch({ checked, onChange, label }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      onClick={onChange}
+      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1 ${
+        checked ? "bg-orange-600" : "bg-slate-300"
+      }`}
+    >
+      <span
+        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition ${
+          checked ? "translate-x-5" : "translate-x-0"
+        }`}
+      />
+    </button>
+  );
+}
+
+function Pill({ active, onClick, children, className = "" }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={`px-3 py-2 text-sm font-bold rounded-lg border transition-all ${
+        active
+          ? "bg-orange-600 text-white border-orange-600"
+          : "bg-white hover:bg-orange-50 text-slate-700 border-slate-200"
+      } ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+const selectCls =
+  "w-full h-11 text-sm bg-white border border-slate-300 rounded-xl px-3 font-medium text-slate-900 focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-hidden";
+
+/* ------------------------------------------------------------------ */
+/* Main component                                                      */
+/* ------------------------------------------------------------------ */
+
 export default function CommercialPrintCalculator({
   product,
   onVariantSelect,
@@ -465,6 +623,7 @@ export default function CommercialPrintCalculator({
   const [bindingRates, setBindingRates] = useState([]);
   const [finishingRates, setFinishingRates] = useState([]);
   const [isLoadingPapers, setIsLoadingPapers] = useState(true);
+  const [ratesFailed, setRatesFailed] = useState(false);
 
   useEffect(() => {
     async function loadBackendMasters() {
@@ -484,6 +643,8 @@ export default function CommercialPrintCalculator({
           papersRes.value.length > 0
         ) {
           setBackendSheets(papersRes.value);
+        } else {
+          setRatesFailed(true);
         }
         if (printRes.status === "fulfilled" && Array.isArray(printRes.value)) {
           setPrintingRates(printRes.value);
@@ -499,6 +660,7 @@ export default function CommercialPrintCalculator({
         }
       } catch (err) {
         console.warn("Could not fetch master rates from backend:", err);
+        setRatesFailed(true);
       } finally {
         setIsLoadingPapers(false);
       }
@@ -547,8 +709,7 @@ export default function CommercialPrintCalculator({
     return Array.from(types).sort();
   }, [backendSheets]);
 
-  // Sheets accessible by layer:
-  // All layers (including Layer 1) strictly show only DB sheets matching Layer 1's selected sheet size.
+  // All layers strictly show only DB sheets matching Layer 1's selected sheet size.
   const getSheetsForLayer = (_layerIndex) => {
     if (!backendSheets || backendSheets.length === 0) return [];
     const targetW = Number(layer1SheetSize.width);
@@ -562,7 +723,6 @@ export default function CommercialPrintCalculator({
     );
   };
 
-  // Unique Paper Types for a specific layer
   const getPaperTypesForLayer = (layerIndex) => {
     const sheets = getSheetsForLayer(layerIndex);
     if (!sheets || sheets.length === 0) return backendPaperTypes;
@@ -573,7 +733,6 @@ export default function CommercialPrintCalculator({
     return Array.from(types).sort();
   };
 
-  // Available GSMs for a given paper type in that layer's locked size
   const getGSMsForLayerAndType = (layerIndex, type) => {
     const sheets = getSheetsForLayer(layerIndex);
     if (!sheets || sheets.length === 0)
@@ -594,7 +753,6 @@ export default function CommercialPrintCalculator({
     return Array.from(gsms).sort((a, b) => a - b);
   };
 
-  // Available Colours for a given layer, type, and GSM in that layer's locked size
   const getColoursForLayerTypeAndGsm = (layerIndex, type, gsm) => {
     const sheets = getSheetsForLayer(layerIndex);
     if (!sheets || sheets.length === 0)
@@ -810,27 +968,19 @@ export default function CommercialPrintCalculator({
     }
   }, [backendSheets]);
 
-  // 1. Basic Product & Finished Size
+  /* ------------------------------ Form state ------------------------------ */
+
   const [productType, setProductType] = useState(product?.name || "Bill Book");
   const [sizePreset, setSizePreset] = useState("4.5x11");
-  const [customWidth, setCustomWidth] = useState(4.5);
-  const [customHeight, setCustomHeight] = useState(11);
+  const [customWidth, setCustomWidth] = useState("4.5");
+  const [customHeight, setCustomHeight] = useState("11");
 
-  // 2. Quantity & Volume (Rule: Min 10, Step 5)
+  // Quantity: min 10, step 5.  Pages: 50..1000, step 50.
   const [quantity, setQuantity] = useState(10);
-
-  // 3. Pages / Sets per Book (Rule: 100, 150, 200, 250... step 50)
   const [pagesPerBook, setPagesPerBook] = useState(100);
-
-  // 4. Number of Plies: 1-Ply, 2-Ply, 3-Ply, 4-Ply
   const [plyCount, setPlyCount] = useState(2);
 
-  // 5. Printing Sides & Inks
-  const [printSides, setPrintSides] = useState("single"); // "single" (Front) | "both" (Front & Back)
-
-  // Per-Ply Configurations (1, 2, 3, 4 Plies)
-  // Layer 1 is always White paper as specified
-  const [plyConfigs, setPlyConfigs] = useState([
+  const makePlies = () => [
     {
       plyIndex: 1,
       colour: "White",
@@ -841,7 +991,7 @@ export default function CommercialPrintCalculator({
       printSides: "single",
       masterSource: "self",
       printRequired: true,
-      differentDesign: false, // does this ply have different plate text?
+      differentDesign: false,
     },
     {
       plyIndex: 2,
@@ -879,7 +1029,8 @@ export default function CommercialPrintCalculator({
       printRequired: true,
       differentDesign: false,
     },
-  ]);
+  ];
+  const [plyConfigs, setPlyConfigs] = useState(makePlies);
 
   // Client Details
   const [clientName, setClientName] = useState(clientInfo?.clientName || "");
@@ -894,30 +1045,46 @@ export default function CommercialPrintCalculator({
       setCompanyName(clientInfo.companyName);
   }, [clientInfo]);
 
-  // Binding & Finishing States
+  // Binding & Finishing
   const [selectedBinding, setSelectedBinding] = useState("normal");
   const [hasNumbering, setHasNumbering] = useState(true);
-  const [startNumber, setStartNumber] = useState(1);
+  const [startNumber, setStartNumber] = useState("1");
   const [hasPunching, setHasPunching] = useState(false);
 
-  // Bargaining & Commercial States
+  // Bargaining & UI state
   const [manualSellingPrice, setManualSellingPrice] = useState("");
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [addedSuccess, setAddedSuccess] = useState(false);
+  const [actionError, setActionError] = useState("");
+  const [showMgrDetails, setShowMgrDetails] = useState(false);
 
-  // Determine Active Finished Dimensions
+  /* --------------------------- Finished dimensions --------------------------- */
+
   const selectedSizeObj =
     PRESET_SIZES.find((s) => s.id === sizePreset) || PRESET_SIZES[0];
+
+  const parsedCustomW = parseFloat(customWidth);
+  const parsedCustomH = parseFloat(customHeight);
+  const customWValid = parsedCustomW >= 1 && parsedCustomW <= 14;
+  const customHValid = parsedCustomH >= 1 && parsedCustomH <= 14;
+  const sizeValid =
+    sizePreset !== "custom" || (customWValid && customHValid);
+
   const finishedW =
     sizePreset === "custom"
-      ? Math.max(1, parseFloat(customWidth) || 4.5)
+      ? customWValid
+        ? parsedCustomW
+        : 4.5
       : selectedSizeObj.w;
   const finishedH =
     sizePreset === "custom"
-      ? Math.max(1, parseFloat(customHeight) || 11)
+      ? customHValid
+        ? parsedCustomH
+        : 11
       : selectedSizeObj.h;
 
-  // Resolve live Master Rates from MongoDB (with safe fallbacks)
+  /* ------------------------------ Live master rates ------------------------------ */
+
   const resolvedBindingOptions = useMemo(() => {
     const codeMap = {
       normal: "BIND_NORMAL_A4",
@@ -943,7 +1110,6 @@ export default function CommercialPrintCalculator({
     });
   }, [bindingRates, sizePreset, plyCount]);
 
-  // Active Binding Rate
   const activeBindingObj =
     resolvedBindingOptions.find((b) => b.id === selectedBinding) ||
     resolvedBindingOptions[0];
@@ -967,19 +1133,20 @@ export default function CommercialPrintCalculator({
     };
   }, [printingRates, finishingRates]);
 
-  // Helper to adjust quantity in multiples of 5 (min 10)
-  const handleQuantityStep = (delta) => {
-    setQuantity((prev) =>
-      Math.max(10, Math.round((Number(prev) + delta) / 5) * 5),
+  /* -------------------------------- Handlers -------------------------------- */
+
+  const normalizedQty = Math.max(
+    10,
+    Math.round((Number(quantity) || 10) / 5) * 5,
+  );
+  const handleQuantityStep = (delta) =>
+    setQuantity(Math.max(10, Math.round((normalizedQty + delta) / 5) * 5));
+
+  const handlePagesStep = (delta) =>
+    setPagesPerBook((prev) =>
+      Math.min(MAX_PAGES, Math.max(50, Math.round((Number(prev) + delta) / 50) * 50)),
     );
-  };
 
-  // Helper to adjust pages in steps of 50 (min 50)
-  const handlePagesStep = (delta) => {
-    setPagesPerBook((prev) => Math.max(50, Number(prev) + delta));
-  };
-
-  // Toggle an ink colour (1 to 4 colours) independently on any layer
   const handleTogglePlyInk = (index, colour) => {
     setPlyConfigs((prev) => {
       const updated = [...prev];
@@ -1004,7 +1171,6 @@ export default function CommercialPrintCalculator({
     });
   };
 
-  // Update a single ply attribute
   const handleUpdatePly = (index, field, value) => {
     setPlyConfigs((prev) => {
       const next = [...prev];
@@ -1013,15 +1179,58 @@ export default function CommercialPrintCalculator({
     });
   };
 
-  // -------------------------------------------------------------
-  // AUTOMATIC OPTIMAL RAW SHEET SELECTION & COMPLETE COSTING ENGINE
-  // -------------------------------------------------------------
+  // Copy Layer 1's paper quality + GSM to every other layer (colours are kept when valid)
+  const applyLayer1QualityToAll = () => {
+    setPlyConfigs((prev) => {
+      const base = prev[0];
+      return prev.map((ply, idx) => {
+        if (idx === 0) return ply;
+        const validColours = getColoursForLayerTypeAndGsm(
+          idx,
+          base.paperType,
+          base.gsm,
+        );
+        const colour =
+          validColours.length === 0 || validColours.includes(ply.colour)
+            ? ply.colour
+            : validColours.find((c) => c.toLowerCase() !== "white") ||
+              validColours[0];
+        return { ...ply, paperType: base.paperType, gsm: base.gsm, colour };
+      });
+    });
+  };
+
+  const handleReset = () => {
+    setProductType(product?.name || "Bill Book");
+    setSizePreset("4.5x11");
+    setCustomWidth("4.5");
+    setCustomHeight("11");
+    setQuantity(10);
+    setPagesPerBook(100);
+    setPlyCount(2);
+    setSelectedBinding("normal");
+    setHasNumbering(true);
+    setStartNumber("1");
+    setHasPunching(false);
+    setManualSellingPrice("");
+    setClientName("");
+    setClientPhone("");
+    setCompanyName("");
+    setActionError("");
+    hasAppliedDefaultPliesRef.current = false;
+    setPlyConfigs(makePlies());
+    // Re-apply DB defaults for papers (the sync effect only runs when sheets change)
+    if (backendSheets.length > 0) setBackendSheets([...backendSheets]);
+  };
+
+  /* --------------------------- Costing engine (unchanged) --------------------------- */
+
   const calculation = useMemo(() => {
     const qty = Math.max(10, Math.round((Number(quantity) || 10) / 5) * 5);
     const pages = Math.max(50, Number(pagesPerBook) || 100);
     const activePlies = plyConfigs.slice(0, plyCount);
 
-    // 1. Raw Sheet Size is strictly governed by Layer 1 (Layers 2, 3, 4 are fixed with Layer 1)
+    // 1. Raw Sheet Size is strictly governed by Layer 1
     const rawW = Number(layer1SheetSize.width) || 18;
     const rawH = Number(layer1SheetSize.height) || 22;
     const optimalRawSheet = {
@@ -1030,7 +1239,6 @@ export default function CommercialPrintCalculator({
       name: `${rawW}" × ${rawH}" (${rawW === 18 && rawH === 22 ? "Standard Mini Offset" : "Commercial Sheet"})`,
     };
 
-    // Use Maximized Guillotine Combination Cutting Optimizer
     const cutting = calculateSheetCuttingLayout(
       rawW,
       rawH,
@@ -1047,18 +1255,13 @@ export default function CommercialPrintCalculator({
     const cutType = cutting.cutType;
 
     // 2. Paper Requirements & Costs (Approved Wastage & Ream/Loose Rule)
-    // - Sum NET sheets per normalized paper group within the order
-    // - Apply wastage ONCE per paper group: 0 -> 0, <500 -> +5, >=500 -> flat +10
-    // - Full 500 sheets = Reams @ reamRate; Remainder = Loose @ loosePrice
-    const totalPagesPerPly = qty * pages; // e.g. 10 books * 100 pages = 1000 sheets
+    const totalPagesPerPly = qty * pages;
     const netRawSheets =
       totalPagesPerPly === 0 ? 0 : Math.ceil(totalPagesPerPly / bestYield);
 
-    // Group active plies by exact normalized paper identity
     const paperGroups = new Map();
 
     const resolvedPlies = activePlies.map((ply, idx) => {
-      // Look up loose price directly from backend sheet master matching Layer 1's exact size
       const matchingSheet = backendSheets.find((bs) => {
         const sizeMatch =
           Number(bs.rawWidthInch) === rawW && Number(bs.rawHeightInch) === rawH;
@@ -1135,7 +1338,6 @@ export default function CommercialPrintCalculator({
       };
     });
 
-    // Apply wastage ONCE per paper group (0 -> 0, <500 -> +5, >=500 -> flat +10), then compute Ream + Loose cost
     let totalPaperCost = 0;
     const paperPurchasingBreakdown = [];
 
@@ -1165,7 +1367,6 @@ export default function CommercialPrintCalculator({
       });
     });
 
-    // Allocate cost & wastage share to each ply calculation
     const plyCalculations = resolvedPlies.map((p) => {
       const grp = paperPurchasingBreakdown.find(
         (g) => g.paperKey === p.paperKey,
@@ -1190,7 +1391,7 @@ export default function CommercialPrintCalculator({
       };
     });
 
-    // 3. Mini Offset Machine Printing Slabs (Live Master Rate per 1,000 sheets per run)
+    // 3. Mini Offset Machine Printing Slabs
     const printedPlies = activePlies
       .map((p, idx) => ({ ...p, originalIdx: idx }))
       .filter((p) => p.printRequired !== false);
@@ -1201,7 +1402,7 @@ export default function CommercialPrintCalculator({
         : 0;
     const runRate = liveMasterRates.runRate;
 
-    // 4. Master Plates (Per-layer Printing Sides & Same/Different Master grouping)
+    // 4. Master Plates
     const resolveMasterGroup = (layerIdx) => {
       let currIdx = layerIdx;
       const visited = new Set();
@@ -1263,7 +1464,7 @@ export default function CommercialPrintCalculator({
     const masterCost = masterCount * masterRate;
     const uniqueInkColoursCount = uniqueInkColoursSet.size;
 
-    // 5. Binding & Finishing (Live Master Rates)
+    // 5. Binding & Finishing
     const bindingCost = qty * bindingRate;
     const numberingCost = hasNumbering
       ? qty * liveMasterRates.numberingRate
@@ -1271,7 +1472,7 @@ export default function CommercialPrintCalculator({
     const punchingCost = hasPunching ? qty * liveMasterRates.punchingRate : 0;
     const totalFinishingCost = bindingCost + numberingCost + punchingCost;
 
-    // 6. Transportation Cost (Live Master Rate)
+    // 6. Transportation
     const transportationCost = liveMasterRates.transportationRate;
 
     // 7. Total Internal Vendor Cost
@@ -1283,16 +1484,14 @@ export default function CommercialPrintCalculator({
         transportationCost,
     );
 
-    // 8. Selling Price = Directly Vendor Cost (0% Margin - Margin removed as instructed)
+    // 8. Selling Price = Vendor Cost (0% margin)
     const recommendedSellingPrice = totalVendorCost;
 
-    // Final Selling Price (with Salesperson Bargaining Override if manually entered)
     const finalSellingPrice =
       manualSellingPrice && !isNaN(Number(manualSellingPrice))
         ? Number(manualSellingPrice)
         : recommendedSellingPrice;
 
-    // Margin & Profit (0% by default since margin is removed)
     const netProfit = Math.round(finalSellingPrice - totalVendorCost);
     const profitMarginPercent =
       finalSellingPrice > 0
@@ -1302,10 +1501,11 @@ export default function CommercialPrintCalculator({
     const grandTotal = finalSellingPrice;
 
     // Continuous Numbering Range
+    const startNum = parseInt(startNumber, 10) || 1;
     const totalSets = qty * pages;
-    const endNumber = parseInt(startNumber, 10) + totalSets - 1;
+    const endNumber = startNum + totalSets - 1;
     const numberingRange = hasNumbering
-      ? `${String(startNumber).padStart(4, "0")} – ${String(endNumber).padStart(4, "0")}`
+      ? `${String(startNum).padStart(4, "0")} – ${String(endNumber).padStart(4, "0")}`
       : "None";
 
     const totalWastageSheets = paperPurchasingBreakdown.reduce(
@@ -1319,7 +1519,9 @@ export default function CommercialPrintCalculator({
     const grossRawSheets =
       netRawSheets + (paperPurchasingBreakdown[0]?.wastage ?? 0);
 
-    const sidesCount = printedPlies.some((p) => p.printSides === "both") ? 2 : 1;
+    const sidesCount = printedPlies.some((p) => p.printSides === "both")
+      ? 2
+      : 1;
 
     return {
       qty,
@@ -1370,8 +1572,6 @@ export default function CommercialPrintCalculator({
     pagesPerBook,
     plyCount,
     plyConfigs,
-    printSides,
-    sizePreset,
     finishedW,
     finishedH,
     bindingRate,
@@ -1384,8 +1584,42 @@ export default function CommercialPrintCalculator({
     liveMasterRates,
   ]);
 
-  // Handle Add to Quotation Cart
+  /* ---------------------- Derived display / permission state ---------------------- */
+
+  const activePliesCfg = plyConfigs.slice(0, plyCount);
+  const anyBothSides = activePliesCfg.some(
+    (p) => p.printRequired !== false && p.printSides === "both",
+  );
+  const printSides = anyBothSides ? "both" : "single";
+
+  // Per-layer printing description (replaces the old single global "sides" value)
+  const printingSummary = activePliesCfg
+    .map((p, i) =>
+      p.printRequired === false
+        ? `L${i + 1}: Blank`
+        : `L${i + 1}: ${p.printSides === "both" ? "Both sides" : "Front"} (${(p.inkColours?.length ? p.inkColours : [p.inkColour || "Black"]).join("+")})`,
+    )
+    .join(" | ");
+
+  const standardPrice = calculation.recommendedSellingPrice;
+  const priceOverridden =
+    manualSellingPrice !== "" && !isNaN(Number(manualSellingPrice));
+  const priceDiff = calculation.finalSellingPrice - standardPrice;
+  const diffPercent =
+    standardPrice > 0 ? Math.abs((priceDiff / standardPrice) * 100) : 0;
+  const belowMinimum = calculation.isLossMaking;
+  const salesBlocked =
+    belowMinimum && !isManagerOrAdmin && !ALLOW_BELOW_MINIMUM_FOR_SALES;
+
+  const pricingReady = !isLoadingPapers;
+  const canSubmit = pricingReady && sizeValid && !salesBlocked;
+  const perBook = Math.round(calculation.finalSellingPrice / calculation.qty);
+
+  /* ------------------------------ Actions ------------------------------ */
+
   const handleAddToQuote = () => {
+    if (!canSubmit) return;
+    setActionError("");
     const plySummaryStr = calculation.plyCalculations
       .map(
         (p, idx) =>
@@ -1408,10 +1642,7 @@ export default function CommercialPrintCalculator({
         pagesPerBook: `${calculation.pages} Sets`,
         plies: `${plyCount} Ply`,
         plySummary: plySummaryStr,
-        printingSides:
-          printSides === "both"
-            ? "Both Sides (Front & Back)"
-            : "Front Side Only",
+        printingSides: printingSummary,
         binding: activeBindingObj.name,
         numbering: calculation.numberingRange,
         punching: hasPunching ? "Included" : "None",
@@ -1433,10 +1664,11 @@ export default function CommercialPrintCalculator({
     setTimeout(() => setAddedSuccess(false), 3500);
   };
 
-  // Instant PDF Download
   const handleDownloadPdf = () => {
+    if (!canSubmit) return;
     try {
       setIsGeneratingPdf(true);
+      setActionError("");
       const docUrl = generateGeneralProductQuotationPdf({
         productName: `${productType} (${plyCount}-Ply)`,
         productCode: "BB-001",
@@ -1445,10 +1677,7 @@ export default function CommercialPrintCalculator({
           "Finished Dimensions": `${finishedW}" × ${finishedH}"`,
           "Ply Layers": `${plyCount} Ply (${calculation.plyCalculations.map((p) => p.colour).join(", ")})`,
           "Pages / Book": `${calculation.pages} Sets`,
-          "Printing Sides":
-            printSides === "both"
-              ? "Front & Back (Both Sides)"
-              : "Front Side Only",
+          "Printing Sides": printingSummary,
           "Binding Type": activeBindingObj.name,
           "Serial Numbering": calculation.numberingRange,
           "Perforation / Punching": hasPunching ? "Yes (Included)" : "No",
@@ -1470,16 +1699,16 @@ export default function CommercialPrintCalculator({
       }
     } catch (err) {
       console.error("PDF generation failed:", err);
-      alert("Failed to generate PDF quotation.");
+      setActionError("Could not create the PDF quotation. Please try again.");
     } finally {
       setIsGeneratingPdf(false);
     }
   };
 
-  // Vendor Job Card PDF Download (for employee/manager taking job to vendor)
   const handleDownloadVendorJobCardPdf = () => {
     try {
       setIsGeneratingPdf(true);
+      setActionError("");
       const docUrl = generateVendorJobCardPdf({
         productName: productType,
         qty: calculation.qty,
@@ -1522,79 +1751,128 @@ export default function CommercialPrintCalculator({
       }
     } catch (err) {
       console.error("Vendor Job Card PDF generation failed:", err);
-      alert("Error generating Vendor Job Card PDF.");
+      setActionError("Could not create the Vendor Job Card PDF.");
     } finally {
       setIsGeneratingPdf(false);
     }
   };
 
+  /* ---------------------------------- Render ---------------------------------- */
+
+  const actionButtons = (compact = false) => (
+    <>
+      <button
+        type="button"
+        onClick={handleAddToQuote}
+        disabled={!canSubmit}
+        className={`w-full ${compact ? "h-12" : "py-3.5"} px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+          addedSuccess
+            ? "bg-emerald-600 text-white"
+            : "bg-orange-600 hover:bg-orange-700 text-white active:scale-[0.99]"
+        }`}
+      >
+        {addedSuccess ? (
+          <>
+            <FiCheckCircle className="w-5 h-5" />
+            Added to quote
+          </>
+        ) : (
+          <>
+            <FiShoppingBag className="w-5 h-5" />
+            {compact ? "Add to quote" : `Add to quote (${inr(calculation.grandTotal)})`}
+          </>
+        )}
+      </button>
+      <button
+        type="button"
+        onClick={handleDownloadPdf}
+        disabled={!canSubmit || isGeneratingPdf}
+        aria-label="Download quotation PDF"
+        className={`${compact ? "w-12 h-12" : "w-full py-3.5 px-4"} rounded-xl font-bold text-sm border-2 border-orange-300 hover:border-orange-600 bg-white text-orange-800 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
+      >
+        <FiDownload className="w-5 h-5" />
+        {!compact && (isGeneratingPdf ? "Creating PDF…" : "Download quotation PDF")}
+      </button>
+    </>
+  );
+
   return (
-    <div className="space-y-8">
-      {/* HEADER SECTION */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-orange-600 text-white shadow-xs">
-              <FiBookOpen className="w-5 h-5" />
-            </span>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Bill Book, Receipt Book &amp; Writing Pad Calculator
+    <div className="space-y-6 pb-28 lg:pb-0">
+      {/* HEADER */}
+      <div className="rounded-2xl p-5 sm:p-6 shadow-sm bg-linear-to-r from-orange-600 to-amber-500 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span className="p-2.5 rounded-xl bg-white/20">
+            <FiBookOpen className="w-6 h-6" />
+          </span>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight">
+              Bill Book, Receipt Book &amp; Pad Quote
             </h1>
+            <p className="text-sm text-orange-50 mt-0.5 max-w-xl">
+              Answer the five steps below. The price on the right updates as
+              you go.
+            </p>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-            Configure 1, 2, 3 or 4-Ply Bill Books, Pads &amp; Slips.
-            Automatically selects optimal paper sheets, calculates machine
-            impressions, binding, and serial numbering.
-          </p>
         </div>
+        <button
+          type="button"
+          onClick={handleReset}
+          className="inline-flex items-center justify-center gap-1.5 px-4 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-bold self-start sm:self-auto"
+        >
+          <FiRotateCcw className="w-4 h-4" />
+          Start over
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* LEFT COLUMN: SALESPERSON CONFIGURATION CONTROLS (7 COLS) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* STEP 1: PRODUCT & FINISHED SIZE */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FiTag className="text-orange-600" />
-                1. Product &amp; Finished Size
-              </h2>
-              <span className="text-[11px] font-semibold px-2 py-0.5 bg-orange-50 text-orange-700 rounded-full">
-                Step 1
-              </span>
-            </div>
+      {/* Loading / rates notice */}
+      {isLoadingPapers && (
+        <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 text-sm text-orange-900 font-medium flex items-center gap-2">
+          <span className="w-2.5 h-2.5 rounded-full bg-orange-500 animate-pulse" />
+          Loading latest paper and printing rates… price will appear shortly.
+        </div>
+      )}
+      {!isLoadingPapers && ratesFailed && (
+        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800 font-medium flex items-start gap-2">
+          <FiAlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>
+            Could not load paper rates from the server, so this price uses
+            default rates and may be wrong. Please refresh the page before
+            sending a quote.
+          </span>
+        </div>
+      )}
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+        {/* ============================ LEFT: STEPS ============================ */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* STEP 1 */}
+          <Card step={1} icon={FiTag} title="Product and size" hint="What is the customer ordering?">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Product Type
-                </label>
+              <label className="block">
+                <span className="text-xs font-bold text-slate-700 block mb-1">
+                  Product type
+                </span>
                 <select
                   value={productType}
                   onChange={(e) => setProductType(e.target.value)}
-                  className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-medium text-slate-900 focus:ring-2 focus:ring-orange-500"
+                  className={selectCls}
                 >
-                  <option value="Bill Book">Bill Book</option>
-                  <option value="Receipt Book">Receipt Book</option>
-                  <option value="Cash Memo">Cash Memo</option>
-                  <option value="Delivery Challan">Delivery Challan</option>
-                  <option value="Bilty Book">Bilty Book</option>
-                  <option value="Order Book">Order Book</option>
-                  <option value="Writing Pad">Writing Pad</option>
-                  <option value="Gumming Pad">Gumming Pad</option>
-                  <option value="Donation Receipt">Donation Receipt</option>
-                  <option value="Jagran Slip">Jagran Slip</option>
+                  {PRODUCT_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {t}
+                    </option>
+                  ))}
                 </select>
-              </div>
+              </label>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Finished Size Preset
-                </label>
+              <label className="block">
+                <span className="text-xs font-bold text-slate-700 block mb-1">
+                  All sizes
+                </span>
                 <select
                   value={sizePreset}
                   onChange={(e) => setSizePreset(e.target.value)}
-                  className="w-full text-xs bg-slate-50 border border-slate-300 rounded-lg p-2.5 font-medium text-slate-900 focus:ring-2 focus:ring-orange-500"
+                  className={selectCls}
                 >
                   {PRESET_SIZES.map((sz) => (
                     <option key={sz.id} value={sz.id}>
@@ -1602,1267 +1880,953 @@ export default function CommercialPrintCalculator({
                     </option>
                   ))}
                 </select>
+              </label>
+            </div>
+
+            <div>
+              <span className="text-xs font-bold text-slate-700 block mb-2">
+                Popular sizes
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {PRESET_SIZES.filter((s) => s.popular).map((s) => (
+                  <Pill
+                    key={s.id}
+                    active={sizePreset === s.id}
+                    onClick={() => setSizePreset(s.id)}
+                  >
+                    {s.short}
+                  </Pill>
+                ))}
+                <Pill
+                  active={sizePreset === "custom"}
+                  onClick={() => setSizePreset("custom")}
+                >
+                  Custom size
+                </Pill>
               </div>
             </div>
 
             {sizePreset === "custom" && (
-              <div className="grid grid-cols-2 gap-4 p-3.5 bg-orange-50/50 rounded-xl border border-orange-200">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Custom Width (Inches)
+              <div className="grid grid-cols-2 gap-4 p-4 bg-orange-50/60 rounded-xl border border-orange-200">
+                {[
+                  { label: "Width (inches)", v: customWidth, set: setCustomWidth, ok: customWValid },
+                  { label: "Height (inches)", v: customHeight, set: setCustomHeight, ok: customHValid },
+                ].map((f) => (
+                  <label key={f.label} className="block">
+                    <span className="text-xs font-bold text-slate-700 block mb-1">
+                      {f.label}
+                    </span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={f.v}
+                      onFocus={selectAll}
+                      onChange={(e) => DECIMAL_RE.test(e.target.value) && f.set(e.target.value)}
+                      aria-invalid={!f.ok}
+                      className={`w-full h-11 px-3 rounded-xl border text-base font-black font-mono outline-hidden focus:ring-2 ${
+                        f.ok
+                          ? "border-slate-300 focus:border-orange-500 focus:ring-orange-100"
+                          : "border-red-400 focus:ring-red-100"
+                      }`}
+                    />
+                    {!f.ok && (
+                      <span className="text-xs text-red-600 font-medium mt-1 flex items-center gap-1">
+                        <FiAlertCircle className="w-3.5 h-3.5" /> Enter 1 to 14 inches
+                      </span>
+                    )}
                   </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    max="14"
-                    value={customWidth}
-                    onChange={(e) => setCustomWidth(e.target.value)}
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg p-2 font-bold"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Custom Height (Inches)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    min="1"
-                    max="14"
-                    value={customHeight}
-                    onChange={(e) => setCustomHeight(e.target.value)}
-                    className="w-full text-xs bg-white border border-slate-300 rounded-lg p-2 font-bold"
-                  />
-                </div>
+                ))}
               </div>
             )}
-          </div>
+            <p className="text-xs text-slate-500">
+              Finished size:{" "}
+              <strong className="text-slate-800">
+                {finishedW}" × {finishedH}"
+              </strong>
+            </p>
+          </Card>
 
-          {/* STEP 2: QUANTITY & PAGES (STRICT MULTIPLES) */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FiLayers className="text-orange-600" />
-                2. Quantity &amp; Pages per Book
-              </h2>
-              <span className="text-[11px] font-semibold px-2 py-0.5 bg-orange-50 text-orange-700 rounded-full">
-                Step 2
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-              {/* QUANTITY CONTROL: MIN 10, STEP 5 */}
+          {/* STEP 2 */}
+          <Card step={2} icon={FiLayers} title="Quantity and pages" hint="Quantity in 5s, pages in 50s">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-slate-700">
-                    Quantity (Books / Pads){" "}
-                    <span className="text-rose-500">*</span>
-                  </label>
-                  <span className="text-[11px] font-semibold text-orange-600 bg-orange-50 px-2 py-0.5 rounded-md">
-                    Multiples of 5 (Min 10)
+                  <span className="text-xs font-bold text-slate-700">
+                    Number of books / pads
+                  </span>
+                  <span className="text-[11px] font-semibold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-md">
+                    Min 10 · steps of 5
                   </span>
                 </div>
-
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleQuantityStep(-5)}
-                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition-colors"
-                  >
+                  <StepBtn label="Decrease quantity by 5" disabled={normalizedQty <= 10} onClick={() => handleQuantityStep(-5)}>
                     <FiMinus className="w-4 h-4" />
-                  </button>
-
+                  </StepBtn>
                   <input
-                    type="number"
-                    min="10"
-                    step="5"
+                    type="text"
+                    inputMode="numeric"
                     value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    onBlur={(e) => {
-                      const val = Math.max(
-                        10,
-                        Math.round((Number(e.target.value) || 10) / 5) * 5,
-                      );
-                      setQuantity(val);
-                    }}
-                    className="flex-1 h-10 text-center font-bold text-sm bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500"
+                    onFocus={selectAll}
+                    onChange={(e) => /^\d{0,5}$/.test(e.target.value) && setQuantity(e.target.value)}
+                    onBlur={() => setQuantity(normalizedQty)}
+                    aria-label="Quantity"
+                    className="flex-1 min-w-0 h-11 text-center font-black text-lg font-mono bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-hidden"
                   />
-
-                  <button
-                    type="button"
-                    onClick={() => handleQuantityStep(5)}
-                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition-colors"
-                  >
+                  <StepBtn label="Increase quantity by 5" onClick={() => handleQuantityStep(5)}>
                     <FiPlus className="w-4 h-4" />
-                  </button>
+                  </StepBtn>
                 </div>
-
-                {/* Quick Selection Pills */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <div className="flex flex-wrap gap-1.5">
                   {[10, 15, 20, 25, 30, 50, 100].map((q) => (
-                    <button
-                      key={q}
-                      type="button"
-                      onClick={() => setQuantity(q)}
-                      className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                        Number(quantity) === q
-                          ? "bg-orange-600 text-white"
-                          : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                      }`}
-                    >
+                    <Pill key={q} active={normalizedQty === q} onClick={() => setQuantity(q)} className="px-3 py-1.5 text-xs">
                       {q}
-                    </button>
+                    </Pill>
                   ))}
                 </div>
               </div>
 
-              {/* PAGES PER BOOK: STEP 50 (100, 150, 200, 250...) */}
               <div className="space-y-2">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-slate-700">
-                    Pages / Sets per Book{" "}
-                    <span className="text-rose-500">*</span>
-                  </label>
+                  <span className="text-xs font-bold text-slate-700">
+                    Sets (pages) per book
+                  </span>
                   <span className="text-[11px] font-semibold text-slate-500">
-                    Increments of 50
+                    Steps of 50
                   </span>
                 </div>
-
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handlePagesStep(-50)}
-                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition-colors"
-                  >
+                  <StepBtn label="Fewer pages" disabled={Number(pagesPerBook) <= 50} onClick={() => handlePagesStep(-50)}>
                     <FiMinus className="w-4 h-4" />
-                  </button>
-
+                  </StepBtn>
                   <select
                     value={pagesPerBook}
                     onChange={(e) => setPagesPerBook(Number(e.target.value))}
-                    className="flex-1 h-10 text-center font-bold text-xs bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500"
+                    aria-label="Pages per book"
+                    className="flex-1 min-w-0 h-11 text-center font-black text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-orange-500 outline-hidden"
                   >
-                    {[50, 100, 150, 200, 250, 300, 350, 400, 500].map((pg) => (
+                    {PAGE_OPTIONS.map((pg) => (
                       <option key={pg} value={pg}>
-                        {pg} Sets / Book {pg === 100 ? "(Standard)" : ""}
+                        {pg} sets{pg === 100 ? " (standard)" : ""}
                       </option>
                     ))}
                   </select>
-
-                  <button
-                    type="button"
-                    onClick={() => handlePagesStep(50)}
-                    className="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center font-bold text-sm cursor-pointer transition-colors"
-                  >
+                  <StepBtn label="More pages" disabled={Number(pagesPerBook) >= MAX_PAGES} onClick={() => handlePagesStep(50)}>
                     <FiPlus className="w-4 h-4" />
-                  </button>
+                  </StepBtn>
                 </div>
-
-                {/* Quick Selection Pills */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <div className="flex flex-wrap gap-1.5">
                   {[100, 150, 200, 250, 300].map((pg) => (
-                    <button
-                      key={pg}
-                      type="button"
-                      onClick={() => setPagesPerBook(pg)}
-                      className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
-                        Number(pagesPerBook) === pg
-                          ? "bg-orange-600 text-white"
-                          : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                      }`}
-                    >
-                      {pg}s
-                    </button>
+                    <Pill key={pg} active={Number(pagesPerBook) === pg} onClick={() => setPagesPerBook(pg)} className="px-3 py-1.5 text-xs">
+                      {pg}
+                    </Pill>
                   ))}
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
 
-          {/* STEP 3: NUMBER OF PLIES & LAYER PAPERS (1, 2, 3, 4 PLIES) */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FiLayers className="text-orange-600" />
-                3. Number of Plies &amp; Paper Layers
-              </h2>
-              <span className="text-[11px] font-semibold px-2 py-0.5 bg-orange-50 text-orange-700 rounded-full">
-                Step 3
-              </span>
-            </div>
-
-            {/* PLY SELECTION BUTTONS: 1, 2, 3, 4 */}
+          {/* STEP 3 */}
+          <Card step={3} icon={FiLayers} title="Plies, paper and printing" hint="Set each copy of the book">
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-2">
-                Select Ply Count
-              </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { ply: 1, label: "1-Ply", desc: "Single" },
-                  { ply: 2, label: "2-Ply", desc: "Duplicate" },
-                  { ply: 3, label: "3-Ply", desc: "Triplicate" },
-                  { ply: 4, label: "4-Ply", desc: "Quadruplicate" },
-                ].map((item) => (
+              <span className="text-xs font-bold text-slate-700 block mb-2">
+                How many copies (plies)?
+              </span>
+              <div role="radiogroup" aria-label="Ply count" className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {PLY_OPTIONS.map((item) => (
                   <button
                     key={item.ply}
                     type="button"
+                    role="radio"
+                    aria-checked={plyCount === item.ply}
                     onClick={() => setPlyCount(item.ply)}
-                    className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`p-3 rounded-xl border text-center transition-all ${
                       plyCount === item.ply
                         ? "bg-orange-600 text-white border-orange-600 shadow-md ring-2 ring-orange-500/20"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-orange-50"
                     }`}
                   >
-                    <div className="font-extrabold text-sm">{item.label}</div>
-                    <div
-                      className={`text-[10px] ${plyCount === item.ply ? "text-orange-100" : "text-slate-400"}`}
-                    >
+                    <div className="font-extrabold text-base">{item.label}</div>
+                    <div className={`text-[11px] ${plyCount === item.ply ? "text-orange-100" : "text-slate-400"}`}>
                       {item.desc}
                     </div>
                   </button>
                 ))}
               </div>
-
-              {/* COMMERCIAL PAPER MULTIPLIER (1-Ply = 250, 2-Ply = 500, 3-Ply = 750, 4-Ply = 1,000) */}
-              <div className="mt-2.5 p-3 rounded-xl bg-orange-50/80 border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                <div className="text-slate-800">
-                  <span className="font-extrabold text-orange-950">
-                    {calculation.totalPagesPerPly.toLocaleString("en-IN")}{" "}
-                    Finished Pcs
-                  </span>{" "}
-                  ÷ {calculation.bestYield} yield ={" "}
-                  <span className="font-bold text-orange-900">
-                    {calculation.netRawSheets} Raw Sheets / Ply
-                  </span>
-                </div>
-                <div className="font-bold text-orange-950 bg-white px-2.5 py-1 rounded-lg border border-orange-200 shadow-2xs">
-                  Total Order:{" "}
-                  <span className="text-orange-600 font-extrabold">
-                    {calculation.totalNetRawSheetsAllPlies} Raw Sheets
-                  </span>{" "}
-                  ({calculation.netRawSheets} × {plyCount}{" "}
-                  {plyCount > 1 ? "Plies" : "Ply"})
-                </div>
-              </div>
             </div>
 
-            {/* INDIVIDUAL LAYER CARDS */}
-            <div className="space-y-3 pt-2">
-              <span className="text-xs font-bold text-slate-800 block">
-                Paper Quality &amp; Colours for Each Layer:
-              </span>
+            {availableSheetSizes.length > 1 && (
+              <label className="block p-3 bg-orange-50/60 rounded-xl border border-orange-200">
+                <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5 mb-1.5">
+                  <FiGrid className="text-orange-600 w-4 h-4" />
+                  Paper sheet size (same for all layers)
+                </span>
+                <select
+                  value={`${layer1SheetSize.width}x${layer1SheetSize.height}`}
+                  onChange={(e) => {
+                    const [w, h] = e.target.value.split("x").map(Number);
+                    handleLayer1SheetSizeChange(w, h);
+                  }}
+                  className={selectCls}
+                >
+                  {availableSheetSizes.map((s) => (
+                    <option key={s.key} value={s.key}>
+                      {s.label}
+                      {s.width === 18 && s.height === 22 ? " (Standard Mini Offset)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
 
-              {plyConfigs.slice(0, plyCount).map((ply, idx) => {
+            {plyCount > 1 && (
+              <button
+                type="button"
+                onClick={applyLayer1QualityToAll}
+                className="text-xs font-bold text-orange-700 hover:text-orange-900 underline underline-offset-2"
+              >
+                Use Layer 1 paper quality and GSM for all layers
+              </button>
+            )}
+
+            <div className="space-y-3">
+              {activePliesCfg.map((ply, idx) => {
                 const isLayerOne = idx === 0;
-                const plyCalc = calculation?.plyCalculations?.[idx];
+                const plyCalc = calculation.plyCalculations?.[idx];
                 const matchingSheet = plyCalc?.matchingSheet;
+                const selectedInks =
+                  Array.isArray(ply.inkColours) && ply.inkColours.length > 0
+                    ? ply.inkColours
+                    : [ply.inkColour || "Black"];
+                const printOn = ply.printRequired !== false;
 
                 return (
-                  <div
-                    key={idx}
-                    className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-slate-900 flex items-center gap-2">
-                        <span
-                          className={`w-3.5 h-3.5 rounded-full border ${
-                            ply.colour.toLowerCase() === "white"
-                              ? "bg-white border-slate-400"
-                              : ply.colour.toLowerCase() === "yellow"
-                                ? "bg-amber-300 border-amber-400"
-                                : ply.colour.toLowerCase() === "pink"
-                                  ? "bg-pink-300 border-pink-400"
-                                  : ply.colour.toLowerCase() === "green"
-                                    ? "bg-emerald-300 border-emerald-400"
-                                    : "bg-blue-300 border-blue-400"
-                          }`}
-                        />
-                        Layer {idx + 1}: {ply.colour} Paper{" "}
-                        {isLayerOne
-                          ? "(Original Copy)"
-                          : "(Carbonless Duplicate)"}
-                      </span>
-
-                      <div className="flex items-center gap-2">
-                        {plyCalc?.loosePrice ? (
-                          <span className="text-[10px] font-extrabold text-emerald-800 bg-emerald-100/80 px-2 py-0.5 rounded border border-emerald-300 flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-                            ₹{plyCalc.loosePrice.toFixed(2)} / loose sheet
-                          </span>
-                        ) : null}
-                        <span className="text-[10px] font-bold text-orange-800 bg-orange-100/90 px-2 py-0.5 rounded-md">
-                          {calculation.netRawSheets} raw sheets
+                  <div key={idx} className="rounded-xl border border-orange-200 bg-orange-50/30 overflow-hidden">
+                    <div className="px-4 py-2.5 bg-orange-100/60 border-b border-orange-200 flex items-center justify-between gap-2">
+                      <span className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                        <span className={`w-4 h-4 rounded-full border ${colourDot(ply.colour)}`} />
+                        Layer {idx + 1}: {ply.colour}
+                        <span className="text-xs font-semibold text-slate-500">
+                          ({LAYER_NAMES[idx]})
                         </span>
-                      </div>
+                      </span>
+                      {isManagerOrAdmin && plyCalc?.loosePrice ? (
+                        <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded border border-emerald-300">
+                          ₹{plyCalc.loosePrice.toFixed(2)} / loose sheet
+                        </span>
+                      ) : null}
                     </div>
 
-                    {/* SHEET SIZE CONTROL: LAYER 1 CONTROLS SIZE, LAYERS 2-4 ARE STRICTLY LOCKED */}
-                    {isLayerOne ? (
-                      <div className="p-2.5 bg-orange-50/70 rounded-lg border border-orange-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-800">
-                          <FiGrid className="text-orange-600 w-4 h-4" />
-                          <span>Layer 1 Raw Sheet Size (Master Size):</span>
-                        </div>
-                        <div className="flex items-center gap-2">
+                    <div className="p-4 space-y-4">
+                      {/* Manager-only exact sheet picker (shows purchase rates) */}
+                      {isManagerOrAdmin && backendSheets.length > 0 && (
+                        <label className="block">
+                          <span className="text-[11px] font-bold text-slate-600 block mb-1">
+                            Pick exact sheet from inventory (manager)
+                          </span>
                           <select
-                            value={`${layer1SheetSize.width}x${layer1SheetSize.height}`}
+                            value={matchingSheet?._id || ""}
                             onChange={(e) => {
-                              const [w, h] = e.target.value
-                                .split("x")
-                                .map(Number);
-                              handleLayer1SheetSizeChange(w, h);
+                              const found = backendSheets.find((b) => b._id === e.target.value);
+                              if (found) {
+                                if (isLayerOne) {
+                                  handleLayer1SheetSizeChange(found.rawWidthInch, found.rawHeightInch);
+                                }
+                                handleUpdatePly(idx, "paperType", found.paperType);
+                                handleUpdatePly(idx, "gsm", Number(found.gsm));
+                                if (!isLayerOne) handleUpdatePly(idx, "colour", found.colour);
+                              }
                             }}
-                            className="text-xs font-bold bg-white border border-orange-300 rounded-lg px-2.5 py-1 text-orange-950 focus:ring-2 focus:ring-orange-500"
+                            className={selectCls}
                           >
-                            {availableSheetSizes.map((s) => (
-                              <option key={s.key} value={s.key}>
-                                {s.label}{" "}
-                                {s.width === 18 && s.height === 22
-                                  ? "(Standard Mini Offset)"
-                                  : ""}
+                            <option value="">-- Choose exact sheet --</option>
+                            {getSheetsForLayer(idx)
+                              .filter((b) => (isLayerOne ? (b.colour || "").toLowerCase() === "white" : true))
+                              .map((b) => (
+                                <option key={b._id} value={b._id}>
+                                  {b.paperType} • {b.gsm} GSM • {b.colour} ({b.rawWidthInch}"×{b.rawHeightInch}") — Loose ₹
+                                  {(b.looseSheetRate ?? b.currentRate?.looseRatePerSheet ?? 0).toFixed(2)} | Ream ₹
+                                  {b.reamRate ?? b.currentRate?.reamRate ?? 0}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <label className="block">
+                          <span className="text-[11px] font-bold text-slate-600 block mb-1">
+                            Paper quality
+                          </span>
+                          <select
+                            value={ply.paperType}
+                            onChange={(e) => {
+                              const newType = e.target.value;
+                              handleUpdatePly(idx, "paperType", newType);
+                              const validGsms = getGSMsForLayerAndType(idx, newType);
+                              const nextGsm =
+                                !validGsms.includes(Number(ply.gsm)) && validGsms.length > 0
+                                  ? validGsms[0]
+                                  : Number(ply.gsm);
+                              if (nextGsm !== Number(ply.gsm)) handleUpdatePly(idx, "gsm", nextGsm);
+                              if (!isLayerOne) {
+                                const validColours = getColoursForLayerTypeAndGsm(idx, newType, nextGsm);
+                                if (validColours.length > 0 && !validColours.includes(ply.colour)) {
+                                  handleUpdatePly(idx, "colour", validColours[0]);
+                                }
+                              }
+                            }}
+                            className={selectCls}
+                          >
+                            {getPaperTypesForLayer(idx).map((pt) => (
+                              <option key={pt} value={pt}>
+                                {pt}
                               </option>
                             ))}
                           </select>
-                          <span className="text-[10px] text-orange-700 bg-orange-100 px-2 py-0.5 rounded font-bold">
-                            Locks all plies
-                          </span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="p-2 bg-slate-100/90 rounded-lg border border-slate-200 flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5 font-bold text-slate-700">
-                          <FiLock className="text-amber-600 w-3.5 h-3.5" />
-                          <span>
-                            Sheet Size: {layer1SheetSize.width}" ×{" "}
-                            {layer1SheetSize.height}"
-                          </span>
-                        </div>
-                        <span className="text-[10px] font-bold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded border border-amber-300 flex items-center gap-1">
-                          <FiLock className="w-3 h-3 text-amber-700" />
-                          Fixed with Layer 1 (Size Locked)
-                        </span>
-                      </div>
-                    )}
+                        </label>
 
-                    {/* QUICK SELECT FROM BACKEND SHEETS (Filtered strictly by Layer 1 sheet size) */}
-                    {backendSheets.length > 0 && (
-                      <div className="p-2 bg-white rounded-lg border border-orange-200 shadow-2xs space-y-1">
-                        <div className="flex items-center justify-between">
-                          <label className="text-[10px] font-bold text-slate-700 flex items-center gap-1">
-                            <span>
-                              ⚡ Quick Select from Backend Sheet Inventory (
-                              {getSheetsForLayer(idx).length} sheets in{" "}
-                              {layer1SheetSize.width}"×{layer1SheetSize.height}
-                              "):
-                            </span>
-                          </label>
-                          <span className="text-[9px] font-semibold text-slate-400">
-                            Auto-fills Quality, GSM &amp; Colour from DB
+                        <label className="block">
+                          <span className="text-[11px] font-bold text-slate-600 block mb-1">
+                            GSM (thickness)
                           </span>
-                        </div>
-                        <select
-                          value={matchingSheet?._id || ""}
-                          onChange={(e) => {
-                            const selectedId = e.target.value;
-                            const found = backendSheets.find(
-                              (b) => b._id === selectedId,
-                            );
-                            if (found) {
-                              if (isLayerOne) {
-                                handleLayer1SheetSizeChange(
-                                  found.rawWidthInch,
-                                  found.rawHeightInch,
-                                );
-                              }
-                              handleUpdatePly(
-                                idx,
-                                "paperType",
-                                found.paperType,
-                              );
-                              handleUpdatePly(idx, "gsm", Number(found.gsm));
+                          <select
+                            value={ply.gsm}
+                            onChange={(e) => {
+                              const newGsm = Number(e.target.value);
+                              handleUpdatePly(idx, "gsm", newGsm);
                               if (!isLayerOne) {
-                                handleUpdatePly(idx, "colour", found.colour);
+                                const validColours = getColoursForLayerTypeAndGsm(idx, ply.paperType, newGsm);
+                                if (validColours.length > 0 && !validColours.includes(ply.colour)) {
+                                  handleUpdatePly(idx, "colour", validColours[0]);
+                                }
                               }
-                            }
-                          }}
-                          className="w-full text-xs bg-orange-50/40 border border-orange-200 rounded-lg p-1.5 font-semibold text-slate-800 focus:ring-2 focus:ring-orange-500"
-                        >
-                          <option value="">
-                            -- Choose exact sheet from backend DB --
-                          </option>
-                          {getSheetsForLayer(idx)
-                            .filter((b) =>
-                              isLayerOne
-                                ? (b.colour || "").toLowerCase() === "white"
-                                : true,
-                            )
-                            .map((b) => (
-                              <option key={b._id} value={b._id}>
-                                {b.paperType} • {b.gsm} GSM • {b.colour} (
-                                {b.rawWidthInch}"×{b.rawHeightInch}") — Loose: ₹
-                                {(
-                                  b.looseSheetRate ??
-                                  b.currentRate?.looseRatePerSheet ??
-                                  0
-                                ).toFixed(2)}{" "}
-                                | Ream: ₹
-                                {b.reamRate ?? b.currentRate?.reamRate ?? 0}
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                      {/* Paper Quality / Type */}
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          Paper Quality{" "}
-                          <span className="text-orange-600 font-semibold">
-                            (DB)
-                          </span>
-                        </label>
-                        <select
-                          value={ply.paperType}
-                          onChange={(e) => {
-                            const newType = e.target.value;
-                            handleUpdatePly(idx, "paperType", newType);
-                            const validGsms = getGSMsForLayerAndType(
-                              idx,
-                              newType,
-                            );
-                            const nextGsm =
-                              !validGsms.includes(Number(ply.gsm)) &&
-                              validGsms.length > 0
-                                ? validGsms[0]
-                                : Number(ply.gsm);
-                            if (nextGsm !== Number(ply.gsm)) {
-                              handleUpdatePly(idx, "gsm", nextGsm);
-                            }
-                            if (!isLayerOne) {
-                              const validColours = getColoursForLayerTypeAndGsm(
-                                idx,
-                                newType,
-                                nextGsm,
-                              );
-                              if (
-                                validColours.length > 0 &&
-                                !validColours.includes(ply.colour)
-                              ) {
-                                handleUpdatePly(idx, "colour", validColours[0]);
-                              }
-                            }
-                          }}
-                          className="w-full text-xs bg-white border border-slate-300 rounded-lg p-1.5 font-medium"
-                        >
-                          {getPaperTypesForLayer(idx).map((pt) => (
-                            <option key={pt} value={pt}>
-                              {pt}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      {/* GSM */}
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          GSM{" "}
-                          <span className="text-orange-600 font-semibold">
-                            (DB)
-                          </span>
-                        </label>
-                        <select
-                          value={ply.gsm}
-                          onChange={(e) => {
-                            const newGsm = Number(e.target.value);
-                            handleUpdatePly(idx, "gsm", newGsm);
-                            if (!isLayerOne) {
-                              const validColours = getColoursForLayerTypeAndGsm(
-                                idx,
-                                ply.paperType,
-                                newGsm,
-                              );
-                              if (
-                                validColours.length > 0 &&
-                                !validColours.includes(ply.colour)
-                              ) {
-                                handleUpdatePly(idx, "colour", validColours[0]);
-                              }
-                            }
-                          }}
-                          className="w-full text-xs bg-white border border-slate-300 rounded-lg p-1.5 font-medium"
-                        >
-                          {getGSMsForLayerAndType(idx, ply.paperType).map(
-                            (g) => (
+                            }}
+                            className={selectCls}
+                          >
+                            {getGSMsForLayerAndType(idx, ply.paperType).map((g) => (
                               <option key={g} value={g}>
                                 {g} GSM
                               </option>
-                            ),
-                          )}
-                        </select>
-                      </div>
-
-                      {/* Paper Colour (Layer 1 is always White as required) */}
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          Sheet Colour{" "}
-                          <span className="text-orange-600 font-semibold">
-                            (DB)
-                          </span>
-                        </label>
-                        {isLayerOne ? (
-                          <div className="w-full text-xs bg-slate-100 border border-slate-300 rounded-lg p-1.5 font-bold text-slate-700 flex items-center justify-between">
-                            <span>White (Fixed)</span>
-                            <span className="text-[9px] text-slate-500 font-normal">
-                              Original Copy
-                            </span>
-                          </div>
-                        ) : (
-                          <select
-                            value={ply.colour}
-                            onChange={(e) =>
-                              handleUpdatePly(idx, "colour", e.target.value)
-                            }
-                            className="w-full text-xs bg-white border border-slate-300 rounded-lg p-1.5 font-medium"
-                          >
-                            {getColoursForLayerTypeAndGsm(
-                              idx,
-                              ply.paperType,
-                              ply.gsm,
-                            ).map((col) => (
-                              <option key={col} value={col}>
-                                {col}
-                              </option>
                             ))}
                           </select>
-                        )}
-                      </div>
-
-                      {/* Ink Colour (Independent 1–4 colours per layer; unique colours across layers = Masters) */}
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                          Ink Colour
                         </label>
-                        <div className="flex flex-wrap gap-1">
-                          {["Black", "Red", "Blue", "Green"].map((col) => {
-                            const selectedInks =
-                              Array.isArray(ply.inkColours) &&
-                              ply.inkColours.length > 0
-                                ? ply.inkColours
-                                : [ply.inkColour || "Black"];
-                            const isSel = selectedInks.includes(col);
-                            return (
-                              <button
-                                key={col}
-                                type="button"
-                                disabled={ply.printRequired === false}
-                                onClick={() => handleTogglePlyInk(idx, col)}
-                                className={`px-2 py-1 rounded-md text-[10px] font-bold border transition-all ${
-                                  ply.printRequired === false
-                                    ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
-                                    : isSel
-                                      ? "bg-slate-900 text-white border-slate-900 shadow-2xs"
-                                      : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-                                }`}
-                              >
-                                {col}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
 
-                    {/* Row 2: Printing Sides, Master Plate & Print Required Toggle */}
-                    <div className="pt-2.5 border-t border-slate-200/70 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                      {ply.printRequired !== false ? (
-                        <div className="flex flex-col sm:flex-row sm:items-end gap-3 flex-1">
-                          <div className="sm:w-52 shrink-0">
-                            <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                              Printing Sides (Layer {idx + 1})
-                            </label>
-                            <div className="grid grid-cols-2 gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => handleUpdatePly(idx, "printSides", "single")}
-                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
-                                  (ply.printSides || "single") === "single"
-                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
-                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-                                }`}
-                              >
-                                Front Only
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleUpdatePly(idx, "printSides", "both")}
-                                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
-                                  ply.printSides === "both"
-                                    ? "bg-orange-600 text-white border-orange-600 shadow-2xs"
-                                    : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-                                }`}
-                              >
-                                Both Sides
-                              </button>
+                        <div>
+                          <span className="text-[11px] font-bold text-slate-600 block mb-1">
+                            Paper colour
+                          </span>
+                          {isLayerOne ? (
+                            <div className="h-11 px-3 rounded-xl bg-slate-100 border border-slate-300 text-sm font-bold text-slate-700 flex items-center justify-between">
+                              White
+                              <span className="text-[11px] font-medium text-slate-500">
+                                Always white
+                              </span>
                             </div>
-                          </div>
-
-                          {idx > 0 && (
-                            <div className="flex-1 min-w-[220px]">
-                              <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">
-                                Master Plate (Design)
-                              </label>
-                              <select
-                                value={ply.masterSource || "layer_1"}
-                                onChange={(e) =>
-                                  handleUpdatePly(idx, "masterSource", e.target.value)
-                                }
-                                className="w-full text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 font-semibold text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-                              >
-                                {Array.from({ length: idx }, (_, prevIdx) => prevIdx)
-                                  .filter((prevIdx) => plyConfigs[prevIdx]?.printRequired !== false)
-                                  .map((prevIdx) => (
-                                    <option key={prevIdx} value={`layer_${prevIdx + 1}`}>
-                                      Same as Layer {prevIdx + 1} (No Extra Master)
-                                    </option>
-                                  ))}
-                                <option value="new">
-                                  Different Master (+₹{calculation.masterRate})
+                          ) : (
+                            <select
+                              value={ply.colour}
+                              onChange={(e) => handleUpdatePly(idx, "colour", e.target.value)}
+                              className={selectCls}
+                              aria-label={`Layer ${idx + 1} paper colour`}
+                            >
+                              {getColoursForLayerTypeAndGsm(idx, ply.paperType, ply.gsm).map((col) => (
+                                <option key={col} value={col}>
+                                  {col}
                                 </option>
-                              </select>
-                            </div>
+                              ))}
+                            </select>
                           )}
                         </div>
-                      ) : (
-                        <div className="text-[11px] font-semibold text-slate-400 italic sm:pb-1">
-                          Blank / No Print on Layer {idx + 1}
-                        </div>
-                      )}
+                      </div>
 
-                      <div className="flex items-center gap-2.5 sm:pb-1 shrink-0">
-                        <button
-                          type="button"
-                          role="switch"
-                          aria-checked={ply.printRequired !== false}
-                          onClick={() =>
-                            handleUpdatePly(
-                              idx,
-                              "printRequired",
-                              ply.printRequired === false,
-                            )
-                          }
-                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1 ${
-                            ply.printRequired !== false
-                              ? "bg-orange-600"
-                              : "bg-slate-300"
-                          }`}
-                        >
-                          <span
-                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                              ply.printRequired !== false
-                                ? "translate-x-4"
-                                : "translate-x-0"
-                            }`}
-                          />
-                        </button>
-                        <span
-                          onClick={() =>
-                            handleUpdatePly(
-                              idx,
-                              "printRequired",
-                              ply.printRequired === false,
-                            )
-                          }
-                          className="cursor-pointer text-xs font-semibold text-slate-700 select-none"
-                        >
-                          Print Required
-                        </span>
+                      {/* Printing */}
+                      <div className="pt-3 border-t border-orange-200/70 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="text-sm font-bold text-slate-800">
+                            Print on this layer
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold text-slate-500">
+                              {printOn ? "Yes" : "Blank"}
+                            </span>
+                            <Switch
+                              checked={printOn}
+                              label={`Print required on layer ${idx + 1}`}
+                              onChange={() => handleUpdatePly(idx, "printRequired", !printOn)}
+                            />
+                          </div>
+                        </div>
+
+                        {printOn && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <span className="text-[11px] font-bold text-slate-600 block mb-1">
+                                Printed sides
+                              </span>
+                              <div className="grid grid-cols-2 gap-1.5">
+                                {[
+                                  { v: "single", l: "Front only" },
+                                  { v: "both", l: "Both sides" },
+                                ].map((o) => (
+                                  <Pill
+                                    key={o.v}
+                                    active={(ply.printSides || "single") === o.v}
+                                    onClick={() => handleUpdatePly(idx, "printSides", o.v)}
+                                    className="text-xs py-2.5"
+                                  >
+                                    {o.l}
+                                  </Pill>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div>
+                              <span className="text-[11px] font-bold text-slate-600 block mb-1">
+                                Ink colours (pick one or more)
+                              </span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {INK_OPTIONS.map((ink) => {
+                                  const isSel = selectedInks.includes(ink.name);
+                                  return (
+                                    <button
+                                      key={ink.name}
+                                      type="button"
+                                      aria-pressed={isSel}
+                                      onClick={() => handleTogglePlyInk(idx, ink.name)}
+                                      className={`px-3 py-2 rounded-lg text-xs font-bold border flex items-center gap-1.5 transition-all ${
+                                        isSel
+                                          ? "bg-slate-900 text-white border-slate-900"
+                                          : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                                      }`}
+                                    >
+                                      <span className={`w-2.5 h-2.5 rounded-full ${ink.dot} ${isSel ? "ring-1 ring-white/70" : ""}`} />
+                                      {ink.name}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {idx > 0 && (
+                              <label className="block sm:col-span-2">
+                                <span className="text-[11px] font-bold text-slate-600 block mb-1">
+                                  Design on this layer
+                                </span>
+                                <select
+                                  value={ply.masterSource || "layer_1"}
+                                  onChange={(e) => handleUpdatePly(idx, "masterSource", e.target.value)}
+                                  className={selectCls}
+                                >
+                                  {Array.from({ length: idx }, (_, prevIdx) => prevIdx)
+                                    .filter((prevIdx) => plyConfigs[prevIdx]?.printRequired !== false)
+                                    .map((prevIdx) => (
+                                      <option key={prevIdx} value={`layer_${prevIdx + 1}`}>
+                                        Same design as Layer {prevIdx + 1}
+                                      </option>
+                                    ))}
+                                  <option value="new">
+                                    Different design (needs a new plate
+                                    {isManagerOrAdmin ? `, +₹${calculation.masterRate}` : ""})
+                                  </option>
+                                </select>
+                              </label>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </Card>
 
-          {/* STEP 4: BINDING, NUMBERING & PUNCHING */}
-          <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FiScissors className="text-orange-600" />
-                4. Binding, Numbering &amp; Punching
-              </h2>
-              <span className="text-[11px] font-semibold px-2 py-0.5 bg-orange-50 text-orange-700 rounded-full">
-                Step 4
-              </span>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-2">
-                Binding Style
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {resolvedBindingOptions.map((bind) => {
-                  const isSelected = selectedBinding === bind.id;
-                  return (
-                    <button
-                      key={bind.id}
-                      type="button"
-                      onClick={() => setSelectedBinding(bind.id)}
-                      className={`p-3 text-left rounded-xl border transition-all cursor-pointer ${
-                        isSelected
-                          ? "bg-orange-50/70 border-orange-600 ring-2 ring-orange-500/20 shadow-xs"
-                          : "bg-white border-slate-200 hover:bg-slate-50"
-                      }`}
-                    >
-                      <div className="flex justify-between items-center mb-1">
-                        <span className="text-xs font-bold text-slate-900">
-                          {bind.name}
-                        </span>
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
-                          {bind.tag}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-medium text-orange-600">
-                        ₹{bind.rate} / Book
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              {/* SERIAL NUMBERING */}
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    onClick={() => setHasNumbering(!hasNumbering)}
-                    className="text-xs font-bold text-slate-800 cursor-pointer select-none"
-                  >
-                    Serial Numbering (+₹2 / Book)
-                  </span>
+          {/* STEP 4 */}
+          <Card step={4} icon={FiScissors} title="Binding, numbering and punching">
+            <div role="radiogroup" aria-label="Binding style" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {resolvedBindingOptions.map((bind) => {
+                const isSelected = selectedBinding === bind.id;
+                return (
                   <button
+                    key={bind.id}
                     type="button"
-                    role="switch"
-                    aria-checked={hasNumbering}
-                    onClick={() => setHasNumbering(!hasNumbering)}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1 ${
-                      hasNumbering ? "bg-orange-600" : "bg-slate-300"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => setSelectedBinding(bind.id)}
+                    className={`p-3.5 text-left rounded-xl border-2 transition-all ${
+                      isSelected
+                        ? "bg-orange-50 border-orange-600 ring-2 ring-orange-500/20"
+                        : "bg-white border-slate-200 hover:bg-orange-50/40"
                     }`}
                   >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                        hasNumbering ? "translate-x-4" : "translate-x-0"
-                      }`}
-                    />
+                    <div className="flex justify-between items-start gap-2 mb-1">
+                      <span className="text-sm font-bold text-slate-900">
+                        {bind.name}
+                      </span>
+                      {isSelected && (
+                        <span className="w-5 h-5 rounded-full bg-orange-600 text-white flex items-center justify-center shrink-0">
+                          <FiCheck className="w-3.5 h-3.5" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">
+                        {bind.tag}
+                      </span>
+                      <span className="text-sm font-extrabold text-orange-700">
+                        ₹{bind.rate} / book
+                      </span>
+                    </div>
                   </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-slate-800">
+                    Serial numbering
+                    <span className="block text-xs font-semibold text-orange-700">
+                      +₹{liveMasterRates.numberingRate} / book
+                    </span>
+                  </span>
+                  <Switch checked={hasNumbering} label="Serial numbering" onChange={() => setHasNumbering(!hasNumbering)} />
                 </div>
                 {hasNumbering && (
-                  <div className="pt-2">
-                    <label className="block text-[11px] text-slate-500 mb-1">
-                      Starting Serial Number
+                  <div className="pt-1">
+                    <label className="block text-xs text-slate-600 mb-1">
+                      Starting number
                     </label>
                     <input
-                      type="number"
-                      min="1"
+                      type="text"
+                      inputMode="numeric"
                       value={startNumber}
-                      onChange={(e) => setStartNumber(e.target.value)}
-                      className="w-full text-xs bg-white border border-slate-300 rounded-lg p-2 font-mono font-bold"
+                      onFocus={selectAll}
+                      onChange={(e) => /^\d{0,9}$/.test(e.target.value) && setStartNumber(e.target.value)}
+                      onBlur={() => setStartNumber(String(parseInt(startNumber, 10) || 1))}
+                      className="w-full h-11 px-3 text-base bg-white border border-slate-300 rounded-xl font-mono font-black focus:ring-2 focus:ring-orange-500 outline-hidden"
                     />
-                    <span className="text-[10px] text-slate-400 mt-1 block">
-                      Range: {calculation.numberingRange}
+                    <span className="text-xs text-slate-500 mt-1 block">
+                      Will run: <strong className="font-mono">{calculation.numberingRange}</strong>
                     </span>
                   </div>
                 )}
               </div>
 
-              {/* PUNCHING / PERFORATION */}
-              <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 space-y-2">
+              <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/60 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span
-                    onClick={() => setHasPunching(!hasPunching)}
-                    className="text-xs font-bold text-slate-800 cursor-pointer select-none"
-                  >
-                    Punching / Perforation (+₹2 / Book)
+                  <span className="text-sm font-bold text-slate-800">
+                    Punching / perforation
+                    <span className="block text-xs font-semibold text-orange-700">
+                      +₹{liveMasterRates.punchingRate} / book
+                    </span>
                   </span>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={hasPunching}
-                    onClick={() => setHasPunching(!hasPunching)}
-                    className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-1 ${
-                      hasPunching ? "bg-orange-600" : "bg-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                        hasPunching ? "translate-x-4" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
+                  <Switch checked={hasPunching} label="Punching" onChange={() => setHasPunching(!hasPunching)} />
                 </div>
-                <p className="text-[11px] text-slate-500 leading-tight">
-                  Tear-off line perforation along the margin across all plies.
+                <p className="text-xs text-slate-500 leading-snug">
+                  Tear-off line along the margin across all plies.
                 </p>
               </div>
             </div>
-          </div>
+          </Card>
+
+          {/* STEP 5 */}
+          <Card step={5} icon={FiUser} title="Customer and final price" hint="Customer details are optional">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="block text-xs font-medium text-slate-600">
+                Customer name
+                <div className="relative mt-1">
+                  <FiUser className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                    placeholder="e.g. Rakesh Sharma"
+                    className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:border-orange-500 outline-hidden"
+                  />
+                </div>
+              </label>
+              <label className="block text-xs font-medium text-slate-600">
+                Company
+                <input
+                  type="text"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  placeholder="Shop / company name"
+                  className="mt-1 w-full h-11 px-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:border-orange-500 outline-hidden"
+                />
+              </label>
+              <label className="block text-xs font-medium text-slate-600">
+                Phone
+                <div className="relative mt-1">
+                  <FiPhone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                  <input
+                    type="text"
+                    inputMode="tel"
+                    value={clientPhone}
+                    onChange={(e) => setClientPhone(e.target.value)}
+                    placeholder="98765 43210"
+                    className="w-full h-11 pl-9 pr-3 rounded-xl border border-slate-300 text-sm font-medium text-slate-900 focus:border-orange-500 outline-hidden"
+                  />
+                </div>
+              </label>
+            </div>
+
+            <div className="p-4 rounded-xl bg-orange-50/60 border border-orange-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-sm font-extrabold text-slate-900 block">
+                    Final price for customer
+                  </span>
+                  <span className="text-xs text-slate-600">
+                    Standard price: <strong className="font-mono">{inr(standardPrice)}</strong>. Type a different amount if you agree a new price.
+                  </span>
+                </div>
+                {priceOverridden && (
+                  <button
+                    type="button"
+                    onClick={() => setManualSellingPrice("")}
+                    className="text-xs font-bold text-orange-700 hover:text-orange-900"
+                  >
+                    Reset to standard
+                  </button>
+                )}
+              </div>
+              <div className="relative max-w-xs">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-base font-black text-slate-400">₹</span>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={manualSellingPrice}
+                  onFocus={selectAll}
+                  onChange={(e) => /^\d{0,9}$/.test(e.target.value) && setManualSellingPrice(e.target.value)}
+                  placeholder={String(standardPrice)}
+                  aria-label="Final price for customer"
+                  className="w-full h-12 pl-8 pr-3 rounded-xl border-2 border-orange-300 bg-white text-lg font-black font-mono text-slate-900 focus:border-orange-600 outline-hidden"
+                />
+              </div>
+
+              {priceOverridden && priceDiff < 0 && !belowMinimum && (
+                <p className="text-sm font-semibold text-orange-800">
+                  Discount of {inr(-priceDiff)} ({diffPercent.toFixed(1)}%) from standard price.
+                </p>
+              )}
+              {priceOverridden && priceDiff > 0 && (
+                <p className="text-sm font-semibold text-emerald-700">
+                  {inr(priceDiff)} above standard price.
+                </p>
+              )}
+              {belowMinimum && (
+                <p className="flex items-start gap-1.5 text-sm font-bold text-red-700">
+                  <FiAlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                  {isManagerOrAdmin || ALLOW_BELOW_MINIMUM_FOR_SALES
+                    ? "This price is below the production cost."
+                    : "This price is below the approved minimum. Please raise it or ask your manager to approve."}
+                </p>
+              )}
+            </div>
+          </Card>
         </div>
 
-        {/* RIGHT COLUMN: REAL-TIME COMMERCIALS & ORDERS (5 COLS) */}
-        <div className="lg:col-span-4 space-y-6">
-          {/* SHEET OPTIMIZATION (Confidential to Manager/Admin) */}
-          {isManagerOrAdmin ? (
-            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <FiGrid className="text-orange-600" />
-                  Auto-Selected Optimal Raw Sheet
-                </span>
-                <span className="text-orange-600 font-extrabold text-xs">
-                  {calculation.bestYield} Pcs / Sheet
-                </span>
-              </h3>
-
-              <div className="p-4 bg-slate-950 rounded-xl flex flex-col items-center justify-center border border-slate-800 space-y-3">
-                <div className="text-center space-y-1">
-                  <div className="text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 flex-wrap">
-                    <span>
-                      Best Cut:{" "}
-                      {calculation.cuttingSheetDimensions?.width || rawW}" ×{" "}
-                      {calculation.cuttingSheetDimensions?.height || rawH}"
-                    </span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded font-extrabold uppercase ${
-                        calculation.selectedLayout === "combination"
-                          ? "bg-purple-900/80 text-purple-300 border border-purple-700"
-                          : "bg-orange-950 text-orange-400 border border-orange-800"
-                      }`}
-                    >
-                      {calculation.selectedLayout === "combination"
-                        ? "Combination Layout"
-                        : `${calculation.selectedLayout} layout`}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-slate-400">
-                    Maximized Yield:{" "}
-                    <strong className="text-orange-400 font-bold">
-                      {calculation.bestYield} Pcs / Sheet
-                    </strong>{" "}
-                    ({calculation.efficiency || 0}% Sheet Utilization)
-                  </div>
-                </div>
-
-                {/* Proportional Sheet Cutting Visualizer matching Image 1 */}
-                <div className="w-full max-w-sm bg-slate-900/90 rounded-xl p-3 border border-slate-800 relative">
-                  {/* Sheet Dimension Header */}
-                  <div className="flex justify-between items-center text-[10px] font-mono text-emerald-400 mb-1 px-1">
-                    <span>
-                      ↔ Width:{" "}
-                      {calculation.cuttingSheetDimensions?.width || rawW} Inch
-                    </span>
-                    <span>
-                      ↕ Height:{" "}
-                      {calculation.cuttingSheetDimensions?.height || rawH} Inch
-                    </span>
-                  </div>
-
-                  {/* Proportional Sheet Canvas Area */}
-                  <div
-                    className="relative w-full bg-[#111c33] rounded-lg border-2 border-dashed border-slate-600 overflow-hidden shadow-inner my-1"
-                    style={{
-                      aspectRatio: `${(calculation.cuttingSheetDimensions?.width || rawW) / (calculation.cuttingSheetDimensions?.height || rawH)}`,
-                      minHeight: "180px",
-                      maxHeight: "260px",
-                    }}
-                  >
-                    {/* Rendered Individual Cards */}
-                    {(calculation.cards || []).map((card) => (
-                      <div
-                        key={card.num}
-                        className={`absolute border rounded flex flex-col items-center justify-center p-0.5 transition-all shadow-xs overflow-hidden ${
-                          card.orientation === "vertical"
-                            ? "bg-emerald-900/60 border-emerald-500/80 text-emerald-300"
-                            : "bg-sky-900/60 border-sky-500/80 text-sky-300"
-                        }`}
-                        style={{
-                          left: `${card.xPct}%`,
-                          top: `${card.yPct}%`,
-                          width: `${card.wPct}%`,
-                          height: `${card.hPct}%`,
-                        }}
-                      >
-                        <span className="text-[10px] sm:text-xs font-black font-mono leading-tight">
-                          Card #{card.num}
-                        </span>
-                        <span className="text-[8px] sm:text-[9px] opacity-85 font-mono leading-none mt-0.5 whitespace-nowrap">
-                          {card.dims}
-                        </span>
-                      </div>
-                    ))}
-
-                    {/* Unused Waste Watermark Indicator */}
-                    <div className="absolute right-1 bottom-1 text-[8px] text-amber-500/70 font-mono uppercase tracking-wider pointer-events-none select-none bg-black/60 px-1.5 py-0.5 rounded border border-amber-900/40">
-                      Offcut / Waste
-                    </div>
-                  </div>
-
-                  {/* Block / Section Legend */}
-                  {calculation.blocks && calculation.blocks.length > 1 && (
-                    <div className="flex flex-wrap items-center justify-center gap-3 mt-2 text-[10px]">
-                      {calculation.blocks.map((b, i) => (
-                        <div key={i} className="flex items-center gap-1.5">
-                          <span
-                            className={`w-2.5 h-2.5 rounded-xs border ${
-                              b.orientation === "vertical"
-                                ? "bg-emerald-500/40 border-emerald-400"
-                                : "bg-sky-500/40 border-sky-400"
-                            }`}
-                          />
-                          <span className="text-slate-300">
-                            {b.id}: <strong>{b.count} Pcs</strong> ({b.itemW}" ×{" "}
-                            {b.itemH}")
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                  <span>
-                    Finished Size:{" "}
-                    <strong>
-                      {finishedW}" × {finishedH}"
-                    </strong>
-                  </span>
-                  <span>•</span>
-                  <span>Zero Cutting Margin</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center text-xs">
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">
-                    Net Sheets / Ply
-                  </span>
-                  <span className="font-bold text-slate-900">
-                    {calculation.netRawSheets}
-                  </span>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">
-                    Wastage / Layer
-                  </span>
-                  <span className="font-bold text-amber-600">
-                    +{calculation.wastage} Sheets
-                  </span>
-                </div>
-                <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
-                  <span className="text-[10px] text-slate-500 block">
-                    Total Sheets / Ply
-                  </span>
-                  <span className="font-bold text-slate-900">
-                    {calculation.grossRawSheets}
-                  </span>
-                </div>
-              </div>
-
-              {/* Total Order Raw Sheets across All Plies (1-ply=250, 2-ply=500, 3-ply=750, 4-ply=1000) */}
-              <div className="p-3 bg-orange-50/70 rounded-xl border border-orange-200 space-y-2 text-xs">
-                <div className="flex justify-between items-center font-bold text-orange-950">
-                  <span>Total Order Raw Sheets ({plyCount}-Ply):</span>
-                  <span className="text-sm font-extrabold text-orange-600">
-                    {calculation.totalGrossRawSheetsAllPlies} Sheets (
-                    {calculation.totalNetRawSheetsAllPlies} Net +{" "}
-                    {calculation.wastage * plyCount} Wastage)
-                  </span>
-                </div>
-                <div className="text-[11px] text-slate-600 divide-y divide-orange-100">
-                  {calculation.plyCalculations.map((p, idx) => (
-                    <div key={idx} className="flex justify-between py-1">
-                      <span className="font-medium text-slate-700">
-                        • Layer {idx + 1} ({p.colour}):
-                      </span>
-                      <span className="font-bold text-slate-900">
-                        {p.netRawSheets} net (+{p.wastage} wastage ={" "}
-                        {p.grossRawSheets} gross)
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Paper Purchasing Cost Breakdown (500s @ Rim Price, remainder @ Loose Price) */}
-              <div className="p-3 bg-white rounded-xl border border-slate-200 space-y-2 text-xs">
-                <div className="flex justify-between items-center font-bold text-slate-900 border-b border-slate-100 pb-1.5">
-                  <span className="flex items-center gap-1.5 text-slate-800">
-                    <FiTag className="text-orange-600 w-3.5 h-3.5" />
-                    Paper Purchase Breakdown (Ream &amp; Loose):
-                  </span>
-                  <span className="font-extrabold text-orange-600">
-                    Total: ₹{calculation.totalPaperCost}
-                  </span>
-                </div>
-                <div className="space-y-2 text-[11px]">
-                  {calculation.paperPurchasingBreakdown?.map((item, idx) => (
-                    <div
-                      key={idx}
-                      className="p-2 bg-slate-50/80 rounded-lg border border-slate-200/80 space-y-1"
-                    >
-                      <div className="flex justify-between font-bold text-slate-800">
-                        <span>{item.label}:</span>
-                        <span className="font-black text-slate-900">
-                          ₹{item.groupCost}
-                        </span>
-                      </div>
-                      <div className="flex justify-between items-center text-[10px] text-slate-600">
-                        <span>
-                          {item.fullReams > 0 && (
-                            <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200 mr-1">
-                              {item.fullReams} Ream ({item.fullReams * 500}{" "}
-                              sheets) @ ₹{item.reamRate}
-                            </span>
-                          )}
-                          {item.remainingLooseSheets > 0 && (
-                            <span className="font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                              {item.remainingLooseSheets} Loose sheets @ ₹
-                              {item.loosePrice}
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-[10px] text-slate-400 font-mono">
-                          {item.totalSheets} Total
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          ) : (
-            /* Order Specifications Summary for Salesperson */
-            <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-3">
-              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <FiBookOpen className="text-orange-600" />
-                  Order Specifications
-                </span>
-                <span className="text-orange-600 font-extrabold text-xs">
-                  {quantity} Books
-                </span>
-              </h3>
-              <div className="space-y-2 text-xs text-slate-600">
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Product:</span>
-                  <span className="font-bold text-slate-900">
-                    {productType}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Finished Size:</span>
-                  <span className="font-bold text-slate-900">
-                    {finishedW}" × {finishedH}"
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Volume:</span>
-                  <span className="font-bold text-slate-900">
-                    {quantity} Books × {pagesPerBook} Sets
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Plies:</span>
-                  <span className="font-bold text-slate-900">
-                    {plyCount} Ply (
-                    {calculation.plyCalculations
-                      .map((p) => p.colour)
-                      .join(" + ")}
-                    )
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Printing:</span>
-                  <span className="font-bold text-slate-900">
-                    {printSides === "both"
-                      ? "Front & Back (Both Sides)"
-                      : "Front Side Only"}
-                  </span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Binding:</span>
-                  <span className="font-bold text-slate-900">
-                    {activeBindingObj.name}
-                  </span>
-                </div>
-                {hasNumbering && (
-                  <div className="flex justify-between py-1.5 border-b border-slate-100">
-                    <span className="text-slate-500">Serial Numbering:</span>
-                    <span className="font-bold text-slate-900">
-                      {calculation.numberingRange}
-                    </span>
-                  </div>
-                )}
-                {hasPunching && (
-                  <div className="flex justify-between py-1.5 border-b border-slate-100">
-                    <span className="text-slate-500">
-                      Punching / Perforation:
-                    </span>
-                    <span className="font-bold text-emerald-600">Included</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* FINANCIAL SUMMARY & BARGAINING PANEL */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="p-5 bg-gradient-to-br from-slate-900 to-slate-800 text-white space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-orange-400">
-                Vendor Cost &amp; Pricing
+        {/* ============================ RIGHT: SUMMARY ============================ */}
+        <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-6">
+          {/* Price card */}
+          <section className="bg-white rounded-2xl border border-orange-200 shadow-sm overflow-hidden">
+            <div className="p-5 bg-linear-to-br from-orange-600 to-orange-500 text-white">
+              <span className="text-xs font-bold uppercase tracking-wider text-orange-100">
+                Quotation total
               </span>
-              <div className="flex justify-between items-baseline">
-                <div>
-                  <h4 className="text-2xl font-black text-white">
-                    ₹{calculation.grandTotal.toLocaleString("en-IN")}
-                  </h4>
-                  <span className="text-xs text-slate-400">
-                    Vendor Production Cost (0% Margin)
-                  </span>
-                </div>
+              <div className="flex items-end justify-between gap-3 mt-1">
+                <h4 className="text-3xl font-black font-mono">
+                  {pricingReady ? inr(calculation.grandTotal) : "…"}
+                </h4>
                 <div className="text-right">
-                  <span className="text-xs text-slate-400 block">
-                    Unit Cost
-                  </span>
-                  <span className="text-sm font-bold text-orange-400">
-                    ₹
-                    {Math.round(
-                      calculation.finalSellingPrice / calculation.qty,
-                    )}{" "}
-                    / Book
+                  <span className="text-xs text-orange-100 block">Per book</span>
+                  <span className="text-base font-extrabold font-mono">
+                    {pricingReady ? inr(perBook) : "…"}
                   </span>
                 </div>
               </div>
+              {priceOverridden && (
+                <span className="text-xs text-orange-100 block mt-2">
+                  Custom price (standard {inr(standardPrice)})
+                </span>
+              )}
             </div>
 
-            {/* MANAGER / ADMIN PRODUCTION AUDIT (CONFIDENTIAL FIREWALL) */}
-            {isManagerOrAdmin && (
-              <div className="p-4 bg-amber-50/70 border-t border-amber-200 space-y-2.5">
-                <div className="flex items-center justify-between text-xs font-bold text-amber-900">
-                  <span className="flex items-center gap-1.5">
-                    <FiShield className="w-4 h-4 text-amber-600" />
-                    Manager Production Audit (Confidential)
-                  </span>
+            <div className="p-5 space-y-2 text-sm">
+              <SummaryRow label="Product" value={productType} />
+              <SummaryRow label="Size" value={`${finishedW}" × ${finishedH}"`} />
+              <SummaryRow label="Quantity" value={`${calculation.qty} books × ${calculation.pages} sets`} />
+              <div className="flex justify-between gap-3 py-1.5 border-b border-slate-100">
+                <span className="text-slate-500">Plies</span>
+                <span className="font-bold text-slate-900 text-right flex items-center gap-1.5 flex-wrap justify-end">
+                  {plyCount} ply
+                  {calculation.plyCalculations.map((p, i) => (
+                    <span key={i} className={`w-3.5 h-3.5 rounded-full border ${colourDot(p.colour)}`} title={p.colour} />
+                  ))}
+                </span>
+              </div>
+              <SummaryRow label="Printing" value={printingSummary} small />
+              <SummaryRow label="Binding" value={activeBindingObj.name} small />
+              {hasNumbering && <SummaryRow label="Numbering" value={calculation.numberingRange} mono />}
+              {hasPunching && <SummaryRow label="Punching" value="Included" />}
+            </div>
+
+            <div className="p-5 pt-0 space-y-3">
+              {salesBlocked && (
+                <div className="p-2.5 bg-red-50 border border-red-200 rounded-lg text-red-700 text-xs font-bold flex items-start gap-1.5">
+                  <FiAlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  Raise the final price to continue.
+                </div>
+              )}
+              <div className="hidden lg:grid grid-cols-1 gap-2.5">{actionButtons(false)}</div>
+              {actionError && (
+                <p className="text-xs font-medium text-red-600">{actionError}</p>
+              )}
+            </div>
+          </section>
+
+          {/* Manager / admin only */}
+          {isManagerOrAdmin && (
+            <section className="bg-white rounded-2xl border border-amber-300 shadow-xs overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowMgrDetails((s) => !s)}
+                aria-expanded={showMgrDetails}
+                className="w-full px-5 py-3.5 flex items-center justify-between gap-2 bg-amber-50 text-left"
+              >
+                <span className="flex items-center gap-2 text-sm font-extrabold text-amber-950">
+                  <FiShield className="w-4 h-4 text-amber-600" />
+                  Manager view (confidential)
+                </span>
+                <span className="flex items-center gap-2">
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
-                      calculation.isLossMaking
-                        ? "bg-rose-100 text-rose-700"
-                        : "bg-emerald-100 text-emerald-800"
+                    className={`px-2 py-0.5 rounded text-[11px] font-extrabold ${
+                      calculation.isLossMaking ? "bg-rose-100 text-rose-700" : "bg-emerald-100 text-emerald-800"
                     }`}
                   >
-                    {calculation.profitMarginPercent}% Margin
+                    {calculation.profitMarginPercent}% margin
                   </span>
+                  <FiChevronDown className={`w-4 h-4 text-amber-700 transition-transform ${showMgrDetails ? "rotate-180" : ""}`} />
+                </span>
+              </button>
+
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <MiniStat label="Paper cost" value={inr(calculation.totalPaperCost)} />
+                  <MiniStat
+                    label={`Plates (${calculation.masterCount} × ₹${calculation.masterRate})`}
+                    value={inr(calculation.masterCost)}
+                    sub={
+                      calculation.uniqueInkColoursCount === 1
+                        ? "Same ink across plies"
+                        : `${calculation.uniqueInkColoursCount} unique inks`
+                    }
+                  />
+                  <MiniStat
+                    label={`Runs (${calculation.totalRuns} × ${calculation.slabCount} slab × ₹${calculation.runRate})`}
+                    value={inr(calculation.totalOffsetRunCost)}
+                  />
+                  <MiniStat label="Binding & finishing" value={inr(calculation.totalFinishingCost)} />
+                  <MiniStat label="Transportation" value={inr(calculation.transportationCost)} icon={<FiTruck className="w-3 h-3" />} />
+                  <MiniStat label="Total vendor cost" value={inr(calculation.totalVendorCost)} strong />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-[11px] pt-1">
-                  <div>
-                    <span className="text-slate-500 block">
-                      Total Paper Cost:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{calculation.totalPaperCost}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Master Plates ({calculation.masterCount} × ₹
-                      {calculation.masterRate}):
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{calculation.masterCost}
-                    </span>
-                    <span className="text-[10px] text-slate-500 block">
-                      {calculation.uniqueInkColoursCount === 1
-                        ? `Same ink colour across plies (1 Master ₹${calculation.masterRate})`
-                        : `${calculation.uniqueInkColoursCount} unique ink colours (${calculation.uniqueInkColoursCount} Masters)`}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Offset Runs ({calculation.totalRuns} runs ×{" "}
-                      {calculation.slabCount} slab × ₹{calculation.runRate}):
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{calculation.totalOffsetRunCost}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Binding &amp; Finishing:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{calculation.totalFinishingCost}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block flex items-center gap-1">
-                      <FiTruck className="w-3 h-3 text-slate-400" />{" "}
-                      Transportation:
-                    </span>
-                    <span className="font-bold text-slate-900">
-                      ₹{calculation.transportationCost}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-slate-500 block">
-                      Total Vendor Cost:
-                    </span>
-                    <span className="font-extrabold text-slate-900">
-                      ₹{calculation.totalVendorCost}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-amber-200 flex justify-between items-center text-xs">
-                  <span className="font-bold text-amber-950">
-                    Net Company Profit:
-                  </span>
-                  <span
-                    className={`font-black ${
-                      calculation.netProfit >= 0
-                        ? "text-emerald-700"
-                        : "text-rose-700"
-                    }`}
-                  >
-                    ₹{calculation.netProfit.toLocaleString("en-IN")}
+                <div className="pt-3 border-t border-amber-200 flex justify-between items-center text-sm">
+                  <span className="font-bold text-amber-950">Net company profit</span>
+                  <span className={`font-black ${calculation.netProfit >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                    {inr(calculation.netProfit)}
                   </span>
                 </div>
-
-                {calculation.isLossMaking && (
-                  <div className="p-2 bg-rose-50 border border-rose-200 rounded-lg text-rose-700 text-[10px] font-bold flex items-center gap-1.5 mt-2">
-                    <FiAlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    Warning: Selling price is below vendor production cost!
-                  </div>
-                )}
 
                 <button
                   type="button"
                   onClick={handleDownloadVendorJobCardPdf}
                   disabled={isGeneratingPdf}
-                  className="w-full mt-2 py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                  className="w-full py-3 px-3 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <FiDownload className="w-4 h-4 text-orange-400" />
-                  {isGeneratingPdf
-                    ? "Generating Job Card..."
-                    : "Download Vendor Job Card PDF"}
+                  {isGeneratingPdf ? "Creating job card…" : "Download vendor job card PDF"}
                 </button>
+
+                {showMgrDetails && (
+                  <div className="space-y-4 pt-2">
+                    {/* Cutting layout */}
+                    <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-3">
+                      <div className="text-center space-y-1">
+                        <div className="text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 flex-wrap">
+                          <span>
+                            Best cut: {calculation.cuttingSheetDimensions?.width}" × {calculation.cuttingSheetDimensions?.height}"
+                          </span>
+                          <span
+                            className={`text-[10px] px-2 py-0.5 rounded font-extrabold uppercase ${
+                              calculation.selectedLayout === "combination"
+                                ? "bg-purple-900/80 text-purple-300 border border-purple-700"
+                                : "bg-orange-950 text-orange-400 border border-orange-800"
+                            }`}
+                          >
+                            {calculation.selectedLayout === "combination" ? "Combination" : `${calculation.selectedLayout}`}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          <strong className="text-orange-400">{calculation.bestYield} pcs / sheet</strong> · {calculation.efficiency || 0}% utilisation
+                        </div>
+                      </div>
+
+                      <div
+                        className="relative w-full bg-[#111c33] rounded-lg border-2 border-dashed border-slate-600 overflow-hidden"
+                        style={{
+                          aspectRatio: `${(calculation.cuttingSheetDimensions?.width || 18) / (calculation.cuttingSheetDimensions?.height || 22)}`,
+                          minHeight: "160px",
+                          maxHeight: "260px",
+                        }}
+                      >
+                        {(calculation.cards || []).map((card) => (
+                          <div
+                            key={card.num}
+                            className={`absolute border rounded flex flex-col items-center justify-center p-0.5 overflow-hidden ${
+                              card.orientation === "vertical"
+                                ? "bg-emerald-900/60 border-emerald-500/80 text-emerald-300"
+                                : "bg-sky-900/60 border-sky-500/80 text-sky-300"
+                            }`}
+                            style={{
+                              left: `${card.xPct}%`,
+                              top: `${card.yPct}%`,
+                              width: `${card.wPct}%`,
+                              height: `${card.hPct}%`,
+                            }}
+                          >
+                            <span className="text-[10px] font-black font-mono leading-tight">#{card.num}</span>
+                            <span className="text-[8px] opacity-85 font-mono leading-none mt-0.5 whitespace-nowrap">{card.dims}</span>
+                          </div>
+                        ))}
+                      </div>
+
+                      {calculation.blocks && calculation.blocks.length > 1 && (
+                        <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] text-slate-300">
+                          {calculation.blocks.map((b, i) => (
+                            <span key={i}>
+                              {b.id}: <strong>{b.count} pcs</strong> ({b.itemW}" × {b.itemH}")
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Sheet counts */}
+                    <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <span className="text-[10px] text-slate-500 block">Net sheets / ply</span>
+                        <span className="font-bold text-slate-900">{calculation.netRawSheets}</span>
+                      </div>
+                      <div className="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <span className="text-[10px] text-slate-500 block">Wastage (total)</span>
+                        <span className="font-bold text-amber-600">+{calculation.wastage}</span>
+                      </div>
+                      <div className="p-2.5 bg-orange-50 rounded-lg border border-orange-200">
+                        <span className="text-[10px] text-slate-500 block">Total sheets</span>
+                        <span className="font-bold text-orange-700">{calculation.totalGrossRawSheetsAllPlies}</span>
+                      </div>
+                    </div>
+
+                    <div className="text-[11px] text-slate-600 divide-y divide-orange-100 p-3 bg-orange-50/60 rounded-xl border border-orange-200">
+                      {calculation.plyCalculations.map((p, idx) => (
+                        <div key={idx} className="flex justify-between py-1">
+                          <span className="font-medium text-slate-700">
+                            Layer {idx + 1} ({p.colour})
+                          </span>
+                          <span className="font-bold text-slate-900">
+                            {p.netRawSheets} net +{p.wastage} wastage
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Paper purchasing */}
+                    <div className="space-y-2 text-[11px]">
+                      <div className="flex justify-between items-center font-bold text-slate-900 border-b border-slate-100 pb-1.5">
+                        <span className="flex items-center gap-1.5">
+                          <FiTag className="text-orange-600 w-3.5 h-3.5" />
+                          Paper purchase (ream & loose)
+                        </span>
+                        <span className="font-extrabold text-orange-600">{inr(calculation.totalPaperCost)}</span>
+                      </div>
+                      {calculation.paperPurchasingBreakdown?.map((item, idx) => (
+                        <div key={idx} className="p-2 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+                          <div className="flex justify-between font-bold text-slate-800">
+                            <span>{item.label}</span>
+                            <span className="font-black">{inr(item.groupCost)}</span>
+                          </div>
+                          <div className="flex justify-between items-center text-[10px] text-slate-600 gap-2">
+                            <span className="flex flex-wrap gap-1">
+                              {item.fullReams > 0 && (
+                                <span className="font-semibold text-emerald-800 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                                  {item.fullReams} ream ({item.fullReams * 500}) @ ₹{item.reamRate}
+                                </span>
+                              )}
+                              {item.remainingLooseSheets > 0 && (
+                                <span className="font-semibold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                                  {item.remainingLooseSheets} loose @ ₹{item.loosePrice}
+                                </span>
+                              )}
+                            </span>
+                            <span className="font-mono text-slate-400">{item.totalSheets} total</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
+            </section>
+          )}
         </div>
       </div>
+
+      {/* Mobile / tablet sticky action bar */}
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-orange-200 px-4 py-3 shadow-[0_-4px_16px_rgba(15,23,42,0.08)]">
+        <div className="max-w-3xl mx-auto flex items-center gap-3">
+          <div className="shrink-0">
+            <span className="block text-[11px] font-semibold text-slate-500">Total</span>
+            <span className="block text-lg font-black text-orange-700 font-mono leading-tight">
+              {pricingReady ? inr(calculation.grandTotal) : "…"}
+            </span>
+          </div>
+          <div className="flex-1 grid grid-cols-[1fr_auto] gap-2">{actionButtons(true)}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------ Helper views ------------------------------ */
+
+function SummaryRow({ label, value, small, mono }) {
+  return (
+    <div className="flex justify-between gap-3 py-1.5 border-b border-slate-100 last:border-0">
+      <span className="text-slate-500 shrink-0">{label}</span>
+      <span
+        className={`font-bold text-slate-900 text-right ${small ? "text-xs" : ""} ${mono ? "font-mono" : ""}`}
+      >
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function MiniStat({ label, value, sub, strong, icon }) {
+  return (
+    <div>
+      <span className="text-slate-500 block leading-snug flex items-center gap-1">
+        {icon}
+        {label}
+      </span>
+      <span className={`${strong ? "font-extrabold" : "font-bold"} text-slate-900`}>
+        {value}
+      </span>
+      {sub && <span className="text-[10px] text-slate-500 block">{sub}</span>}
     </div>
   );
 }

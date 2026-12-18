@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import AdminLayout from "./AdminLayout";
+import StickerRatesTab from "@/components/admin/StickerRatesTab";
 import { useAuth } from "@/context/AuthContext";
 import {
   fetchPaperMastersApi,
@@ -37,6 +38,7 @@ import {
   FiAlertCircle,
   FiInfo,
   FiFilter,
+  FiTag,
 } from "react-icons/fi";
 
 export default function PrintingRatesManager() {
@@ -810,6 +812,18 @@ export default function PrintingRatesManager() {
             <FiGrid className="w-4 h-4 text-orange-500" />
             <span>Book Sizes ({bookSizes.length})</span>
           </button>
+
+          <button
+            onClick={() => setActiveTab("stickers")}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+              activeTab === "stickers"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200"
+            }`}
+          >
+            <FiTag className="w-4 h-4 text-orange-500" />
+            <span>Sticker / Label / Card Rates</span>
+          </button>
         </div>
 
         {/* ============================================================== */}
@@ -1385,6 +1399,21 @@ export default function PrintingRatesManager() {
               </div>
             ))}
           </div>
+        )}
+
+        {activeTab === "stickers" && (
+          <StickerRatesTab
+            token={token}
+            onNotify={(type, msg) => {
+              if (type === "error") {
+                setError(msg);
+                setSuccessMsg("");
+              } else {
+                setSuccessMsg(msg);
+                setError("");
+              }
+            }}
+          />
         )}
 
         {/* ============================================================== */}
