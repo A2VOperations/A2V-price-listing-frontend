@@ -462,10 +462,8 @@ export default function StickerCalculator({ product }) {
 
   const doesNotFit = currentYield.total === 0;
 
-  // Compute yield + sheet rate for both 13x19 and 12x18 (pinned sheet size cards)
+  // Compute yield + base sheet rate for both 13x19 and 12x18
   const sheetOptions = useMemo(() => {
-    const activePlotter = PLOTTERS.find((p) => p.id === plotter) || PLOTTERS[0];
-    const lam = LAMINATIONS.find((l) => l.id === selectedLaminationId) || LAMINATIONS[0];
     const selectedTypeName = activeSheetRateDoc?.sheetType;
 
     return SHEET_SIZES.map((sheet) => {
@@ -491,12 +489,6 @@ export default function StickerCalculator({ product }) {
       const hasClient = slab && slab.clientRate !== null && slab.clientRate !== undefined;
       const clientBase = hasClient ? Number(slab.clientRate) : 0;
       const a2vBase = slab ? Number(slab.a2vRate) || 0 : 0;
-      const bleed = bleedRequired ? (sheetsForSize <= 12 ? 3 : 6) : 0;
-      const addOns = bleed + activePlotter.price + lam.price;
-
-      const clientPerSheet = clientBase + addOns;
-      const a2vPerSheet = a2vBase + addOns;
-      const perPiece = best > 0 ? clientPerSheet / best : null;
 
       return {
         ...sheet,
@@ -505,9 +497,6 @@ export default function StickerCalculator({ product }) {
         hasClient,
         clientBase,
         a2vBase,
-        clientPerSheet,
-        a2vPerSheet,
-        perPiece,
       };
     });
   }, [
@@ -521,9 +510,6 @@ export default function StickerCalculator({ product }) {
     calcMode,
     targetStickerCount,
     targetSheetCount,
-    bleedRequired,
-    plotter,
-    selectedLaminationId,
   ]);
 
   // Order totals
@@ -550,8 +536,8 @@ export default function StickerCalculator({ product }) {
     const hasClientRate = activeSlab && activeSlab.clientRate !== null && activeSlab.clientRate !== undefined;
     const clientSheetRate = hasClientRate ? Number(activeSlab.clientRate) : 0;
 
-    // 2. Bleed per sheet: 1-12 sheets => ₹3/sheet, 12+ sheets => ₹6/sheet
-    const bleedPerSheet = bleedRequired ? (sheetsNeeded <= 12 ? 3 : 6) : 0;
+    // 2. Bleed per sheet: 1-12 cuttings in 1 sheet => ₹3/sheet, 12+ cuttings in 1 sheet => ₹6/sheet
+    const bleedPerSheet = bleedRequired ? (stickersPerSheet <= 12 ? 3 : 6) : 0;
 
     // 3. Plotter per sheet: ₹10 for any of the 4 plotters, ₹0 for None
     const activePlotter = PLOTTERS.find((p) => p.id === plotter) || PLOTTERS[0];
@@ -844,12 +830,10 @@ export default function StickerCalculator({ product }) {
                           <HoverA2VPrice
                             clientDisplay={
                               sheet.hasClient
-                                ? `${rupee(sheet.clientPerSheet)}/sheet`
-                                : sheet.clientPerSheet > 0
-                                  ? `${rupee(sheet.clientPerSheet)}/sheet*`
-                                  : "Not set"
+                                ? `${rupee(sheet.clientBase)}/sheet`
+                                : "Not set"
                             }
-                            a2vDisplay={`A2V: ${rupee(sheet.a2vPerSheet)}/sheet (Base ${rupee(sheet.a2vBase)})`}
+                            a2vDisplay={`A2V: ${rupee(sheet.a2vBase)}/sheet`}
                           />
                         </span>
                       </div>
@@ -983,7 +967,7 @@ export default function StickerCalculator({ product }) {
           {/* 4. Bleed + Border & Gap */}
           <Section step={4} title="Bleed, border & gap">
             <div>
-              <FieldLabel aside="1–12 sheets: ₹3/sheet · 12+ sheets: ₹6/sheet">
+              <FieldLabel aside="1–12 cuttings/sheet: ₹3/sheet · 12+ cuttings/sheet: ₹6/sheet">
                 Bleed
               </FieldLabel>
               <Segmented
@@ -995,7 +979,7 @@ export default function StickerCalculator({ product }) {
                   {
                     value: "required",
                     label: "Required",
-                    sub: `+₹${calculation.sheetsNeeded <= 12 ? 3 : 6} / sheet`,
+                    sub: `+₹${calculation.stickersPerSheet <= 12 ? 3 : 6} / sheet`,
                   },
                 ]}
               />
