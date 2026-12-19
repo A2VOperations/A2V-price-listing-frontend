@@ -1,9 +1,6 @@
-import React, { useState, useMemo } from "react";
-import { useParams, Navigate } from "react-router-dom";
-import {
-  FiSearch,
-  FiGrid,
-} from "react-icons/fi";
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { useParams, Navigate, Link } from "react-router-dom";
+import { FiSearch, FiX, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import Breadcrumb from "@/components/common/Breadcrumb";
@@ -14,110 +11,63 @@ import {
   getServiceById,
   filterCategoriesForService,
 } from "@/constants/printingServices";
-
 import flexImg from "@/assets/images/categories (14).webp";
 import stickersImg from "@/assets/images/categories (9).webp";
 import standieImg from "@/assets/images/luxury-standie.jpg";
 import billBookImg from "@/assets/images/categories (8).webp";
 
-// Preferred display order for Offset Printing categories
-const OFFSET_CATEGORY_ORDER = [
-  "files",
-  "envelopes",
-  "atm-pouches",
-  "pens",
-  "visiting-cards",
-  "bill-books",
-  "pamphlets-posters",
-  "tags",
-  "letter-heads",
-  "digital-paper-printing",
-  "card-holders",
-];
+// Change this if your service route is different.
+const servicePath = (id) => `/services/${id}`;
 
-export default function ServicePage() {
-  const { serviceType } = useParams();
-  const cleanType = String(serviceType || "").toLowerCase().trim();
+// Preferred display order for Offset Printing categories.
+const OFFSET_ORDER = new Map(
+  [
+    "files",
+    "envelopes",
+    "atm-pouches",
+    "pens",
+    "visiting-cards",
+    "bill-books",
+    "pamphlets-posters",
+    "tags",
+    "letter-heads",
+    "digital-paper-printing",
+    "card-holders",
+  ].map((id, i) => [id, i])
+);
 
-  if (!VALID_SERVICE_IDS.includes(cleanType)) {
-    return <Navigate to="/" replace />;
-  }
+const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
 
-  const { categories, loading, error, refreshData } = useData();
-  const { isManagerOrAdmin } = useAuth();
-  const [searchTerm, setSearchTerm] = useState("");
+function sortCategories(list, serviceId) {
+  if (serviceId !== "offset") return [...list].sort(byName);
 
-  const activeService = getServiceById(cleanType);
+  return [...list].sort((a, b) => {
+    const ia = OFFSET_ORDER.get(a.id || a.slug);
+    const ib = OFFSET_ORDER.get(b.id || b.slug);
+    if (ia !== undefined && ib !== undefined) return ia - ib;
+    if (ia !== undefined) return -1;
+    if (ib !== undefined) return 1;
+    return byName(a, b);
+  });
+}
 
-  const serviceCategories = useMemo(() => {
-    const list = filterCategoriesForService(categories, cleanType);
-    if (cleanType === "offset") {
-      return [...list].sort((a, b) => {
-        const indexA = OFFSET_CATEGORY_ORDER.indexOf(a.id || a.slug);
-        const indexB = OFFSET_CATEGORY_ORDER.indexOf(b.id || b.slug);
-        if (indexA !== -1 && indexB !== -1) return indexA - indexB;
-        if (indexA !== -1) return -1;
-        if (indexB !== -1) return 1;
-        return (a.name || "").localeCompare(b.name || "");
-      });
-    }
-    return [...list].sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  }, [categories, cleanType]);
-
-  const filteredCategories = useMemo(() => {
-    if (!searchTerm.trim()) return serviceCategories;
-    const q = searchTerm.toLowerCase().trim();
-    return serviceCategories.filter(
-      (c) =>
-        (c.name && c.name.toLowerCase().includes(q)) ||
-        (c.description && c.description.toLowerCase().includes(q))
-    );
-  }, [serviceCategories, searchTerm]);
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center py-24 space-y-4">
-        <div className="w-10 h-10 border-4 border-orange-600 border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-slate-500">
-          Loading {activeService.name}...
-        </p>
-      </div>
-    );
-  }
-
-  if (error && categories.length === 0) {
-    return (
-      <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-xl text-center space-y-3 max-w-lg mx-auto my-12">
-        <h3 className="text-base font-bold">Database Connection Error</h3>
-        <p className="text-xs text-red-600">{error}</p>
-        <button
-          onClick={refreshData}
-          className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-all cursor-pointer"
-        >
-          Retry Connection
-        </button>
-      </div>
-    );
-  }
-
-  // Service-specific calculators
-  const getCalculatorsForService = () => {
-    if (cleanType === "digital") {
+function getCalculators(serviceId, isManagerOrAdmin) {
+  switch (serviceId) {
+    case "digital":
       return [
         {
           id: "stickers-labels",
           slug: "stickers-labels",
           destination: "/calculators/stickers",
-          name: "Stickers, Labels & Card Sheet Calculator",
+          name: "Stickers, Labels & Card Sheets",
           image: stickersImg,
-          badge: "12×18 & 13×19",
+          badge: "12×18 and 13×19",
           description:
-            "Custom die-cut paper, waterproof vinyl, and transparent sticker sheet nesting calculator.",
+            "Die-cut paper, waterproof vinyl and transparent stickers, nested on the sheet.",
         },
       ];
-    }
 
-    if (cleanType === "mini-offset") {
+    case "mini-offset": {
       const items = [
         {
           id: "sales-bill-book",
@@ -125,123 +75,266 @@ export default function ServicePage() {
           destination: "/calculators/sales-bill-book",
           name: "Bill Book (Sales Counter)",
           image: billBookImg,
-          badge: "Sales Ready",
+          badge: "Sales",
           description:
-            "Fast customer quotations for A4, A5, 4.5×11 & Legal bill books with automated sheet rules & live admin rates.",
+            "Quick quotes for A4, A5, 4.5×11 and Legal bill books. Sheet rules and rates are applied for you.",
         },
       ];
-
       if (isManagerOrAdmin) {
         items.push({
           id: "bill-books",
           slug: "bill-books",
           destination: "/calculators/bill-books",
-          name: "Admin & Commercial Bill Book",
+          name: "Bill Book (Commercial)",
           image: billBookImg,
-          badge: "Admin & Manager",
+          badge: "Manager and admin",
           description:
-            "Commercial Printing calculator for Bill Books, Receipt Books, Challans, Single/Multi-Ply with Mini Offset & Digital costing.",
+            "Bill books, receipt books and challans in single or multi-ply, costed for Mini Offset or Digital.",
         });
       }
-
       return items;
     }
 
-    if (cleanType === "flex") {
+    case "flex":
       return [
         {
           id: "flex-board",
           slug: "flex-board",
           destination: "/calculators/flex-board",
-          name: "Flex Board Calculator",
+          name: "Flex Board",
           image: flexImg,
-          badge: "Frame / Sq.Ft",
+          badge: "Per sq.ft",
           description:
-            "Custom Flex Board printing & framing calculator with Iron/Wooden structure options, support rods, and fitting.",
+            "Printing plus iron or wooden frame, support rods and fitting.",
         },
         {
           id: "standie",
           slug: "standie",
           destination: "/calculators/standee",
-          name: "Standee Dashboard & Displays",
+          name: "Standees",
           image: standieImg,
-          badge: "3 Models",
+          badge: "3 models",
           description:
-            "Portable Roll-Up Standees, Heavy-Duty MS Iron Frame Standees, and A-Frame Tent Easel Huts.",
+            "Roll-up standees, heavy-duty MS iron frame standees and A-frame easels.",
         },
       ];
-    }
 
-    return [];
-  };
+    default:
+      return [];
+  }
+}
 
-  const calculators = getCalculatorsForService();
+function PageSkeleton() {
+  return (
+    <div className="space-y-6" role="status" aria-live="polite">
+      <span className="sr-only">Loading</span>
+      <div className="h-24 rounded-lg bg-slate-200/70 animate-pulse" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <div key={i} className="h-48 rounded-lg bg-slate-200/70 animate-pulse" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function ServicePage() {
+  const { serviceType } = useParams();
+  const cleanType = String(serviceType || "").toLowerCase().trim();
+  const isValid = VALID_SERVICE_IDS.includes(cleanType);
+
+  // Hooks must run on every render, so the redirect comes after them.
+  const { categories, loading, error, refreshData } = useData();
+  const { isManagerOrAdmin } = useAuth();
+  const [searchTerm, setSearchTerm] = useState("");
+  const searchRef = useRef(null);
+
+  // Reset the filter when switching between services.
+  useEffect(() => {
+    setSearchTerm("");
+  }, [cleanType]);
+
+  // Press "/" anywhere on the page to jump to the filter.
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = e.target?.tagName;
+      if (e.key !== "/" || tag === "INPUT" || tag === "TEXTAREA") return;
+      e.preventDefault();
+      searchRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const serviceCategories = useMemo(
+    () =>
+      isValid
+        ? sortCategories(filterCategoriesForService(categories, cleanType), cleanType)
+        : [],
+    [categories, cleanType, isValid]
+  );
+
+  const filteredCategories = useMemo(() => {
+    const q = searchTerm.toLowerCase().trim();
+    if (!q) return serviceCategories;
+    return serviceCategories.filter(
+      (c) =>
+        c.name?.toLowerCase().includes(q) ||
+        c.description?.toLowerCase().includes(q)
+    );
+  }, [serviceCategories, searchTerm]);
+
+  const calculators = useMemo(
+    () => (isValid ? getCalculators(cleanType, isManagerOrAdmin) : []),
+    [cleanType, isManagerOrAdmin, isValid]
+  );
+
+  if (!isValid) return <Navigate to="/" replace />;
+
+  const activeService = getServiceById(cleanType);
+  const isFiltering = searchTerm.trim().length > 0;
+
+  if (loading) return <PageSkeleton />;
+
+  if (error && categories.length === 0) {
+    return (
+      <div
+        role="alert"
+        className="max-w-lg mx-auto my-12 rounded-lg border border-red-200 bg-red-50 p-6 text-center"
+      >
+        <FiAlertTriangle className="mx-auto h-6 w-6 text-red-600" aria-hidden="true" />
+        <h2 className="mt-3 text-base font-semibold text-red-900">
+          Couldn't load {activeService.name}
+        </h2>
+        <p className="mt-1 text-sm text-red-700">{error}</p>
+        <button
+          type="button"
+          onClick={refreshData}
+          className="mt-4 inline-flex items-center gap-2 rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2"
+        >
+          <FiRefreshCw className="h-4 w-4" aria-hidden="true" />
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const showCatalog = cleanType === "offset" || serviceCategories.length > 0;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <Breadcrumb items={[{ label: activeService.name }]} />
 
-      {/* Service Header + Quick Switcher Tabs */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              {activeService.name}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              {activeService.subtitle}
-            </p>
-          </div>
-
-          {serviceCategories.length > 0 && (
-            <div className="relative max-w-xs w-full">
-              <input
-                type="text"
-                placeholder={`Filter ${activeService.shortName.toLowerCase()} categories...`}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 focus:bg-white border border-slate-300 rounded-lg text-slate-800 focus:ring-2 focus:ring-orange-500 focus:outline-none"
-              />
-              <FiSearch className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-            </div>
-          )}
+      {/* Header + service switcher */}
+      <header className="rounded-lg border border-slate-200 bg-white">
+        <div className="px-5 pt-5 pb-4">
+          <h1 className="text-2xl font-bold text-slate-900">{activeService.name}</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-600">
+            {activeService.subtitle}
+          </p>
         </div>
-      </div>
+      </header>
 
-      {/* Calculators Section (Digital, Mini Offset, Flex) */}
+      {/* Calculators: the fastest path to a quote, so they come first */}
       {calculators.length > 0 && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-900">
-              Price Calculators &amp; Displays
-            </h2>
-          </div>
-
+        <section aria-labelledby="calculators-heading" className="space-y-3">
+          <h2 id="calculators-heading" className="text-lg font-semibold text-slate-900">
+            Calculators
+          </h2>
           <div
-            className={`grid grid-cols-1 sm:grid-cols-2 ${
-              calculators.length >= 3 ? "lg:grid-cols-3" : "lg:grid-cols-2 max-w-4xl"
-            } gap-5`}
+            className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
+              calculators.length >= 3 ? "lg:grid-cols-3" : "max-w-4xl"
+            }`}
           >
-            {calculators.map((cat) => (
-              <CategoryCard key={cat.id} category={cat} />
+            {calculators.map((calc) => (
+              <CategoryCard key={calc.id} category={calc} />
             ))}
           </div>
         </section>
       )}
 
-      {/* Product Categories Catalog for this Service */}
-      {(cleanType === "offset" || serviceCategories.length > 0) && (
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <FiGrid className="w-4 h-4 text-slate-600" />
-              <h2 className="text-base font-bold text-slate-900">
-                Product Categories ({filteredCategories.length})
+      {/* Product catalog */}
+      {showCatalog && (
+        <section aria-labelledby="catalog-heading" className="space-y-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="catalog-heading" className="text-lg font-semibold text-slate-900">
+                Products
               </h2>
+              <p className="text-sm text-slate-600" aria-live="polite">
+                {isFiltering
+                  ? `${filteredCategories.length} of ${serviceCategories.length} shown`
+                  : `${serviceCategories.length} categories`}
+              </p>
             </div>
+
+            {serviceCategories.length > 0 && (
+              <div className="relative w-full sm:max-w-xs">
+                <label htmlFor="category-filter" className="sr-only">
+                  Filter {activeService.name} products
+                </label>
+                <FiSearch
+                  className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                  aria-hidden="true"
+                />
+                <input
+                  id="category-filter"
+                  ref={searchRef}
+                  type="search"
+                  placeholder="Filter products (press /)"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/30 [&::-webkit-search-cancel-button]:hidden"
+                />
+                {isFiltering && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchTerm("");
+                      searchRef.current?.focus();
+                    }}
+                    aria-label="Clear filter"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  >
+                    <FiX className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-          <CategoryGrid categories={filteredCategories} />
+          {filteredCategories.length > 0 ? (
+            <CategoryGrid categories={filteredCategories} />
+          ) : (
+            <div className="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+              {isFiltering ? (
+                <>
+                  <p className="text-sm font-medium text-slate-900">
+                    No products match "{searchTerm.trim()}"
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Check the spelling or try a shorter word.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchTerm("")}
+                    className="mt-4 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                  >
+                    Clear filter
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-medium text-slate-900">
+                    No products in {activeService.name} yet
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">
+                    Add categories from the admin panel and they'll show up here.
+                  </p>
+                </>
+              )}
+            </div>
+          )}
         </section>
       )}
     </div>

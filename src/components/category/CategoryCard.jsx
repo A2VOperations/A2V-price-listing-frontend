@@ -5,7 +5,9 @@ import ProductImage from "../common/ProductImage";
 
 export default function CategoryCard({ category }) {
   const isCalculatorCategory =
-    Boolean(category.destination && category.destination.startsWith("/calculator")) ||
+    Boolean(
+      category.destination && category.destination.startsWith("/calculator"),
+    ) ||
     category.slug === "flex-board" ||
     category.id === "flex-board" ||
     category.slug === "stickers-labels" ||
@@ -61,7 +63,7 @@ export default function CategoryCard({ category }) {
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
         />
         {badgeText && (
-          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-orange-600 text-white shadow-xs">
+          <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold uppercase bg-orange-600 text-white shadow-xs">
             <TbCalculator className="w-3 h-3" />
             {badgeText}
           </span>
