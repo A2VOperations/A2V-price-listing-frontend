@@ -1,14 +1,7 @@
 import React, { useState, useMemo } from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
 import {
   FiSearch,
-  FiLayers,
-  FiTag,
-  FiBookOpen,
-  FiMaximize2,
-  FiTv,
-  FiBox,
-  FiArrowRight,
   FiGrid,
 } from "react-icons/fi";
 import { useData } from "@/context/DataContext";
@@ -17,7 +10,6 @@ import Breadcrumb from "@/components/common/Breadcrumb";
 import CategoryGrid from "@/components/category/CategoryGrid";
 import CategoryCard from "@/components/category/CategoryCard";
 import {
-  PRINTING_SERVICES,
   VALID_SERVICE_IDS,
   getServiceById,
   filterCategoriesForService,
@@ -116,7 +108,7 @@ export default function ServicePage() {
           id: "stickers-labels",
           slug: "stickers-labels",
           destination: "/calculators/stickers",
-          name: "Stickers & Labels Calculator",
+          name: "Stickers, Labels & Card Sheet Calculator",
           image: stickersImg,
           badge: "12×18 & 13×19",
           description:
