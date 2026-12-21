@@ -24,9 +24,27 @@ import { generateStickerQuotationPdf } from "@/lib/generateQuotationPdf";
 /* -------------------------------------------------------------------------- */
 
 const CATEGORIES = [
-  { id: "sticker", label: "Sticker", icon: FiTag },
-  { id: "label", label: "Label", icon: FiLayers },
-  { id: "card", label: "Card Sheet", icon: FiCreditCard },
+  {
+    id: "sticker",
+    label: "Sticker",
+    sub: "Vinyl, Gumming & Foil",
+    icon: FiTag,
+    image: "/products/stickers/category-sticker.jpg",
+  },
+  {
+    id: "label",
+    label: "Label",
+    sub: "Product & Packaging",
+    icon: FiLayers,
+    image: "/products/stickers/category-label.jpg",
+  },
+  {
+    id: "card",
+    label: "Card Sheet",
+    sub: "270–400 GSM Sheets",
+    icon: FiCreditCard,
+    image: "/products/stickers/category-card.jpg",
+  },
 ];
 
 const SHEET_SIZES = [
@@ -396,7 +414,15 @@ export default function StickerCalculator({ product }) {
 
   // Explicit "Show Price" reveal trigger (updates live + highlights on click)
   const [priceHighlighted, setPriceHighlighted] = useState(false);
+  const [yieldHighlighted, setYieldHighlighted] = useState(false);
   const [addedSuccess, setAddedSuccess] = useState(false);
+
+  // Briefly highlight pieces/sheet count whenever product dimensions change
+  useEffect(() => {
+    setYieldHighlighted(true);
+    const t = setTimeout(() => setYieldHighlighted(false), 900);
+    return () => clearTimeout(t);
+  }, [stickerWidth, stickerHeight]);
 
   // Filter sheet types from DB for active category + sheetSize
   const availableSheetTypes = useMemo(() => {
@@ -730,7 +756,7 @@ export default function StickerCalculator({ product }) {
       </header>
 
       {/* Top 3 Categories */}
-      <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-100 p-1.5 border border-slate-200">
+      <div role="radiogroup" aria-label="Product category" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {CATEGORIES.map((cat) => {
           const Icon = cat.icon;
           const active = category === cat.id;
@@ -738,15 +764,38 @@ export default function StickerCalculator({ product }) {
             <button
               key={cat.id}
               type="button"
+              role="radio"
+              aria-checked={active}
               onClick={() => setCategory(cat.id)}
-              className={`flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-sm font-semibold transition-all cursor-pointer ${ring} ${
+              className={`group relative flex flex-col overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${ring} ${
                 active
-                  ? "bg-white text-orange-700 shadow-sm ring-1 ring-slate-200"
-                  : "text-slate-600 hover:text-slate-900"
+                  ? "border-orange-600 bg-orange-50/50 ring-2 ring-orange-600/80 shadow-md"
+                  : "border-slate-200 bg-white hover:border-orange-300 hover:shadow-sm"
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span>{cat.label}</span>
+              <div className="relative h-36 w-full overflow-hidden bg-slate-100">
+                <img
+                  src={cat.image}
+                  alt={cat.label}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                {active && (
+                  <span className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-orange-600 text-white shadow-sm">
+                    <FiCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center justify-between gap-2 p-3.5">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <Icon className={`h-4 w-4 shrink-0 ${active ? "text-orange-700" : "text-slate-500"}`} />
+                    <span className={`truncate text-base font-bold ${active ? "text-orange-950" : "text-slate-900"}`}>
+                      {cat.label}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-xs text-slate-500">{cat.sub}</p>
+                </div>
+              </div>
             </button>
           );
         })}
@@ -816,17 +865,28 @@ export default function StickerCalculator({ product }) {
                         </div>
                         {active && <FiCheck className="h-4 w-4 text-orange-700" aria-hidden="true" />}
                       </div>
-                      <div className="mt-2.5 flex items-baseline justify-between gap-2 text-sm">
-                        <span className="font-semibold text-slate-900">
+                      <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-sm">
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-bold tabular-nums transition-all duration-300 ${
+                            sheet.best > 0
+                              ? yieldHighlighted
+                                ? "bg-orange-600 text-white ring-2 ring-orange-400 shadow-sm scale-105"
+                                : active
+                                  ? "bg-orange-100 text-orange-900 border border-orange-300"
+                                  : "bg-amber-50 text-amber-900 border border-amber-200"
+                              : "bg-rose-50 text-rose-700 border border-rose-200"
+                          }`}
+                        >
                           {sheet.best > 0 ? (
                             <>
-                              {sheet.best} {unitLabel}/sheet
+                              <span>{sheet.best}</span>
+                              <span className="font-semibold">{unitLabel}/sheet</span>
                             </>
                           ) : (
-                            <span className="text-rose-700">Doesn’t fit</span>
+                            <span>Doesn’t fit</span>
                           )}
                         </span>
-                        <span className="font-bold text-orange-800">
+                        <span className="font-bold text-orange-800 tabular-nums">
                           <HoverA2VPrice
                             clientDisplay={
                               sheet.hasClient
@@ -837,7 +897,6 @@ export default function StickerCalculator({ product }) {
                           />
                         </span>
                       </div>
-                      
                     </RadioCard>
                   );
                 })}
