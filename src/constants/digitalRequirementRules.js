@@ -14,7 +14,7 @@ export const INDUSTRIES = [
     label: "Food & Beverages",
     sub: "Water, juice, bakery, spices, oil",
     icon: "FiCoffee",
-    image: "/digital-wizard/ind-food.jpg",
+    image: "/images/digital/industries/food-beverages.jpg",
     productIds: [
       "bottle_label",
       "jar_label",
@@ -31,7 +31,7 @@ export const INDUSTRIES = [
     label: "Cosmetics & Care",
     sub: "Creams, soaps, perfumes, hair oil",
     icon: "FiDroplet",
-    image: "/digital-wizard/ind-cosmetics.jpg",
+    image: "/images/digital/industries/cosmetics-care.jpg",
     productIds: [
       "bottle_label",
       "jar_label",
@@ -47,7 +47,7 @@ export const INDUSTRIES = [
     label: "Clothing & Footwear",
     sub: "Boutiques, shoes, bags, fashion",
     icon: "FiShoppingBag",
-    image: "/digital-wizard/ind-apparel.jpg",
+    image: "/images/digital/industries/clothing-footwear.jpg",
     productIds: [
       "hang_tag",
       "box_pouch_label",
@@ -63,7 +63,7 @@ export const INDUSTRIES = [
     label: "Restaurants & Cafes",
     sub: "Cloud kitchens, cafes, sweet shops",
     icon: "FiAward",
-    image: "/digital-wizard/ind-restaurant.jpg",
+    image: "/images/digital/industries/restaurants-cafes.jpg",
     productIds: [
       "menu_card",
       "seal_sticker",
@@ -79,7 +79,7 @@ export const INDUSTRIES = [
     label: "Pharmacy & Health",
     sub: "Medicines, supplements, clinics",
     icon: "FiHeart",
-    image: "/digital-wizard/ind-pharma.jpg",
+    image: "/images/digital/industries/pharmacy-health.jpg",
     productIds: [
       "bottle_label",
       "jar_label",
@@ -94,7 +94,7 @@ export const INDUSTRIES = [
     label: "Gifts, Candles & Events",
     sub: "Weddings, hampers, decor, sweets",
     icon: "FiGift",
-    image: "/products/stickers/category-card.jpg",
+    image: "/images/digital/products/invitation-card.jpg",
     productIds: [
       "invitation_card",
       "thank_you_card",
@@ -171,7 +171,7 @@ export const INDUSTRIES = [
     label: "Other / General",
     sub: "Any other business type",
     icon: "FiGrid",
-    image: "/products/stickers/category-sticker (3).jpg",
+    image: "/images/digital/products/logo-sticker.jpg",
     productIds: [
       "bottle_label",
       "jar_label",
@@ -220,7 +220,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Bottle Label",
     sub: "Water, glass, juice, oil or frozen bottles",
     category: "label",
-    image: "/digital-wizard/product-bottle-label.jpg",
+    image: "/images/digital/products/bottle-label.jpg",
     hasSubtypes: true,
     suggestedSizes: [
       { label: '2" × 4"', w: 4, h: 2 },
@@ -243,7 +243,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Jar / Container Label",
     sub: "Honey, jam, pickles, creams, candles",
     category: "label",
-    image: "/products/stickers/category-label.jpg",
+    image: "/images/digital/products/jar-label.jpg",
     suggestedSizes: [
       { label: '2" × 2"', w: 2, h: 2 },
       { label: '3" × 3"', w: 3, h: 3 },
@@ -306,7 +306,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Logo / Promo Sticker",
     sub: "Brand stickers, bags, giveaways",
     category: "sticker",
-    image: "/products/stickers/category-sticker (3).jpg",
+    image: "/images/digital/products/logo-sticker.jpg",
     suggestedSizes: [
       { label: '2" × 2"', w: 2, h: 2 },
       { label: '1.5" × 1.5"', w: 1.5, h: 1.5 },
@@ -327,7 +327,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Seal / Tamper Sticker",
     sub: "Food box seals, gift wraps, envelopes",
     category: "sticker",
-    image: "/digital-wizard/stickers-labels-hq.jpg",
+    image: "/images/digital/products/stickers-labels-overview.jpg",
     suggestedSizes: [
       { label: '1.5" × 1.5"', w: 1.5, h: 1.5 },
       { label: '2" × 2"', w: 2, h: 2 },
@@ -431,7 +431,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Menu / Table Tent Card",
     sub: "Cafe, hotel & restaurant menus",
     category: "card",
-    image: "/digital-wizard/ind-restaurant.jpg",
+    image: "/images/digital/industries/restaurants-cafes.jpg",
     suggestedSizes: [
       { label: 'A4 (8.27" × 11.69")', w: 11.69, h: 8.27 },
       { label: 'A5 (5.83" × 8.27")', w: 8.27, h: 5.83 },
@@ -451,7 +451,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Invitation / Greeting Card",
     sub: "Events, weddings, festive cards",
     category: "card",
-    image: "/products/stickers/category-card.jpg",
+    image: "/images/digital/products/invitation-card.jpg",
     suggestedSizes: [
       { label: '5" × 7"', w: 7, h: 5 },
       { label: '4" × 6"', w: 6, h: 4 },
@@ -538,13 +538,13 @@ export const STICKER_ENV_OPTIONS = [
     id: "water_fridge",
     label: "Water / Fridge / Oil",
     sub: "Bottles, cold storage, kitchens, outdoor",
-    image: "/digital-wizard/product-bottle-label.jpg",
+    image: "/images/digital/products/bottle-label.jpg",
   },
   {
     id: "transparent",
     label: "Clear / See-Through",
     sub: "Shows bottle or product behind print",
-    image: "/products/stickers/category-label.jpg",
+    image: "/images/digital/products/jar-label.jpg",
   },
   {
     id: "frosted",
@@ -565,13 +565,13 @@ export const STICKER_FINISH_OPTIONS = [
     id: "gloss_paper",
     label: "Smooth & Bright",
     sub: "Sharper colors on dry surfaces",
-    image: "/products/stickers/category-sticker (3).jpg",
+    image: "/images/digital/products/logo-sticker.jpg",
   },
   {
     id: "mid_durable",
     label: "Stronger Grade",
     sub: "Better finish & durability for dry use",
-    image: "/digital-wizard/stickers-labels-hq.jpg",
+    image: "/images/digital/products/stickers-labels-overview.jpg",
   },
   {
     id: "metallic",

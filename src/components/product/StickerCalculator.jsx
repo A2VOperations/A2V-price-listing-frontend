@@ -79,21 +79,21 @@ const CATEGORIES = [
     label: "Sticker",
     sub: "Vinyl, Gumming & Foil",
     icon: FiTag,
-    image: "/products/stickers/category-sticker (3).jpg",
+    image: "/images/digital/products/logo-sticker.jpg",
   },
   {
     id: "label",
     label: "Label",
     sub: "Product & Packaging",
     icon: FiLayers,
-    image: "/products/stickers/category-label.jpg",
+    image: "/images/digital/products/jar-label.jpg",
   },
   {
     id: "card",
     label: "Card Sheet",
     sub: "270–400 GSM Sheets",
     icon: FiCreditCard,
-    image: "/products/stickers/category-card.jpg",
+    image: "/images/digital/products/invitation-card.jpg",
   },
 ];
 

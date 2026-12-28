@@ -64,7 +64,7 @@ function getCalculators(serviceId, isManagerOrAdmin) {
           slug: "stickers-labels",
           destination: "/calculators/stickers",
           name: "Stickers, Labels & Card Sheets",
-          image: "/digital-wizard/stickers-labels-hq.jpg",
+          image: "/images/digital/products/stickers-labels-overview.jpg",
           badge: "Guided Wizard",
           description:
             "Step-by-step builder that picks the right material and sheet size automatically for bottles, boxes, seals and cards.",
@@ -112,7 +112,7 @@ function getCalculators(serviceId, isManagerOrAdmin) {
           slug: "flex-board",
           destination: "/calculators/flex-board",
           name: "Flex Board",
-          image: "/digital-wizard/star-flex-banner.webp",
+          image: "/images/flex/star-flex.webp",
           badge: "Per sq.ft",
           description:
             "Guided flex board quoting for indoor banners, outdoor shop boards, iron or wooden frames, support rods and fitting.",
@@ -124,7 +124,7 @@ function getCalculators(serviceId, isManagerOrAdmin) {
           slug: "standie",
           destination: "/calculators/standee",
           name: "Standees",
-          image: "/products/standie/rollup-standie-card.jpg",
+          image: "/images/standee/rollup-standee.jpg",
           imageFit: "contain",
           badge: "3 Models",
           description:

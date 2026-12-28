@@ -38,7 +38,7 @@ const STANDEE_MODELS = [
     name: "Roll-Up Standee",
     clientTitle: "Indoor / Portable Event Standee",
     clientSub: "Easy carry bag, rolls up in 10 seconds — ideal for offices, malls & exhibitions",
-    image: "/products/standie/rollup-standie-card.jpg",
+    image: "/images/standee/rollup-standee.jpg",
   },
   {
     id: "iron-frame",
@@ -46,7 +46,7 @@ const STANDEE_MODELS = [
     name: "Iron Frame Standee",
     clientTitle: "Heavy-Duty Outdoor Standee",
     clientSub: "Strong welded frame built for streets, gates, petrol pumps & windy spots",
-    image: "/products/standie/iron-frame-standie.jpg",
+    image: "/images/standee/iron-frame-standee.jpg",
   },
   {
     id: "hut",
@@ -54,7 +54,7 @@ const STANDEE_MODELS = [
     name: "Standee Hut (A-Frame)",
     clientTitle: "Shopfront A-Board / Tent Standee",
     clientSub: "Double-sided triangular sidewalk sign for cafes, shops & showrooms",
-    image: "/products/standie/hut-aframe-standie.avif",
+    image: "/images/standee/hut-aframe-standee.avif",
   },
 ];
 

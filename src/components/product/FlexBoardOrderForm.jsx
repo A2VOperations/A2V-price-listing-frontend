@@ -32,7 +32,7 @@ const FLEX_MATERIALS = [
     pricePerSqFt: 15,
     clientTitle: "Indoor / Short-Term Banner",
     clientSub: "Best budget choice for events, indoor walls & short promos",
-    image: "/digital-wizard/flex-outdoor-board.jpg",
+    image: "/images/flex/normal-flex.jpg",
   },
   {
     id: "mini_star",
@@ -41,7 +41,7 @@ const FLEX_MATERIALS = [
     pricePerSqFt: 17,
     clientTitle: "Everyday Outdoor Board",
     clientSub: "Balanced strength & price for standard shop fronts",
-    image: "/digital-wizard/mini-star-flex.jpg",
+    image: "/images/flex/mini-star-flex.jpg",
   },
   {
     id: "star",
@@ -50,7 +50,7 @@ const FLEX_MATERIALS = [
     pricePerSqFt: 25,
     clientTitle: "Heavy-Duty Outdoor Board",
     clientSub: "Thick, bright colors, built for long-term sun & rain",
-    image: "/digital-wizard/star-flex-banner.webp",
+    image: "/images/flex/star-flex.webp",
   },
   {
     id: "blackout",
@@ -59,7 +59,7 @@ const FLEX_MATERIALS = [
     pricePerSqFt: 18,
     clientTitle: "Sun-Facing / Backlit Safe",
     clientSub: "Blocks light from behind so text stays crisp in bright sun",
-    image: "/digital-wizard/blackout-flex.jpg",
+    image: "/images/flex/blackout-flex.jpg",
   },
   {
     id: "custom",
