@@ -495,6 +495,93 @@ function ShapeIcon({ shape }) {
   );
 }
 
+function getAssistantQuestions(product, category, step) {
+  if (!product) return [];
+  const label = product.label || "this product";
+  const labelLower = label.toLowerCase();
+
+  if (step === 3) {
+    if (category === "card") {
+      return [
+        product.step3Prompt
+          ? `${product.step3Prompt}`
+          : `${label} kis type ka chahiye?`,
+        "Print sirf front (single side) par chahiye ya dono side (both sides)?",
+        "Normal thickness chalegi ya extra thick premium feel chahiye?",
+        "Kya yeh fold hoga (brochure/sleeve/menu) ya flat rahega?",
+        "Daily haath/paani lagne wala item hai? (Toh waterproof non-tearable suggest karein)",
+      ];
+    }
+    const isBottleOrJar = /bottle|jar|candle|oil|syrup|beverage|lab|sample/i.test(labelLower);
+    const isSealOrSecurity = /seal|security|tamper|holo|void/i.test(labelLower);
+    const list = [];
+    if (product.step3Prompt) list.push(product.step3Prompt);
+    list.push(
+      isBottleOrJar
+        ? "Kya product fridge, paani, ice, ya oil ke contact mein aayega?"
+        : "Yeh sticker/label dry indoor use ke liye hai ya paani/oil lag sakta hai?",
+    );
+    list.push(
+      isSealOrSecurity
+        ? "Tamper-proof/holographic security look chahiye ya normal branding seal?"
+        : "Transparent (see-through) look chahiye ya solid white / colored base?",
+    );
+    list.push("Budget economy option chahiye ya premium metallic (gold/silver/rainbow) finish?");
+    return list;
+  }
+
+  if (step === 4) {
+    return [
+      `Client ke paas ${labelLower} ka exact size (inches mein) hai ya bottle/box measure karna hai?`,
+      "Total kitne pieces / sheets chahiye? (Zyada quantity par per-piece rate sasta padta hai)",
+      "Kya artwork / design ready hai ya print-ready bleed margin chahiye?",
+    ];
+  }
+
+  if (step === 5) {
+    return [
+      "Straight square/rectangle cut chalega ya round / oval / die-cut shape chahiye?",
+      "Surface shine (Glossy), smooth anti-glare (Matte), ya soft-touch luxury (Velvet) pasand hai?",
+      "Urgent delivery chahiye ya standard turnaround time chalega?",
+    ];
+  }
+
+  return [];
+}
+
+function SalesAssistantCard({ title = "Sales Assistant — Client se poochein", questions = [] }) {
+  const [open, setOpen] = useState(true);
+  if (!questions || questions.length === 0) return null;
+
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 sm:p-4">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
+        <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-950">
+          <FiMessageSquare className="h-4 w-4 shrink-0 text-orange-600" />
+          {title}
+        </span>
+        <FiChevronDown
+          className={`h-4 w-4 shrink-0 text-amber-800 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <ul className="mt-2.5 grid grid-cols-1 gap-1.5 border-t border-amber-200/70 pt-2.5 text-xs sm:text-sm text-amber-950/90 md:grid-cols-2">
+          {questions.map((q, idx) => (
+            <li key={idx} className="flex items-start gap-2">
+              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+              <span>{q}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Calculator                                                                */
 /* -------------------------------------------------------------------------- */
@@ -1861,15 +1948,10 @@ export default function StickerCalculator({ product }) {
                   }
                   subtitle={`Options specifically for ${activeDigitalProduct.label} — the right material is chosen automatically.`}
                 >
-                  {activeDigitalProduct.step3Prompt && (
-                    <p className="inline-flex items-center gap-1.5 text-2xl text-slate-500">
-                      <FiMessageSquare className="h-3.5 w-3.5 text-orange-600" />
-                      Ask:{" "}
-                      <span className="font-medium text-slate-700">
-                        “{activeDigitalProduct.step3Prompt}”
-                      </span>
-                    </p>
-                  )}
+                  <SalesAssistantCard
+                    title={`Sales Assistant — ${activeDigitalProduct.label} ke liye basic sawaal`}
+                    questions={getAssistantQuestions(activeDigitalProduct, category, 3)}
+                  />
 
                   {category === "card" ? (
                     <>
@@ -2211,6 +2293,12 @@ export default function StickerCalculator({ product }) {
             title="Size & quantity"
             subtitle="Common sizes adjust automatically to match the chosen product."
           >
+            {isGuided && activeDigitalProduct && (
+              <SalesAssistantCard
+                title="Sales Assistant — Size & quantity confirm karein"
+                questions={getAssistantQuestions(activeDigitalProduct, category, 4)}
+              />
+            )}
             <div>
               <p className="mb-2 text-sm font-semibold text-slate-800">
                 Quick sizes
@@ -2486,6 +2574,12 @@ export default function StickerCalculator({ product }) {
             title="Shape & surface protection"
             subtitle="Choose how each piece is cut and protected, then reveal the quote price."
           >
+            {isGuided && activeDigitalProduct && (
+              <SalesAssistantCard
+                title="Sales Assistant — Finishing confirm karein"
+                questions={getAssistantQuestions(activeDigitalProduct, category, 5)}
+              />
+            )}
             <div>
               <FieldLabel
                 aside={
