@@ -7,6 +7,7 @@ import FlexBoardOrderForm from "@/components/product/FlexBoardOrderForm";
 import StandieOrderForm from "@/components/product/StandieOrderForm";
 import RollUpStandieOrderForm from "@/components/product/RollUpStandieOrderForm";
 import StandieHutOrderForm from "@/components/product/StandieHutOrderForm";
+import StandeeGuidedWizard from "@/components/product/StandeeGuidedWizard";
 import StickerCalculator from "@/components/product/StickerCalculator";
 import CommercialPrintCalculator from "@/components/product/CommercialPrintCalculator";
 import SalesBillBookCalculator from "@/components/product/SalesBillBookCalculator";
@@ -246,24 +247,6 @@ export default function CalculatorsPage() {
       <div className="space-y-6">
         <Breadcrumb items={[{ label: "Flex Board Calculator" }]} />
 
-        {/* Dedicated Page Header for Flex Board */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="p-2 rounded-xl bg-orange-600 text-white shadow-xs">
-                <FiMaximize2 className="w-5 h-5" />
-              </span>
-              <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                Flex Board Printing &amp; Framing
-              </h1>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-              Calculate custom dimensions for Star or Normal flex, welded MS
-              iron or wooden framing, support rods, and installation.
-            </p>
-          </div>
-        </div>
-
         {/* Dedicated Flex Board Calculator Form */}
         <FlexBoardOrderForm product={flexProduct} />
       </div>
@@ -318,114 +301,11 @@ export default function CalculatorsPage() {
         </div>
       </div>
 
-      {/* STEP 1: PROMINENT DISPLAY OF THE 3 STANDEE CATEGORIES FIRST */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-slate-100">
-          <div>
-            <span className="text-[10px] font-black tracking-wider uppercase text-slate-400">
-              Hardware Types
-            </span>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
-              Select Standee Model
-            </h2>
-          </div>
-          <span className="text-xs text-slate-500 font-medium">
-            3 models available
-          </span>
-        </div>
-
-        {/* 3 Categories Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {standeeCategories.map((item) => {
-            const Icon = item.icon;
-            const isSelected = currentStandeeModel === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleSelectStandeeModel(item.id)}
-                className={`p-4 rounded-xl border text-left transition-all relative flex flex-col justify-between group cursor-pointer ${
-                  isSelected
-                    ? item.activeClasses
-                    : "border-slate-200 hover:border-slate-300 bg-slate-50/60 hover:bg-slate-50 text-slate-700"
-                }`}
-              >
-                {isSelected && (
-                  <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs shadow-xs">
-                    <FiCheck className="w-3 h-3" />
-                  </span>
-                )}
-
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span
-                      className={`p-2 rounded-lg ${
-                        isSelected
-                          ? "bg-white text-slate-900 shadow-xs"
-                          : "bg-white text-slate-500 border border-slate-200 group-hover:text-slate-800"
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <span
-                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded border ${item.badgeColor}`}
-                    >
-                      #{item.code}
-                    </span>
-                  </div>
-
-                  <h3 className="font-bold text-sm text-slate-900 leading-snug">
-                    {item.name}
-                  </h3>
-                  <p className="text-[11px] font-semibold text-slate-500 mt-0.5">
-                    {item.subtitle}
-                  </p>
-                  <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed line-clamp-2">
-                    {item.description}
-                  </p>
-                </div>
-
-                <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between text-[11px]">
-                  <span className="font-semibold text-slate-600">
-                    {item.tag}
-                  </span>
-                  <span
-                    className={`font-bold ${
-                      isSelected
-                        ? "text-blue-700 font-extrabold"
-                        : "text-slate-400 group-hover:text-slate-700"
-                    }`}
-                  >
-                    {isSelected ? "Selected" : "Configure →"}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* STEP 2: DEDICATED CALCULATOR SYSTEM FOR THE SELECTED STANDEE MODEL */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-orange-600" />
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-700">
-              Active: {activeModelDetails.name} (#{activeModelDetails.code})
-            </h3>
-          </div>
-        </div>
-
-        {currentStandeeModel === "rollup" && (
-          <RollUpStandieOrderForm product={rollupProduct} />
-        )}
-        {currentStandeeModel === "iron-frame" && (
-          <StandieOrderForm product={ironStandieProduct} />
-        )}
-        {currentStandeeModel === "hut" && (
-          <StandieHutOrderForm product={hutStandieProduct} />
-        )}
-      </div>
+      <StandeeGuidedWizard
+        rollupProduct={rollupProduct}
+        ironStandieProduct={ironStandieProduct}
+        hutStandieProduct={hutStandieProduct}
+      />
     </div>
   );
 }

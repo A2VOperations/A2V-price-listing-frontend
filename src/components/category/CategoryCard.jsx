@@ -71,9 +71,9 @@ export default function CategoryCard({ category }) {
       </div>
 
       {/* Card Content */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
+      <div className="px-2 py-1 flex-1 flex flex-col justify-between">
         <div>
-          <h3 className="pb-2 text-sm font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
+          <h3 className="pb-2 text-md font-bold text-slate-900 group-hover:text-orange-600 transition-colors line-clamp-1">
             {category.name}
           </h3>
         </div>

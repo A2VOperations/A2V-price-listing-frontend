@@ -1,19 +1,23 @@
 import React, { useState, useMemo, useRef, useEffect } from "react";
 import { useParams, Navigate, Link } from "react-router-dom";
-import { FiSearch, FiX, FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
+import {
+  FiSearch,
+  FiX,
+  FiAlertTriangle,
+  FiRefreshCw,
+  FiArrowRight,
+} from "react-icons/fi";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import CategoryGrid from "@/components/category/CategoryGrid";
 import CategoryCard from "@/components/category/CategoryCard";
 import {
+  PRINTING_SERVICES,
   VALID_SERVICE_IDS,
   getServiceById,
   filterCategoriesForService,
 } from "@/constants/printingServices";
-import flexImg from "@/assets/images/categories (14).webp";
-import stickersImg from "@/assets/images/categories (9).webp";
-import standieImg from "@/assets/images/luxury-standie.jpg";
 import billBookImg from "@/assets/images/categories (8).webp";
 
 // Change this if your service route is different.
@@ -60,10 +64,12 @@ function getCalculators(serviceId, isManagerOrAdmin) {
           slug: "stickers-labels",
           destination: "/calculators/stickers",
           name: "Stickers, Labels & Card Sheets",
-          image: stickersImg,
-          badge: "12×18 and 13×19",
+          image: "/digital-wizard/stickers-labels-hq.jpg",
+          badge: "Guided Wizard",
           description:
-            "Die-cut paper, waterproof vinyl and transparent stickers, nested on the sheet.",
+            "Step-by-step builder that picks the right material and sheet size automatically for bottles, boxes, seals and cards.",
+          highlights: ["Stickers & Labels", "Card Sheets", "Auto Sheet Size"],
+          cta: "Start quote",
         },
       ];
 
@@ -77,7 +83,9 @@ function getCalculators(serviceId, isManagerOrAdmin) {
           image: billBookImg,
           badge: "Sales",
           description:
-            "Quick quotes for A4, A5, 4.5×11 and Legal bill books. Sheet rules and rates are applied for you.",
+            "Quick quotes for A4, A5, 4.5×11 and Legal bill books with sheet rules and rates applied automatically.",
+          highlights: ["A4 & A5", "4.5×11 & Legal", "Auto Pricing"],
+          cta: "Start quote",
         },
       ];
       if (isManagerOrAdmin) {
@@ -87,9 +95,11 @@ function getCalculators(serviceId, isManagerOrAdmin) {
           destination: "/calculators/bill-books",
           name: "Bill Book (Commercial)",
           image: billBookImg,
-          badge: "Manager and admin",
+          badge: "Manager & Admin",
           description:
             "Bill books, receipt books and challans in single or multi-ply, costed for Mini Offset or Digital.",
+          highlights: ["Single & Multi-Ply", "Offset / Digital", "Full Costing"],
+          cta: "Open calculator",
         });
       }
       return items;
@@ -102,20 +112,25 @@ function getCalculators(serviceId, isManagerOrAdmin) {
           slug: "flex-board",
           destination: "/calculators/flex-board",
           name: "Flex Board",
-          image: flexImg,
+          image: "/digital-wizard/star-flex-banner.webp",
           badge: "Per sq.ft",
           description:
-            "Printing plus iron or wooden frame, support rods and fitting.",
+            "Guided flex board quoting for indoor banners, outdoor shop boards, iron or wooden frames, support rods and fitting.",
+          highlights: ["4 Flex Types", "Iron & Wood Frame", "Fitting & Extras"],
+          cta: "Start flex quote",
         },
         {
           id: "standie",
           slug: "standie",
           destination: "/calculators/standee",
           name: "Standees",
-          image: standieImg,
-          badge: "3 models",
+          image: "/products/standie/rollup-standie-card.jpg",
+          imageFit: "contain",
+          badge: "3 Models",
           description:
-            "Roll-up standees, heavy-duty MS iron frame standees and A-frame easels.",
+            "Step-by-step standee builder covering portable Roll-Up stands, welded Iron Frame standees and double-sided A-Frame huts.",
+          highlights: ["Roll-Up", "Iron Frame", "A-Frame Hut"],
+          cta: "Start standee quote",
         },
       ];
 
@@ -225,29 +240,119 @@ export default function ServicePage() {
     <div className="space-y-8">
       <Breadcrumb items={[{ label: activeService.name }]} />
 
-      {/* Header + service switcher */}
-      <header className="rounded-lg border border-slate-200 bg-white">
-        <div className="px-5 pt-5 pb-4">
-          <h1 className="text-2xl font-bold text-slate-900">{activeService.name}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-slate-600">
-            {activeService.subtitle}
-          </p>
+      {/* Header + quick service switcher */}
+      <header className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+              {activeService.name}
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              {activeService.subtitle}
+            </p>
+          </div>
+
+          <nav
+            aria-label="Switch printing service"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {PRINTING_SERVICES.map((svc) => {
+              const active = svc.id === cleanType;
+              return (
+                <Link
+                  key={svc.id}
+                  to={servicePath(svc.id)}
+                  className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                    active
+                      ? "border-slate-900 bg-slate-900 text-white"
+                      : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100"
+                  }`}
+                >
+                  {svc.shortName}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
       </header>
 
-      {/* Calculators: the fastest path to a quote, so they come first */}
+      {/* Calculators: dedicated rich cards */}
       {calculators.length > 0 && (
-        <section aria-labelledby="calculators-heading" className="space-y-3">
-          <h2 id="calculators-heading" className="text-lg font-semibold text-slate-900">
-            Calculators
-          </h2>
+        <section aria-labelledby="calculators-heading" className="space-y-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2
+              id="calculators-heading"
+              className="text-lg font-bold text-slate-900"
+            >
+              Quote Builders
+            </h2>
+            <span className="text-xs font-medium text-slate-500">
+              {calculators.length}{" "}
+              {calculators.length === 1 ? "tool" : "tools"} available
+            </span>
+          </div>
+
           <div
-            className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${
-              calculators.length >= 3 ? "lg:grid-cols-3" : "max-w-4xl"
+            className={`grid grid-cols-1 gap-5 md:grid-cols-2 ${
+              calculators.length >= 3 ? "lg:grid-cols-3" : ""
             }`}
           >
             {calculators.map((calc) => (
-              <CategoryCard key={calc.id} category={calc} />
+              <Link
+                key={calc.id}
+                to={calc.destination}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white transition-all hover:border-orange-400 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+              >
+                <div
+                  className={`relative aspect-[16/9] w-full overflow-hidden ${
+                    calc.imageFit === "contain"
+                      ? "bg-white p-4 border-b border-slate-100"
+                      : "bg-slate-100"
+                  }`}
+                >
+                  <img
+                    src={calc.image}
+                    alt={calc.name}
+                    className={`h-full w-full transition-transform duration-300 group-hover:scale-[1.03] ${
+                      calc.imageFit === "contain"
+                        ? "object-contain object-center"
+                        : "object-cover object-center"
+                    }`}
+                  />
+                  {calc.badge && (
+                    <span className="absolute right-3 top-3 rounded-full bg-slate-900/85 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                      {calc.badge}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-lg font-bold text-slate-900 group-hover:text-orange-700 transition-colors">
+                    {calc.name}
+                  </h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
+                    {calc.description}
+                  </p>
+
+                  {calc.highlights?.length > 0 && (
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {calc.highlights.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-semibold text-orange-700">
+                    <span>{calc.cta || "Open calculator"}</span>
+                    <FiArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </div>
+                </div>
+              </Link>
             ))}
           </div>
         </section>

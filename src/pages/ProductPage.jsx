@@ -9,6 +9,7 @@ import ProductOrderForm from "@/components/product/ProductOrderForm";
 import StandieOrderForm from "@/components/product/StandieOrderForm";
 import RollUpStandieOrderForm from "@/components/product/RollUpStandieOrderForm";
 import StandieHutOrderForm from "@/components/product/StandieHutOrderForm";
+import StandeeGuidedWizard from "@/components/product/StandeeGuidedWizard";
 import FlexBoardOrderForm from "@/components/product/FlexBoardOrderForm";
 import StickerCalculator from "@/components/product/StickerCalculator";
 import StandieTypeTabs from "@/components/product/StandieTypeTabs";
@@ -188,21 +189,12 @@ export default function ProductPage() {
           </Link>
         </div>
 
-        {/* Quick Standee Model Switcher Tabs */}
-        <StandieTypeTabs
-          activeType={currentStandeeType}
-          onSelectType={handleSelectStandeeType}
+        <StandeeGuidedWizard
+          initialModel={currentStandeeType}
+          rollupProduct={product}
+          ironStandieProduct={product}
+          hutStandieProduct={product}
         />
-
-        {currentStandeeType === "rollup" && (
-          <RollUpStandieOrderForm product={product} />
-        )}
-        {currentStandeeType === "iron-frame" && (
-          <StandieOrderForm product={product} />
-        )}
-        {currentStandeeType === "hut" && (
-          <StandieHutOrderForm product={product} />
-        )}
 
         <ProductInfo product={product} />
       </div>

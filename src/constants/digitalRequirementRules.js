@@ -327,7 +327,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Seal / Tamper Sticker",
     sub: "Food box seals, gift wraps, envelopes",
     category: "sticker",
-    image: "/assets/images/categories (9).webp",
+    image: "/digital-wizard/stickers-labels-hq.jpg",
     suggestedSizes: [
       { label: '1.5" × 1.5"', w: 1.5, h: 1.5 },
       { label: '2" × 2"', w: 2, h: 2 },
@@ -571,7 +571,7 @@ export const STICKER_FINISH_OPTIONS = [
     id: "mid_durable",
     label: "Stronger Grade",
     sub: "Better finish & durability for dry use",
-    image: "/assets/images/categories (9).webp",
+    image: "/digital-wizard/stickers-labels-hq.jpg",
   },
   {
     id: "metallic",
