@@ -80,51 +80,7 @@ export default function Header({ onToggleMobileSidebar }) {
             >
               <FiSearch className="w-5 h-5" />
             </button>
-            
-            {/* User Session Profile & Logout */}
-            {isAuthenticated ? (
-              <div className="flex items-center gap-2 pl-1 border-l border-slate-800">
-                <div className="hidden sm:flex items-center gap-2 bg-slate-800/90 px-2.5 py-1.5 rounded-xl border border-slate-700/80">
-                  <div
-                    className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black text-white ${
-                      isAdmin
-                        ? "bg-gradient-to-tr from-purple-600 to-indigo-600"
-                        : "bg-gradient-to-tr from-orange-600 to-amber-600"
-                    }`}
-                  >
-                    {isAdmin ? (
-                      <FiShield className="w-3.5 h-3.5" />
-                    ) : (
-                      <FiUser className="w-3.5 h-3.5" />
-                    )}
-                  </div>
-                  <div className="text-left">
-                    <div className="text-xs font-bold leading-none text-slate-200">
-                      {user?.name || user?.username}
-                    </div>
-                    <div className="text-[9px] uppercase tracking-wider font-extrabold text-orange-400 mt-0.5">
-                      {user?.role}
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleLogout}
-                  className="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                  title="Sign Out"
-                >
-                  <FiLogOut className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <Link
-                to="/login"
-                className="flex items-center space-x-1.5 px-3 py-2 rounded-lg bg-slate-800 text-slate-200 hover:bg-slate-700 hover:text-white border border-slate-700 transition-all text-xs font-semibold"
-              >
-                <FiLogIn className="w-4 h-4 text-orange-400" />
-                <span>Sign In</span>
-              </Link>
-            )}
+          
           </div>
         </div>
       </header>
