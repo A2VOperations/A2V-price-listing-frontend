@@ -561,6 +561,7 @@ export default function StickerCalculator({ product }) {
   const [industryId, setIndustryId] = useState(null);
   const [selectedProductId, setSelectedProductId] = useState(null);
   const [bottleSubtypeId, setBottleSubtypeId] = useState(null);
+  const [selectedUsageId, setSelectedUsageId] = useState(null);
   const [env, setEnv] = useState(null);
   const [finish, setFinish] = useState(null);
   const [metallic, setMetallic] = useState(null);
@@ -695,6 +696,7 @@ export default function StickerCalculator({ product }) {
     setManualSheetSizeChoice(false);
     setPriceRevealed(false);
     setBottleSubtypeId(null);
+    setSelectedUsageId(null);
     setEnv(null);
     setFinish(null);
     setMetallic(null);
@@ -834,6 +836,7 @@ export default function StickerCalculator({ product }) {
     setIndustryId(null);
     setSelectedProductId(null);
     setBottleSubtypeId(null);
+    setSelectedUsageId(null);
     setCategory(DEFAULTS.category);
     setEnv(null);
     setFinish(null);
@@ -1643,7 +1646,7 @@ export default function StickerCalculator({ product }) {
                       )}
                     </div>
                     <p className="inline-flex items-center gap-1.5 text-2xl text-slate-500">
-                      <FiMessageSquare className="h-3.5 w-3.5 text-orange-600" />
+                      <FiMessageSquare className="text-orange-600" />
                       Ask: <span className="font-medium text-slate-700">“Kis type ka business hai aapka?”</span>
                     </p>
                   </div>
@@ -1735,9 +1738,9 @@ export default function StickerCalculator({ product }) {
                         </button>
                       )}
                     </div>
-                    <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                    <p className="inline-flex items-center gap-1.5 text-2xl text-slate-500">
                       <FiMessageSquare className="h-3.5 w-3.5 text-orange-600" />
-                      Ask: <span className="font-medium text-slate-700">“Is this a sticker, label, or printed card?”</span>
+                      Ask: <span className="font-medium text-slate-700">“Kya print karwana chahte hain aap? ”</span>
                     </p>
                   </div>
 
@@ -1833,14 +1836,41 @@ export default function StickerCalculator({ product }) {
                 </Section>
               )}
 
-              {/* STEP 3: Usage & Feel (Auto-picks the exact sheet!) */}
-              {currentStep === 3 && activeDigitalProduct && (
+              {/* STEP 3: Usage & Feel (100% tailored per product — auto-picks exact backend sheet!) */}
+              {currentStep === 3 && activeDigitalProduct && (() => {
+                const usageOptions = activeDigitalProduct.usageOptions || [];
+                const showMetallicUpgrade =
+                  category !== "card" &&
+                  activeDigitalProduct.finishIds?.includes("metallic") &&
+                  finish !== "metallic";
+
+                const gridCols = (count) =>
+                  count <= 2
+                    ? "grid-cols-1 sm:grid-cols-2 max-w-2xl"
+                    : count === 3 || count === 5 || count === 6
+                      ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                      : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
+
+                return (
                 <Section
                   id="wizard-step-3"
                   step={3}
-                  title="Where & how will it be used?"
-                  subtitle="Answer these quick questions — the right material is chosen automatically."
+                  title={
+                    activeDigitalProduct.step3Title ||
+                    "Where & how will it be used?"
+                  }
+                  subtitle={`Options specifically for ${activeDigitalProduct.label} — the right material is chosen automatically.`}
                 >
+                  {activeDigitalProduct.step3Prompt && (
+                    <p className="inline-flex items-center gap-1.5 text-2xl text-slate-500">
+                      <FiMessageSquare className="h-3.5 w-3.5 text-orange-600" />
+                      Ask:{" "}
+                      <span className="font-medium text-slate-700">
+                        “{activeDigitalProduct.step3Prompt}”
+                      </span>
+                    </p>
+                  )}
+
                   {category === "card" ? (
                     <>
                       <div>
@@ -1861,99 +1891,95 @@ export default function StickerCalculator({ product }) {
                       </div>
 
                       <div>
-                        <FieldLabel>Card thickness & durability</FieldLabel>
-                        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-                          {CARD_FEEL_OPTIONS.map((opt) => (
-                            <VisualOptionCard
-                              key={opt.id}
-                              active={cardFeel === opt.id}
-                              onClick={() => {
-                                setCardFeel(opt.id);
-                                setManualSheetRateId("");
-                                setManualSheetSizeChoice(false);
-                              }}
-                              image={opt.image}
-                              alt={opt.label}
-                              fallbackIcon={FiCreditCard}
-                              heightClass="aspect-[4/3]"
-                            >
-                              <p className="text-sm font-semibold text-slate-900 leading-snug">
-                                {opt.label}
-                              </p>
-                              <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
-                                {opt.sub}
-                              </p>
-                            </VisualOptionCard>
-                          ))}
+                        <FieldLabel>Choose {activeDigitalProduct.label.toLowerCase()} quality</FieldLabel>
+                        <div className={`grid gap-3 ${gridCols(usageOptions.length)}`}>
+                          {usageOptions.map((opt) => {
+                            const active =
+                              selectedUsageId === opt.id ||
+                              (!selectedUsageId && cardFeel === opt.cardFeel);
+                            return (
+                              <RadioCard
+                                key={opt.id}
+                                active={active}
+                                onClick={() => {
+                                  setSelectedUsageId(opt.id);
+                                  setCardFeel(opt.cardFeel);
+                                  setManualSheetRateId("");
+                                  setManualSheetSizeChoice(false);
+                                }}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <p className="text-sm font-semibold text-slate-900 leading-snug">
+                                      {opt.label}
+                                    </p>
+                                    <p className="mt-1 text-xs text-slate-500">
+                                      {opt.sub}
+                                    </p>
+                                  </div>
+                                  {active && (
+                                    <FiCheck className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
+                                  )}
+                                </div>
+                              </RadioCard>
+                            );
+                          })}
                         </div>
                       </div>
                     </>
                   ) : (
                     <>
                       <div>
-                        <FieldLabel>Surface & environment</FieldLabel>
-                        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-                          {STICKER_ENV_OPTIONS.map((opt) => (
-                            <VisualOptionCard
-                              key={opt.id}
-                              active={env === opt.id && finish !== "metallic"}
-                              onClick={() => {
-                                setEnv(opt.id);
-                                if (finish === "metallic") setFinish("standard");
-                                if (opt.id !== "dry" && !finish) setFinish("standard");
-                                setManualSheetRateId("");
-                                if (opt.id === "water_fridge" && selectedLaminationId === "none") {
-                                  setSelectedLaminationId("matte");
-                                }
-                              }}
-                              image={opt.image}
-                              alt={opt.label}
-                              fallbackIcon={FiDroplet}
-                              heightClass="aspect-[4/3]"
-                            >
-                              <p className="text-sm font-semibold text-slate-900 leading-snug">
-                                {opt.label}
-                              </p>
-                              <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">
-                                {opt.sub}
-                              </p>
-                            </VisualOptionCard>
-                          ))}
+                        <FieldLabel>Choose {activeDigitalProduct.label.toLowerCase()} type</FieldLabel>
+                        <div className={`grid gap-3 ${gridCols(usageOptions.length)}`}>
+                          {usageOptions.map((opt) => {
+                            const active = selectedUsageId === opt.id;
+                            return (
+                              <RadioCard
+                                key={opt.id}
+                                active={active}
+                                onClick={() => {
+                                  setSelectedUsageId(opt.id);
+                                  setEnv(opt.env);
+                                  setFinish(opt.finish);
+                                  if (opt.metallic) setMetallic(opt.metallic);
+                                  setManualSheetRateId("");
+                                  if (opt.env === "water_fridge" && selectedLaminationId === "none") {
+                                    setSelectedLaminationId("matte");
+                                  }
+                                }}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <p className="text-sm font-semibold text-slate-900 leading-snug">
+                                      {opt.label}
+                                    </p>
+                                    <p className="mt-1 text-xs text-slate-500">
+                                      {opt.sub}
+                                    </p>
+                                  </div>
+                                  {active && (
+                                    <FiCheck className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
+                                  )}
+                                </div>
+                              </RadioCard>
+                            );
+                          })}
                         </div>
                       </div>
 
-                      {env && (
-                        <div>
-                          <FieldLabel>Look & finish</FieldLabel>
-                          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
-                            {STICKER_FINISH_OPTIONS.filter(
-                              (f) =>
-                                f.id === "standard" ||
-                                f.id === "metallic" ||
-                                env === "dry",
-                            ).map((opt) => (
-                              <VisualOptionCard
-                                key={opt.id}
-                                active={finish === opt.id}
-                                onClick={() => {
-                                  setFinish(opt.id);
-                                  setManualSheetRateId("");
-                                }}
-                                image={opt.image}
-                                alt={opt.label}
-                                fallbackIcon={FiLayers}
-                                heightClass="aspect-[4/3]"
-                              >
-                                <p className="text-sm font-semibold text-slate-900 leading-snug">
-                                  {opt.label}
-                                </p>
-                                <p className="mt-0.5 text-xs text-slate-500">
-                                  {opt.sub}
-                                </p>
-                              </VisualOptionCard>
-                            ))}
-                          </div>
-                        </div>
+                      {showMetallicUpgrade && selectedUsageId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFinish("metallic");
+                            setManualSheetRateId("");
+                          }}
+                          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-orange-400 hover:bg-orange-50/50 hover:text-orange-900 transition-colors cursor-pointer"
+                        >
+                          <FiLayers className="h-3.5 w-3.5 text-orange-600" />
+                          Want a Metallic / Gold / Silver / Rainbow finish instead?
+                        </button>
                       )}
 
                       {finish === "metallic" && (
@@ -2079,7 +2105,8 @@ export default function StickerCalculator({ product }) {
                     </button>
                   </div>
                 </Section>
-              )}
+                );
+              })()}
 
               {/* STEP 6: Requirements Complete Summary (after Step 5 reveals quote) */}
               {currentStep === 6 && priceRevealed && (
