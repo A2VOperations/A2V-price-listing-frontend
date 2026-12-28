@@ -18,7 +18,7 @@ import {
   getServiceById,
   filterCategoriesForService,
 } from "@/constants/printingServices";
-import billBookImg from "@/assets/images/categories (8).webp";
+const billBookImg = "/images/mini-offset/bill-book.jpg";
 
 // Change this if your service route is different.
 const servicePath = (id) => `/services/${id}`;

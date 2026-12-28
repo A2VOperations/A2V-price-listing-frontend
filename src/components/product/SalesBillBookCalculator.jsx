@@ -12,6 +12,9 @@ import {
   FiRotateCcw,
   FiAlertTriangle,
   FiRefreshCw,
+  FiArrowRight,
+  FiArrowLeft,
+  FiLock,
 } from "react-icons/fi";
 import { useQuote } from "@/context/QuoteContext";
 import { useAuth } from "@/context/AuthContext";
@@ -413,6 +416,24 @@ export default function SalesBillBookCalculator() {
   const [copyState, setCopyState] = useState("idle"); // 'idle' | 'ok' | 'error'
   const [cartSuccess, setCartSuccess] = useState(false);
 
+  // Guided step-by-step wizard state (1..4 inputs, 5 = Quote revealed)
+  const [wizardMode, setWizardMode] = useState(true);
+  const [step, setStep] = useState(1);
+  const [maxStep, setMaxStep] = useState(1);
+
+  const WIZARD_STEPS = [
+    { num: 1, label: "Size" },
+    { num: 2, label: "Qty & Copies" },
+    { num: 3, label: "Paper & Print" },
+    { num: 4, label: "Binding" },
+    { num: 5, label: "Quote Price" },
+  ];
+
+  const goToStep = (target) => {
+    setStep(target);
+    if (target > maxStep) setMaxStep(target);
+  };
+
   const resetAll = () => {
     setSelectedSizeId("a4");
     setQuantity(10);
@@ -424,6 +445,8 @@ export default function SalesBillBookCalculator() {
     setStartNumber("0001");
     setPunching(false);
     setIncludeGst(false);
+    setStep(1);
+    setMaxStep(1);
   };
 
   // ---------------------------------------------------------------------------
@@ -628,7 +651,7 @@ _A2V Commercial Printing & Design Hub_`;
       name: `Bill Book (${quote.finishedSizeName} - ${quote.numPlies}-Ply)`,
       slug: "sales-bill-book",
       unitName: "Books",
-      image: "/src/assets/images/categories (8).webp",
+      image: "/images/mini-offset/bill-book.jpg",
     };
 
     const selectedOptions = {
@@ -701,21 +724,95 @@ _A2V Commercial Printing & Design Hub_`;
     <div className="space-y-6 pb-24 lg:pb-0">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
-          <h2 className="text-2xl font-bold tracking-tight text-slate-900">Bill book quote calculator</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+            {wizardMode ? "Bill Book — Guided Quote Builder" : "Bill book quote calculator"}
+          </h2>
           <p className="mt-1 text-sm text-slate-600">
-            For invoices, receipts, challans and pads. Pick the size, copies and paper. Sheet size and cutting are worked
-            out for you from the live admin rates.
+            {wizardMode
+              ? "Enter the client's requirement step by step — sheet size, cutting and rates are calculated automatically."
+              : "For invoices, receipts, challans and pads. Pick the size, copies and paper. Sheet size and cutting are worked out for you from the live admin rates."}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={resetAll}
-          className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 ${ring}`}
-        >
-          <FiRotateCcw className="h-4 w-4" />
-          Start over
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isManagerOrAdmin && (
+            <div className="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 text-xs font-semibold">
+              <button
+                type="button"
+                onClick={() => setWizardMode(true)}
+                className={`rounded-md px-3 py-1.5 transition-colors ${
+                  wizardMode ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Guided Wizard
+              </button>
+              <button
+                type="button"
+                onClick={() => setWizardMode(false)}
+                className={`rounded-md px-3 py-1.5 transition-colors ${
+                  !wizardMode ? "bg-slate-900 text-white" : "text-slate-600 hover:text-slate-900"
+                }`}
+              >
+                Quick Edit
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={resetAll}
+            className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3.5 py-2 text-sm font-medium text-slate-700 hover:border-slate-400 hover:bg-slate-50 ${ring}`}
+          >
+            <FiRotateCcw className="h-4 w-4" />
+            Start over
+          </button>
+        </div>
       </header>
+
+      {wizardMode && (
+        <nav
+          aria-label="Bill book quote steps"
+          className="rounded-xl border border-slate-200 bg-white px-4 py-3 sm:px-5"
+        >
+          <ol className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {WIZARD_STEPS.map((s, idx) => {
+              const isCurrent = step === s.num;
+              const isDone = step > s.num || (s.num < step && maxStep >= s.num);
+              const unlocked = s.num <= maxStep;
+              return (
+                <React.Fragment key={s.num}>
+                  <li>
+                    <button
+                      type="button"
+                      disabled={!unlocked}
+                      onClick={() => unlocked && setStep(s.num)}
+                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${ring} ${
+                        isCurrent
+                          ? "bg-orange-600 text-white shadow-sm"
+                          : isDone
+                            ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                            : "bg-slate-100 text-slate-400"
+                      } disabled:cursor-not-allowed`}
+                    >
+                      {isDone && !isCurrent ? (
+                        <FiCheck className="h-3.5 w-3.5" />
+                      ) : s.num === 5 && !unlocked ? (
+                        <FiLock className="h-3 w-3" />
+                      ) : (
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-[11px]">
+                          {s.num}
+                        </span>
+                      )}
+                      {s.label}
+                    </button>
+                  </li>
+                  {idx < WIZARD_STEPS.length - 1 && (
+                    <span aria-hidden="true" className="hidden h-px w-4 bg-slate-200 sm:block" />
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </ol>
+        </nav>
+      )}
 
       {loadingMasters && (
         <p role="status" className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600">
@@ -750,8 +847,10 @@ _A2V Commercial Printing & Design Hub_`;
         {/* ------------------------------------------------------------------ */}
         {/*  Inputs                                                             */}
         {/* ------------------------------------------------------------------ */}
-        <div className="space-y-6 lg:col-span-7">
+        {(!wizardMode || step < 5) && (
+        <div className={`space-y-6 ${wizardMode ? "lg:col-span-12" : "lg:col-span-7"}`}>
           {/* 1. Size */}
+          {(!wizardMode || step === 1) && (
           <Section step={1} title="Finished book size">
             <div>
               <SelectField
@@ -775,14 +874,33 @@ _A2V Commercial Printing & Design Hub_`;
                 ))}
               </SelectField>
               <p className="mt-2 text-sm text-slate-600">
-                {currentSizeRule.name} · {currentSizeRule.dimensions}. Printed on{" "}
-                <strong className="font-semibold text-slate-900">{quote.rawSheetDimensions}</strong> sheets,{" "}
-                {quote.yieldPerSheet} per sheet, {quote.wastePercent}% waste.
+                {currentSizeRule.name} · {currentSizeRule.dimensions}
+                {isManagerOrAdmin && (
+                  <>
+                    . Printed on{" "}
+                    <strong className="font-semibold text-slate-900">{quote.rawSheetDimensions}</strong> sheets,{" "}
+                    {quote.yieldPerSheet} per sheet, {quote.wastePercent}% waste.
+                  </>
+                )}
               </p>
             </div>
+            {wizardMode && (
+              <div className="flex justify-end border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => goToStep(2)}
+                  className={`inline-flex items-center gap-2 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 ${ring}`}
+                >
+                  Next: Qty & Copies
+                  <FiArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </Section>
+          )}
 
           {/* 2. Quantity & copies */}
+          {(!wizardMode || step === 2) && (
           <Section step={2} title="Quantity, sets and copies">
             <div className="space-y-3">
               <Stepper
@@ -837,9 +955,31 @@ _A2V Commercial Printing & Design Hub_`;
               <strong className="font-semibold">{quote.totalFinishedPages?.toLocaleString("en-IN")} leaves</strong> in
               the order.
             </p>
+            {wizardMode && (
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => goToStep(1)}
+                  className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 ${ring}`}
+                >
+                  <FiArrowLeft className="h-4 w-4" />
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToStep(3)}
+                  className={`inline-flex items-center gap-2 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 ${ring}`}
+                >
+                  Next: Paper & Print
+                  <FiArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </Section>
+          )}
 
           {/* 3. Paper + print per layer */}
+          {(!wizardMode || step === 3) && (
           <Section step={3} title="Paper and printing for each copy">
             {availablePaperTypes.length === 0 && !loadingMasters && (
               <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-950">
@@ -973,9 +1113,31 @@ _A2V Commercial Printing & Design Hub_`;
                 );
               })}
             </div>
+            {wizardMode && (
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => goToStep(2)}
+                  className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 ${ring}`}
+                >
+                  <FiArrowLeft className="h-4 w-4" />
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToStep(4)}
+                  className={`inline-flex items-center gap-2 rounded-lg bg-orange-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-700 ${ring}`}
+                >
+                  Next: Binding
+                  <FiArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </Section>
+          )}
 
           {/* 4. Binding & finishing */}
+          {(!wizardMode || step === 4) && (
           <Section step={4} title="Binding and finishing">
             <div>
               <p className="mb-2 text-sm font-medium text-slate-700">Binding style</p>
@@ -984,9 +1146,11 @@ _A2V Commercial Printing & Design Hub_`;
                   <RadioCard key={opt.id} active={bindingType === opt.id} onClick={() => setBindingType(opt.id)}>
                     <span className="flex items-start justify-between gap-3">
                       <span className="text-sm font-semibold text-slate-900">{opt.name}</span>
-                      <span className="shrink-0 text-sm font-medium tabular-nums text-orange-800">
-                        ₹{opt.ratePerBook}/book
-                      </span>
+                      {(!wizardMode || step === 5) && (
+                        <span className="shrink-0 text-sm font-medium tabular-nums text-orange-800">
+                          ₹{opt.ratePerBook}/book
+                        </span>
+                      )}
                     </span>
                     {opt.description && <span className="mt-1 block text-xs text-slate-500">{opt.description}</span>}
                   </RadioCard>
@@ -1019,13 +1183,49 @@ _A2V Commercial Printing & Design Hub_`;
             </div>
 
             <Switch checked={punching} onChange={setPunching} label="Punching / perforation" />
+            {wizardMode && (
+              <div className="flex items-center justify-between border-t border-slate-100 pt-4">
+                <button
+                  type="button"
+                  onClick={() => goToStep(3)}
+                  className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 ${ring}`}
+                >
+                  <FiArrowLeft className="h-4 w-4" />
+                  Back
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goToStep(5)}
+                  className={`inline-flex items-center gap-2 rounded-lg bg-orange-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-orange-700 ${ring}`}
+                >
+                  Show Quote Price
+                  <FiArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </Section>
+          )}
         </div>
+        )}
 
         {/* ------------------------------------------------------------------ */}
         {/*  Quote                                                              */}
         {/* ------------------------------------------------------------------ */}
-        <div className="space-y-4 lg:sticky lg:top-4 lg:col-span-5 lg:overflow-y-auto lg:pr-1">
+        {(!wizardMode || step === 5) && (
+        <div className={`space-y-4 ${wizardMode ? "lg:col-span-8 lg:col-start-3" : "lg:sticky lg:top-4 lg:col-span-5 lg:overflow-y-auto lg:pr-1"}`}>
+          {wizardMode && (
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => goToStep(4)}
+                className={`inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 ${ring}`}
+              >
+                <FiArrowLeft className="h-4 w-4" />
+                Edit selections
+              </button>
+              <span className="text-xs font-medium text-emerald-700">✓ Quote ready</span>
+            </div>
+          )}
           <div id="bb-quote" className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-sm font-semibold text-slate-900">Quote</h3>
@@ -1299,9 +1499,11 @@ _A2V Commercial Printing & Design Hub_`;
             </div>
           )}
         </div>
+        )}
       </div>
 
       {/* Phone / tablet: keep the total in view */}
+      {(!wizardMode || step === 5) && (
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-slate-200 bg-white px-4 py-3 lg:hidden">
         <div>
           <p className="text-xl font-bold tabular-nums text-slate-900">{rupee(displayTotal)}</p>
@@ -1316,6 +1518,7 @@ _A2V Commercial Printing & Design Hub_`;
           Review quote
         </a>
       </div>
+      )}
     </div>
   );
 }
