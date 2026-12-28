@@ -94,8 +94,9 @@ export const INDUSTRIES = [
     label: "Gifts, Candles & Events",
     sub: "Weddings, hampers, decor, sweets",
     icon: "FiGift",
-    image: "/images/digital/products/invitation-card.jpg",
+    image: "/images/digital/industries/gifts-events.jpg",
     productIds: [
+      "gift_sticker",
       "invitation_card",
       "thank_you_card",
       "logo_sticker",
@@ -110,7 +111,7 @@ export const INDUSTRIES = [
     label: "Retail & Packaging",
     sub: "Grocery, e-commerce, shipping",
     icon: "FiPackage",
-    image: "/assets/images/categories (2).webp",
+    image: "/images/digital/industries/retail-packaging.webp",
     productIds: [
       "box_pouch_label",
       "barcode_label",
@@ -126,7 +127,7 @@ export const INDUSTRIES = [
     label: "Education & Coaching",
     sub: "Schools, classes, libraries",
     icon: "FiBookOpen",
-    image: "/assets/images/categories (13).webp",
+    image: "/images/digital/industries/education-coaching.jpg",
     productIds: [
       "id_cert_card",
       "logo_sticker",
@@ -264,7 +265,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Box / Pouch Label",
     sub: "Product boxes, stand-up pouches, packets",
     category: "label",
-    image: "/assets/images/flex Printing.jpg",
+    image: "/images/digital/industries/retail-packaging.webp",
     suggestedSizes: [
       { label: '3" × 4"', w: 4, h: 3 },
       { label: '4" × 6"', w: 6, h: 4 },
@@ -285,7 +286,7 @@ export const DIGITAL_PRODUCTS = [
     label: "MRP / Barcode Label",
     sub: "Small price tags, SKU & shipping labels",
     category: "label",
-    image: "/assets/images/categories (1).webp",
+    image: "/images/digital/products/barcode-label.webp",
     suggestedSizes: [
       { label: '2" × 1"', w: 2, h: 1 },
       { label: '2" × 1.5"', w: 2, h: 1.5 },
@@ -323,6 +324,27 @@ export const DIGITAL_PRODUCTS = [
     },
   },
   {
+    id: "gift_sticker",
+    label: "Gift & Hamper Sticker",
+    sub: "Gift boxes, sweet hampers, festive packs",
+    category: "sticker",
+    image: "/images/digital/industries/gifts-events.jpg",
+    suggestedSizes: [
+      { label: '2" × 2"', w: 2, h: 2 },
+      { label: '2.5" × 2.5"', w: 2.5, h: 2.5 },
+      { label: '3" × 2"', w: 3, h: 2 },
+      { label: '3" × 3"', w: 3, h: 3 },
+    ],
+    defaults: {
+      width: 2.5,
+      height: 2.5,
+      plotter: "round",
+      env: "dry",
+      finish: "metallic",
+      lamination: "none",
+    },
+  },
+  {
     id: "seal_sticker",
     label: "Seal / Tamper Sticker",
     sub: "Food box seals, gift wraps, envelopes",
@@ -348,7 +370,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Spec / Warning Sticker",
     sub: "Machinery, gadgets, instruction stickers",
     category: "sticker",
-    image: "/assets/images/categories (19).webp",
+    image: "/images/digital/products/warning-stickers.webp",
     suggestedSizes: [
       { label: '2" × 2"', w: 2, h: 2 },
       { label: '3" × 2"', w: 3, h: 2 },
@@ -369,7 +391,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Glass / Window Sticker",
     sub: "Frosted or clear glass branding",
     category: "sticker",
-    image: "/assets/images/categories (14).webp",
+    image: "/images/digital/products/window-sticker.jpg",
     suggestedSizes: [
       { label: '4" × 4"', w: 4, h: 4 },
       { label: '6" × 4"', w: 6, h: 4 },
@@ -410,7 +432,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Thank-You / Insert Card",
     sub: "E-commerce & parcel thank-you cards",
     category: "card",
-    image: "/assets/images/images.jpg",
+    image: "/images/digital/products/thank-you-card.jpg",
     suggestedSizes: [
       { label: '4" × 6"', w: 6, h: 4 },
       { label: '3" × 4"', w: 4, h: 3 },
@@ -471,7 +493,7 @@ export const DIGITAL_PRODUCTS = [
     label: "Hang / Price Tag",
     sub: "Clothing, footwear & gift tags",
     category: "card",
-    image: "/assets/images/categories (2).webp",
+    image: "/images/digital/products/hang-tags.jpg",
     suggestedSizes: [
       { label: '2" × 3.5"', w: 2, h: 3.5 },
       { label: '2" × 4"', w: 2, h: 4 },
@@ -510,7 +532,7 @@ export const DIGITAL_PRODUCTS = [
     label: "ID / Certificate Card",
     sub: "Membership, student & award cards",
     category: "card",
-    image: "/assets/images/categories (11).webp",
+    image: "/images/digital/products/id-certificate-card.jpg",
     suggestedSizes: [
       { label: 'A4 (8.27" × 11.69")', w: 11.69, h: 8.27 },
       { label: 'A5 (5.83" × 8.27")', w: 8.27, h: 5.83 },

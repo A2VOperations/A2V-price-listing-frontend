@@ -1642,9 +1642,9 @@ export default function StickerCalculator({ product }) {
                         </button>
                       )}
                     </div>
-                    <p className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+                    <p className="inline-flex items-center gap-1.5 text-2xl text-slate-500">
                       <FiMessageSquare className="h-3.5 w-3.5 text-orange-600" />
-                      Ask: <span className="font-medium text-slate-700">“What kind of business is this for?”</span>
+                      Ask: <span className="font-medium text-slate-700">“Kis type ka business hai aapka?”</span>
                     </p>
                   </div>
 
