@@ -1,22 +1,78 @@
 "use client";
 
-import React from "react";
-import { FiPrinter, FiTrash2, FiUser, FiBriefcase, FiPhone, FiMail } from "react-icons/fi";
+import React, { useState } from "react";
+import {
+  FiPrinter,
+  FiTrash2,
+  FiUser,
+  FiBriefcase,
+  FiPhone,
+  FiMail,
+  FiSend,
+  FiAlertCircle,
+  FiMessageCircle,
+} from "react-icons/fi";
 import { useQuote } from "@/context/QuoteContext";
+import { useAuth } from "@/context/AuthContext";
+import { submitQuoteToManagerApi } from "@/services/api";
+import { openWhatsAppQuote } from "@/utils/whatsappQuote";
 
-export default function QuoteSummary() {
+export default function QuoteSummary({ onQuoteSent }) {
   const {
+    quoteItems,
     clientInfo,
     updateClientInfo,
     subtotalQuoteAmount,
     totalGstAmount,
     totalQuoteAmount,
     clearQuote,
-    itemCount
+    itemCount,
   } = useQuote();
+  const { user, token } = useAuth();
+
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleShareWhatsApp = () => {
+    if (itemCount === 0) return;
+    openWhatsAppQuote({
+      salespersonName: user?.name || user?.username || "",
+      customer: clientInfo,
+      items: quoteItems,
+      totalAmount: totalQuoteAmount,
+    });
+  };
+
+  const handleSendToManager = async () => {
+    if (itemCount === 0 || sending) return;
+    setSendError("");
+
+    try {
+      setSending(true);
+      const result = await submitQuoteToManagerApi(
+        {
+          customer: clientInfo,
+          items: quoteItems,
+          subtotalAmount: subtotalQuoteAmount,
+          gstAmount: totalGstAmount,
+          totalAmount: totalQuoteAmount,
+        },
+        token
+      );
+
+      clearQuote();
+      if (onQuoteSent) {
+        onQuoteSent(result?.data);
+      }
+    } catch (err) {
+      setSendError(err.message || "Failed to send quote to manager.");
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -142,25 +198,65 @@ export default function QuoteSummary() {
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="grid grid-cols-2 gap-3 pt-2">
+        {sendError && (
+          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+            <FiAlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
+            <span>{sendError}</span>
+          </div>
+        )}
+
+        {/* Primary Action: Send to Manager */}
+        <div className="space-y-2.5 pt-2">
           <button
-            onClick={handlePrint}
-            disabled={itemCount === 0}
-            className="py-2.5 px-3 rounded-lg font-bold text-xs bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40 transition-colors flex items-center justify-center space-x-1.5 shadow-xs"
+            type="button"
+            onClick={handleSendToManager}
+            disabled={itemCount === 0 || sending}
+            className="w-full py-3 px-4 rounded-lg font-bold text-sm bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 shadow-sm cursor-pointer"
           >
-            <FiPrinter className="w-4 h-4" />
-            <span>Print Quote</span>
+            {sending ? (
+              <>
+                <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Sending to Manager...</span>
+              </>
+            ) : (
+              <>
+                <FiSend className="w-4 h-4" />
+                <span>Send to Manager</span>
+              </>
+            )}
           </button>
 
           <button
-            onClick={clearQuote}
+            type="button"
+            onClick={handleShareWhatsApp}
             disabled={itemCount === 0}
-            className="py-2.5 px-3 rounded-lg font-bold text-xs bg-slate-100 text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 transition-colors flex items-center justify-center space-x-1.5 border border-slate-200"
+            className="w-full py-2.5 px-4 rounded-lg font-bold text-xs bg-[#25D366] text-white hover:bg-[#1fb858] disabled:opacity-40 transition-colors flex items-center justify-center gap-2 shadow-xs cursor-pointer"
           >
-            <FiTrash2 className="w-4 h-4" />
-            <span>Clear Quote</span>
+            <FiMessageCircle className="w-4 h-4" />
+            <span>Send on WhatsApp</span>
           </button>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={handlePrint}
+              disabled={itemCount === 0}
+              className="py-2.5 px-3 rounded-lg font-bold text-xs bg-orange-600 text-white hover:bg-orange-700 disabled:opacity-40 transition-colors flex items-center justify-center space-x-1.5 shadow-xs cursor-pointer"
+            >
+              <FiPrinter className="w-4 h-4" />
+              <span>Print Quote</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={clearQuote}
+              disabled={itemCount === 0 || sending}
+              className="py-2.5 px-3 rounded-lg font-bold text-xs bg-slate-100 text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40 transition-colors flex items-center justify-center space-x-1.5 border border-slate-200 cursor-pointer"
+            >
+              <FiTrash2 className="w-4 h-4" />
+              <span>Clear Quote</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

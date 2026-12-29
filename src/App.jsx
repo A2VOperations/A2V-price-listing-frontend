@@ -13,6 +13,7 @@ import CategoryManager from "@/pages/admin/CategoryManager";
 import ProductManager from "@/pages/admin/ProductManager";
 import UserManager from "@/pages/admin/UserManager";
 import PrintingRatesManager from "@/pages/admin/PrintingRatesManager";
+import SubmittedQuotesManager from "@/pages/admin/SubmittedQuotesManager";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 
 export default function App() {
@@ -99,12 +100,24 @@ export default function App() {
 
         {/* Protected Admin & Manager Routes */}
         <Route
+          path="/incoming-quotes"
+          element={
+            <ProtectedRoute requireManagerOrAdmin>
+              <SubmittedQuotesManager />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/admin"
           element={
             <ProtectedRoute requireManagerOrAdmin>
               <AdminDashboard />
             </ProtectedRoute>
           }
+        />
+        <Route
+          path="/admin/quotes"
+          element={<Navigate to="/incoming-quotes" replace />}
         />
         <Route
           path="/admin/categories"

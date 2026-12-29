@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   FiGrid,
@@ -7,6 +7,7 @@ import {
   FiBookOpen,
   FiMaximize2,
   FiFileText,
+  FiInbox,
   FiSliders,
   FiX,
   FiChevronRight,
@@ -16,12 +17,30 @@ import {
   FiLogIn,
 } from "react-icons/fi";
 import { useAuth } from "@/context/AuthContext";
+import { fetchUnreadSubmittedQuotesCountApi } from "@/services/api";
 
 export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
   const pathname = location.pathname;
   const navigate = useNavigate();
-  const { user, isAuthenticated, isAdmin, isManagerOrAdmin, logout } = useAuth();
+  const { user, token, isAuthenticated, isAdmin, isManagerOrAdmin, logout } = useAuth();
+  const [unreadQuotesCount, setUnreadQuotesCount] = useState(0);
+
+  useEffect(() => {
+    if (!isManagerOrAdmin || !isAuthenticated) {
+      setUnreadQuotesCount(0);
+      return;
+    }
+    let active = true;
+    fetchUnreadSubmittedQuotesCountApi(token)
+      .then((count) => {
+        if (active) setUnreadQuotesCount(count);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [token, isManagerOrAdmin, isAuthenticated, pathname]);
 
   const handleLogout = () => {
     if (window.confirm("Are you sure you want to sign out?")) {
@@ -33,7 +52,17 @@ export default function Sidebar({ isOpen, onClose }) {
   const mainNavItems = [
     { label: "Dashboard", href: "/", icon: FiGrid },
     { label: "Quote Builder", href: "/quotes", icon: FiFileText },
-    ...(isManagerOrAdmin ? [{ label: "Admin Panel", href: "/admin", icon: FiSliders }] : []),
+    ...(isManagerOrAdmin
+      ? [
+          {
+            label: "Incoming Quotes",
+            href: "/incoming-quotes",
+            icon: FiInbox,
+            badge: unreadQuotesCount,
+          },
+          { label: "Admin Panel", href: "/admin", icon: FiSliders },
+        ]
+      : []),
   ];
 
   const serviceNavItems = [
@@ -75,11 +104,24 @@ export default function Sidebar({ isOpen, onClose }) {
                   : "text-slate-300 hover:bg-slate-800 hover:text-white"
               }`}
             >
-              <div className="flex items-center space-x-2.5">
-                <Icon className={`w-5 h-5 ${isActive ? "text-white" : "text-slate-400"}`} />
-                <span>{item.label}</span>
+              <div className="flex items-center space-x-2.5 min-w-0">
+                <Icon className={`w-5 h-5 flex-shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                <span className="truncate">{item.label}</span>
               </div>
-              <FiChevronRight className={`w-4 h-4 ${isActive ? "text-white opacity-80" : "text-slate-600"}`} />
+              <div className="flex items-center gap-1.5 flex-shrink-0">
+                {item.badge > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${
+                      isActive
+                        ? "bg-white text-orange-700"
+                        : "bg-orange-600 text-white"
+                    }`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+                <FiChevronRight className={`w-4 h-4 ${isActive ? "text-white opacity-80" : "text-slate-600"}`} />
+              </div>
             </Link>
           );
         })}
@@ -91,7 +133,7 @@ export default function Sidebar({ isOpen, onClose }) {
           <div className="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-800">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs uppercase flex-shrink-0 ${
+                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase flex-shrink-0 ${
                   isAdmin
                     ? "bg-gradient-to-tr from-purple-600 to-indigo-600 text-white"
                     : "bg-gradient-to-tr from-orange-600 to-amber-600 text-white"

@@ -1101,25 +1101,16 @@ export default function FlexBoardOrderForm({ product, onVariantSelect }) {
                       min={0.5}
                     />
                   </div>
-                  <Stepper
-                    id="board-quantity-quick"
-                    label="Number of boards"
-                    value={quantity}
-                    onChange={setQuantity}
-                    step={1}
-                    min={1}
-                    integer
-                  />
                 </>
               )}
             </Section>
           )}
 
-          {/* STEP 2: Size & Quantity */}
+          {/* STEP 2: Size */}
           {isGuided && currentStep === 2 && (
             <Section
               step={2}
-              title="Board size & quantity"
+              title="Board size"
               subtitle="Pick a common shop board size or enter custom feet."
             >
               <div>
@@ -1173,16 +1164,6 @@ export default function FlexBoardOrderForm({ product, onVariantSelect }) {
                   min={0.5}
                 />
               </div>
-
-              <Stepper
-                id="board-quantity"
-                label="Number of boards"
-                value={quantity}
-                onChange={setQuantity}
-                step={1}
-                min={1}
-                integer
-              />
 
               <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
                 Total print area:{" "}
@@ -1304,7 +1285,6 @@ export default function FlexBoardOrderForm({ product, onVariantSelect }) {
                           label: "Vertical",
                           sub: `${validHeight} ft`,
                         },
-                        { value: "Custom", label: "Custom length" },
                       ]}
                     />
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1318,17 +1298,6 @@ export default function FlexBoardOrderForm({ product, onVariantSelect }) {
                         max={10}
                         integer
                       />
-                      {supportRodType === "Custom" && (
-                        <Stepper
-                          id="rod-length"
-                          label="Rod length"
-                          aside="feet"
-                          value={customRodLength}
-                          onChange={setCustomRodLength}
-                          step={0.5}
-                          min={0.5}
-                        />
-                      )}
                     </div>
                   </ExtraRow>
 

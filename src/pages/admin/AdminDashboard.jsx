@@ -1,6 +1,11 @@
-import React from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useData } from "@/context/DataContext";
+import { useAuth } from "@/context/AuthContext";
+import {
+  fetchSubmittedQuotesApi,
+  updateSubmittedQuoteStatusApi,
+} from "@/services/api";
 import AdminLayout from "./AdminLayout";
 import {
   FiFolder,
@@ -10,10 +15,62 @@ import {
   FiSliders,
   FiCheckCircle,
   FiHelpCircle,
+  FiInbox,
+  FiClock,
 } from "react-icons/fi";
 
 export default function AdminDashboard() {
-  const { categories, products, loading, refreshData } = useData();
+  const { categories, products, loading } = useData();
+  const { token } = useAuth();
+
+  const [incomingQuotes, setIncomingQuotes] = useState([]);
+  const [quoteCounts, setQuoteCounts] = useState({
+    all: 0,
+    pending: 0,
+    read: 0,
+  });
+  const [loadingQuotes, setLoadingQuotes] = useState(true);
+  const [markingId, setMarkingId] = useState(null);
+
+  const loadIncomingQuotes = useCallback(async () => {
+    try {
+      setLoadingQuotes(true);
+      const res = await fetchSubmittedQuotesApi({}, token);
+      setIncomingQuotes(Array.isArray(res?.data) ? res.data : []);
+      setQuoteCounts(res?.counts || { all: 0, pending: 0, read: 0 });
+    } catch (err) {
+      console.error("Failed to fetch incoming quotes:", err.message);
+    } finally {
+      setLoadingQuotes(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    loadIncomingQuotes();
+  }, [loadIncomingQuotes]);
+
+  const handleMarkAsRead = async (quote) => {
+    try {
+      setMarkingId(quote._id);
+      const res = await updateSubmittedQuoteStatusApi(
+        quote._id,
+        { status: "read" },
+        token
+      );
+      setIncomingQuotes((prev) =>
+        prev.map((q) => (q._id === quote._id ? res.data : q))
+      );
+      setQuoteCounts((prev) => ({
+        ...prev,
+        pending: Math.max(0, prev.pending - 1),
+        read: prev.read + 1,
+      }));
+    } catch (err) {
+      window.alert(err.message || "Failed to mark quote as read.");
+    } finally {
+      setMarkingId(null);
+    }
+  };
 
   // Compute unique sub-categories
   const subCategoriesSet = new Set();
@@ -100,26 +157,124 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+          <div className="bg-white p-5 rounded-xl border border-orange-200 shadow-xs flex items-center justify-between">
             <div>
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Sub-Sub / Variants
+              <p className="text-xs font-semibold text-orange-700 uppercase tracking-wider">
+                Incoming Quotes
               </p>
-              {loading ? (
+              {loadingQuotes ? (
                 <div className="w-12 h-7 bg-slate-200 rounded animate-pulse mt-1"></div>
               ) : (
-                <h3 className="text-2xl font-black text-indigo-600 mt-1">
-                  {totalVariantsCount}
+                <h3 className="text-2xl font-black text-slate-900 mt-1">
+                  {quoteCounts.pending}
+                  <span className="text-xs font-semibold text-slate-400 ml-1.5">
+                    / {quoteCounts.all} total
+                  </span>
                 </h3>
               )}
-              <span className="text-[11px] text-slate-400 mt-2 block">
-                Die Cut, UV, Foil, GSM Specs
-              </span>
+              <Link
+                to="/incoming-quotes"
+                className="text-[11px] font-bold text-orange-600 hover:underline mt-2 inline-block"
+              >
+                Review Quotes &rarr;
+              </Link>
             </div>
-            <div className="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
-              <FiSliders className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold">
+              <FiInbox className="w-6 h-6" />
             </div>
           </div>
+        </div>
+
+        {/* Recent Incoming Quotes from Salespeople */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <FiInbox className="w-5 h-5 text-orange-600" />
+              <h2 className="font-bold text-base text-slate-900">
+                Recent Quotes Sent by Salespeople
+              </h2>
+              {quoteCounts.pending > 0 && (
+                <span className="rounded-full bg-orange-100 text-orange-800 px-2.5 py-0.5 text-[11px] font-bold">
+                  {quoteCounts.pending} new
+                </span>
+              )}
+            </div>
+            <Link
+              to="/incoming-quotes"
+              className="text-xs font-bold text-orange-600 hover:underline whitespace-nowrap"
+            >
+              View All Quotes &rarr;
+            </Link>
+          </div>
+
+          {loadingQuotes ? (
+            <div className="p-8 text-center text-xs text-slate-500">
+              Loading incoming quotes...
+            </div>
+          ) : incomingQuotes.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-500">
+              No quotes submitted yet. Quotes sent from the Quote Builder will
+              appear here automatically.
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {incomingQuotes.slice(0, 5).map((q) => {
+                const isRead = q.status === "read";
+                return (
+                  <div
+                    key={q._id}
+                    className="px-6 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center flex-wrap gap-2 text-xs">
+                        <span className="font-black text-slate-900">
+                          {q.quoteRef}
+                        </span>
+                        <span className="font-semibold text-slate-700">
+                          {q.salespersonName}
+                        </span>
+                        <span className="text-indigo-700 font-semibold">
+                          • {q.itemCount}{" "}
+                          {q.itemCount === 1 ? "product" : "products"}
+                        </span>
+                        {q.customer?.clientName && (
+                          <span className="text-slate-500">
+                            • {q.customer.clientName}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-slate-500 truncate">
+                        {(q.items || []).map((it) => it.productName).join(", ")}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <span className="text-sm font-black text-slate-900">
+                        ₹{Number(q.totalAmount || 0).toLocaleString()}
+                      </span>
+
+                      {isRead ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 text-[11px] font-bold">
+                          <FiCheckCircle className="w-3 h-3" />
+                          Okay
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={markingId === q._id}
+                          onClick={() => handleMarkAsRead(q)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-[11px] font-bold text-white transition-colors disabled:opacity-50 cursor-pointer"
+                        >
+                          <FiCheckCircle className="w-3 h-3" />
+                          Mark Okay
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* System Hierarchy Overview */}

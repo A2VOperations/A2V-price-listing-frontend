@@ -293,7 +293,7 @@ export default function ServicePage() {
           </div>
 
           <div
-            className={`grid grid-cols-1 gap-5 md:grid-cols-2 ${
+            className={`grid grid-cols-1 gap-5 md:grid-cols-3 ${
               calculators.length >= 3 ? "lg:grid-cols-3" : ""
             }`}
           >

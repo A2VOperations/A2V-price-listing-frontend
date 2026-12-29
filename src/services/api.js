@@ -573,3 +573,84 @@ export async function deleteStickerRateApi(id, token = null) {
   if (!res.ok) throw new Error(data.message || "Failed to delete sticker rate");
   return data;
 }
+
+// ----------------- Submitted Quotes (Salesperson -> Manager/Admin) -----------------
+
+export async function submitQuoteToManagerApi(payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/submitted-quotes`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to send quote to manager");
+  return data;
+}
+
+export async function fetchSubmittedQuotesApi(params = {}, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    Pragma: "no-cache",
+  };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const qs = new URLSearchParams({ ...params, _t: Date.now().toString() }).toString();
+  const res = await fetch(`${API_BASE}/api/submitted-quotes?${qs}`, {
+    cache: "no-store",
+    headers,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to fetch submitted quotes");
+  return data;
+}
+
+export async function fetchUnreadSubmittedQuotesCountApi(token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {
+    "Cache-Control": "no-cache, no-store, must-revalidate",
+    Pragma: "no-cache",
+  };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/submitted-quotes/unread-count?_t=${Date.now()}`, {
+    cache: "no-store",
+    headers,
+  });
+  const data = await res.json();
+  if (!res.ok) return 0;
+  return data.count || 0;
+}
+
+export async function updateSubmittedQuoteStatusApi(id, payload, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = { "Content-Type": "application/json" };
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/submitted-quotes/${encodeURIComponent(id)}/status`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to update quote status");
+  return data;
+}
+
+export async function deleteSubmittedQuoteApi(id, token = null) {
+  const authToken = getStoredAuthToken(token);
+  const headers = {};
+  if (authToken) headers["Authorization"] = `Bearer ${authToken}`;
+
+  const res = await fetch(`${API_BASE}/api/submitted-quotes/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || "Failed to delete quote");
+  return data;
+}

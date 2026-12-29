@@ -1,15 +1,8 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { Link } from "react-router-dom";
-import {
-  FiLayers,
-  FiTag,
-  FiBookOpen,
-  FiMaximize2,
-  FiArrowRight,
-  FiAlertCircle,
-} from "react-icons/fi";
+import { FiArrowRight, FiAlertCircle, FiClock } from "react-icons/fi";
 import { useData } from "@/context/DataContext";
-import { useAuth } from "@/context/AuthContext";
+import ProductImage from "@/components/common/ProductImage";
 import {
   PRINTING_SERVICES,
   filterCategoriesForService,
@@ -20,30 +13,231 @@ import digitalBg from "@/assets/images/services/digital-printing.jpg";
 import miniOffsetBg from "@/assets/images/services/mini-offset-printing.jpg";
 import flexBg from "@/assets/images/services/flex-printing.jpg";
 
-const SERVICE_ICONS = {
-  offset: FiLayers,
-  digital: FiTag,
-  "mini-offset": FiBookOpen,
-  flex: FiMaximize2,
+// Preferred offset categories to showcase in the visual collage
+const OFFSET_PREVIEW_PRIORITY = [
+  "visiting-cards",
+  "pamphlets-posters",
+  "envelopes",
+  "letter-heads",
+  "tags",
+  "atm-pouches",
+  "pens",
+  "card-holders",
+];
+
+// Clean, minimal metadata strictly matching shop workflow
+const SERVICE_CARDS_CONFIG = {
+  offset: {
+    turnaround: "2–3 Days",
+    chips: ["Vendor Work", "Bulk Orders", "Fixed Sizes"],
+    badgeClass: "bg-orange-600 text-white",
+    hoverBorder: "hover:border-orange-400",
+    hoverText: "group-hover:text-orange-600",
+    ariaSummary:
+      "Offset Printing. 2 to 3 days turnaround. Vendor work for bulk orders and specific fixed product sizes.",
+    fallbackImages: [
+      { src: offsetBg, alt: "Offset printing press", fit: "cover" },
+    ],
+  },
+  digital: {
+    turnaround: "1–2 Days",
+    chips: ["12×18 & 13×19", "Stickers & Labels", "Packaging"],
+    badgeClass: "bg-indigo-600 text-white",
+    hoverBorder: "hover:border-indigo-400",
+    hoverText: "group-hover:text-indigo-600",
+    ariaSummary:
+      "Digital Printing. Fast 1 to 2 days turnaround. Paper sheets 12 by 18 and 13 by 19 only, for stickers, labels, and packaging.",
+    images: [
+      {
+        src: "/images/digital/products/stickers-labels-overview.jpg",
+        alt: "Stickers and labels",
+        fit: "cover",
+      },
+      {
+        src: "/images/digital/products/bottle-label.jpg",
+        alt: "Bottle labels",
+        fit: "cover",
+      },
+      {
+        src: "/images/digital/industries/food-beverages.jpg",
+        alt: "Food and beverage packaging",
+        fit: "cover",
+      },
+      {
+        src: "/images/digital/industries/retail-packaging.webp",
+        alt: "Retail packaging",
+        fit: "cover",
+      },
+    ],
+    fallbackImages: [
+      { src: digitalBg, alt: "Digital printing press", fit: "cover" },
+    ],
+  },
+  "mini-offset": {
+    turnaround: "1–2 Days",
+    chips: ["Bill Books", "Books Only"],
+    badgeClass: "bg-emerald-600 text-white",
+    hoverBorder: "hover:border-emerald-400",
+    hoverText: "group-hover:text-emerald-600",
+    ariaSummary:
+      "Mini Offset Printing. 1 to 2 days turnaround. Bill books and book making only.",
+    images: [
+      {
+        src: "/images/mini-offset/bill-book.jpg",
+        alt: "Bill books and receipt books",
+        fit: "cover",
+      },
+    ],
+    fallbackImages: [
+      { src: miniOffsetBg, alt: "Mini offset printing", fit: "cover" },
+    ],
+  },
+  flex: {
+    turnaround: null,
+    chips: ["Flex Boards", "Standees", "With Frames"],
+    badgeClass: "bg-amber-600 text-white",
+    hoverBorder: "hover:border-amber-400",
+    hoverText: "group-hover:text-amber-700",
+    ariaSummary:
+      "Flex Printing. Flex boards and standees including frames.",
+    images: [
+      {
+        src: "/images/flex/star-flex.webp",
+        alt: "Star flex board",
+        fit: "cover",
+      },
+      {
+        src: "/images/standee/rollup-standee.jpg",
+        alt: "Roll-up standee",
+        fit: "contain",
+      },
+      {
+        src: "/images/standee/iron-frame-standee.jpg",
+        alt: "Iron frame standee",
+        fit: "contain",
+      },
+      {
+        src: "/images/standee/hut-aframe-standee.avif",
+        alt: "A-Frame hut standee",
+        fit: "contain",
+      },
+    ],
+    fallbackImages: [
+      { src: flexBg, alt: "Flex printing machine", fit: "cover" },
+    ],
+  },
 };
 
-const SERVICE_BACKGROUNDS = {
-  offset: offsetBg,
-  digital: digitalBg,
-  "mini-offset": miniOffsetBg,
-  flex: flexBg,
-};
+function CardMedia({ images, label }) {
+  if (!images || images.length === 0) return null;
+
+  if (images.length === 1) {
+    const img = images[0];
+    return (
+      <div className="relative h-64 sm:h-72 w-full overflow-hidden bg-slate-100">
+        <ProductImage
+          src={img.src}
+          alt={img.alt || label}
+          className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.03] ${
+            img.fit === "contain"
+              ? "object-contain bg-white p-4"
+              : "object-cover object-center"
+          }`}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid h-64 sm:h-72 w-full grid-cols-2 grid-rows-2 gap-1 bg-slate-200">
+      {images.slice(0, 4).map((img, idx) => (
+        <div
+          key={`${img.src}-${idx}`}
+          className={`relative overflow-hidden ${
+            img.fit === "contain" ? "bg-white p-2" : "bg-slate-100"
+          }`}
+        >
+          <ProductImage
+            src={img.src}
+            alt={img.alt || label}
+            className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${
+              img.fit === "contain"
+                ? "object-contain object-center"
+                : "object-cover object-center"
+            }`}
+          />
+          {img.label && (
+            <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-slate-900/75 px-1.5 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+              {img.label}
+            </span>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function DashboardPage() {
   const { categories, loading, error, refreshData } = useData();
-  const { isManagerOrAdmin } = useAuth();
+
+  const cards = useMemo(() => {
+    return PRINTING_SERVICES.map((service) => {
+      const config = SERVICE_CARDS_CONFIG[service.id] || SERVICE_CARDS_CONFIG.offset;
+
+      let images = config.images || [];
+      if (service.id === "offset") {
+        const offsetCats = filterCategoriesForService(categories, "offset").filter(
+          (c) =>
+            Boolean(c.image) &&
+            !String(c.slug || c.id || "")
+              .toLowerCase()
+              .includes("bill-book") &&
+            !String(c.slug || c.id || "")
+              .toLowerCase()
+              .includes("sticker") &&
+            !String(c.slug || c.id || "")
+              .toLowerCase()
+              .includes("stricker") &&
+            !String(c.slug || c.id || "")
+              .toLowerCase()
+              .includes("digital-paper")
+        );
+
+        const sorted = [...offsetCats].sort((a, b) => {
+          const ia = OFFSET_PREVIEW_PRIORITY.indexOf(a.slug || a.id);
+          const ib = OFFSET_PREVIEW_PRIORITY.indexOf(b.slug || b.id);
+          if (ia !== -1 && ib !== -1) return ia - ib;
+          if (ia !== -1) return -1;
+          if (ib !== -1) return 1;
+          return 0;
+        });
+
+        images = sorted.slice(0, 4).map((c) => ({
+          src: c.image,
+          alt: c.name,
+          label: c.name,
+          fit: "cover",
+        }));
+      }
+
+      if (images.length === 0) {
+        images = config.fallbackImages;
+      }
+
+      return { service, config, images };
+    });
+  }, [categories]);
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 space-y-4">
+      <div
+        className="flex flex-col items-center justify-center py-24 space-y-4"
+        role="status"
+        aria-live="polite"
+      >
         <div className="w-10 h-10 border-4 border-orange-600 border-t-transparent rounded-full animate-spin" />
         <p className="text-sm font-medium text-slate-500">
-          Loading printing divisions...
+          Loading printing categories...
         </p>
       </div>
     );
@@ -51,13 +245,19 @@ export default function DashboardPage() {
 
   if (error && categories.length === 0) {
     return (
-      <div className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-xl text-center space-y-3 max-w-lg mx-auto my-12">
-        <FiAlertCircle className="w-8 h-8 mx-auto text-red-500" />
-        <h3 className="text-base font-bold">Database Connection Error</h3>
-        <p className="text-xs text-red-600">{error}</p>
+      <div
+        role="alert"
+        className="bg-red-50 border border-red-200 text-red-700 p-6 rounded-xl text-center space-y-3 max-w-lg mx-auto my-12"
+      >
+        <FiAlertCircle className="w-8 h-8 mx-auto text-red-500" aria-hidden="true" />
+        <h1 className="text-base font-bold text-red-900">
+          Database Connection Error
+        </h1>
+        <p className="text-sm text-red-700">{error}</p>
         <button
+          type="button"
           onClick={refreshData}
-          className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-xs font-semibold shadow-sm transition-all cursor-pointer"
+          className="px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-lg text-sm font-semibold shadow-sm transition-all cursor-pointer"
         >
           Retry Connection
         </button>
@@ -65,102 +265,60 @@ export default function DashboardPage() {
     );
   }
 
-  const getServiceMeta = (serviceId) => {
-    const cats = filterCategoriesForService(categories, serviceId);
-    const catCount = cats.length;
-
-    switch (serviceId) {
-      case "offset":
-        return {
-          badge: `${catCount} ${catCount === 1 ? "Category" : "Categories"}`,
-          highlights: cats.slice(0, 4).map((c) => c.name),
-          extraCount: Math.max(0, catCount - 4),
-        };
-      case "digital":
-        return {
-          badge:
-            catCount > 0
-              ? `1 Calculator • ${catCount} ${catCount === 1 ? "Category" : "Categories"}`
-              : "1 Calculator",
-          highlights: [
-            "Stickers & Labels (12×18 & 13×19)",
-            ...cats.slice(0, 3).map((c) => c.name),
-          ],
-          extraCount: Math.max(0, catCount - 3),
-        };
-      case "mini-offset":
-        return {
-          badge: isManagerOrAdmin
-            ? `2 Calculators${catCount > 0 ? ` • ${catCount} Categories` : ""}`
-            : `1 Calculator${catCount > 0 ? ` • ${catCount} Categories` : ""}`,
-          highlights: [
-            "Sales Bill Book Calculator",
-            ...(isManagerOrAdmin ? ["Commercial & Admin Bill Book"] : []),
-            ...cats.slice(0, 2).map((c) => c.name),
-          ],
-          extraCount: Math.max(0, catCount - 2),
-        };
-      case "flex":
-        return {
-          badge: `2 Calculators${catCount > 0 ? ` • ${catCount} Categories` : ""}`,
-          highlights: [
-            "Flex Board Framing & Print",
-            "Standee Dashboard (Roll-Up, Iron, Hut)",
-            ...cats.slice(0, 2).map((c) => c.name),
-          ],
-          extraCount: Math.max(0, catCount - 2),
-        };
-      default:
-        return { badge: "", highlights: [], extraCount: 0 };
-    }
-  };
-
   return (
-    <div className="space-y-6 mx-auto">
-      {/* 2x2 Grid of the 4 Main Printing Services */}
+    <div className="mx-auto max-w-7xl">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {PRINTING_SERVICES.map((service) => {
-          const Icon = SERVICE_ICONS[service.id] || FiLayers;
-          const bgImage = SERVICE_BACKGROUNDS[service.id];
-          const meta = getServiceMeta(service.id);
+        {cards.map(({ service, config, images }) => (
+          <Link
+            key={service.id}
+            to={`/service/${service.slug}`}
+            aria-label={config.ariaSummary}
+            className={`group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition-all duration-200 hover:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${config.hoverBorder}`}
+          >
+            {/* Visual Product Collage */}
+            <div className="relative">
+              <CardMedia images={images} label={service.name} />
 
-          return (
-            <Link
-              key={service.id}
-              to={`/service/${service.slug}`}
-              className={`group relative overflow-hidden rounded-2xl border border-slate-800 ${service.accentBorder} p-6 sm:p-7 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-center items-center min-h-80 bg-slate-900`}
-            >
-              {/* Background Machine Image */}
-              {bgImage && (
-                <img
-                  src={bgImage}
-                  alt={service.name}
-                  className="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
-                />
+              {/* Single clean turnaround badge */}
+              {config.turnaround && (
+                <span
+                  className={`absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold shadow-sm ${config.badgeClass}`}
+                >
+                  <FiClock className="h-3.5 w-3.5" aria-hidden="true" />
+                  {config.turnaround}
+                </span>
               )}
+            </div>
 
-              {/* Dark Legibility Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/75 to-slate-900/65 group-hover:via-slate-950/70 transition-colors" />
-
-              <div className="relative z-10 space-y-4">
-                <div className="flex justify-center items-center gap-4">
-                  <div className="flex justify-center items-center gap-3.5">
-                    <div
-                      className={`w-16 h-16 rounded-xl bg-white/10 backdrop-blur-md text-white flex items-center justify-center flex-shrink-0 border border-white/20`}
+            {/* Minimal, crisp footer */}
+            <div className="flex items-center justify-between gap-4 px-5 py-4">
+              <div className="min-w-0 space-y-2">
+                <h2
+                  className={`font-['Poppins',sans-serif] text-xl font-bold text-slate-900 transition-colors ${config.hoverText}`}
+                >
+                  {service.name}
+                </h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {config.chips.map((chip) => (
+                    <span
+                      key={chip}
+                      className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
                     >
-                      <Icon className="w-8 h-8" />
-                    </div>
-                    <div>
-                      <h2 className="font-['Poppins',sans-serif] text-2xl sm:text-4xl font-extrabold text-white group-hover:text-orange-400 transition-colors">
-                        {service.name}
-                      </h2>
-                    </div>
-                  </div>
+                      {chip}
+                    </span>
+                  ))}
                 </div>
               </div>
-            </Link>
-          );
-        })}
+
+              <span
+                className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600 transition-all group-hover:bg-slate-900 group-hover:text-white"
+                aria-hidden="true"
+              >
+                <FiArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </div>
+          </Link>
+        ))}
       </div>
     </div>
   );
