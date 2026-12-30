@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { FiArrowRight, FiAlertCircle, FiClock } from "react-icons/fi";
 import { useData } from "@/context/DataContext";
 import ProductImage from "@/components/common/ProductImage";
+import { getCategoryDisplayImage } from "@/components/category/CategoryCard";
 import {
   PRINTING_SERVICES,
   filterCategoriesForService,
@@ -213,7 +214,7 @@ export default function DashboardPage() {
         });
 
         images = sorted.slice(0, 4).map((c) => ({
-          src: c.image,
+          src: getCategoryDisplayImage(c),
           alt: c.name,
           label: c.name,
           fit: "cover",

@@ -9,7 +9,6 @@
  */
 
 const ALL_16_PRODUCT_IDS = [
-  "food_packaging_boxes",
   "beverage_packaging",
   "food_wrapping",
   "logo_stickers",
@@ -71,7 +70,6 @@ export const INDUSTRIES = [
     image: "/images/digital/industries/restaurants-cafes.jpg",
     productIds: [
       "menu_promotional",
-      "food_packaging_boxes",
       "food_wrapping",
       "sealing_stickers",
       "beverage_packaging",
@@ -131,13 +129,10 @@ export const INDUSTRIES = [
     icon: "FiBookOpen",
     image: "/images/digital/industries/education-coaching.jpg",
     productIds: [
-      "edu_book_notebook_packaging",
       "edu_stickers",
-      "edu_academic_stationery",
       "edu_admission_printing",
       "edu_certificates_awards",
       "edu_coaching_materials",
-      "edu_branding",
       "edu_marketing_materials",
     ],
   },
@@ -163,7 +158,6 @@ export const INDUSTRIES = [
     image: "/assets/images/categories (17).webp",
     productIds: [
       "product_info_labels",
-      "food_packaging_boxes",
       "sealing_stickers",
       "logo_stickers",
       "specialty_labels",
@@ -208,31 +202,6 @@ export const BOTTLE_SUBTYPES = [
 ];
 
 export const DIGITAL_PRODUCTS = [
-  {
-    id: "food_packaging_boxes",
-    label: "Food Packaging Boxes",
-    sub: "Pizza, cake, sweet, burger & tiffin box labels",
-    category: "label",
-    image: "/images/digital/products/food-packaging-boxes.jpg",
-    step3Title: "Which food box do you need?",
-    step3Prompt: "Pizza, burger, sandwich, cake, sweet, ya meal box?",
-    usageOptions: [
-      { id: "fpb_pizza", label: "Pizza boxes", sub: "Grease-resistant box seal & brand label", env: "water_fridge", finish: "standard" },
-      { id: "fpb_burger", label: "Burger boxes", sub: "Oil & heat safe takeaway box sticker", env: "water_fridge", finish: "standard" },
-      { id: "fpb_sandwich", label: "Sandwich boxes", sub: "Clean dry box label for cafes & delis", env: "dry", finish: "gloss_paper" },
-      { id: "fpb_cake", label: "Cake boxes", sub: "Bright print label for bakery & cake boxes", env: "dry", finish: "gloss_paper" },
-      { id: "fpb_sweet", label: "Sweet boxes", sub: "Vibrant label for festive & sweet boxes", env: "dry", finish: "gloss_paper" },
-      { id: "fpb_meal", label: "Meal boxes", sub: "Durable oil & moisture-proof box label", env: "water_fridge", finish: "standard" },
-    ],
-    finishIds: ["standard", "metallic"],
-    suggestedSizes: [
-      { label: '3" × 4"', w: 4, h: 3 },
-      { label: '4" × 6"', w: 6, h: 4 },
-      { label: '2" × 4"', w: 4, h: 2 },
-      { label: 'A5 (5.83" × 8.27")', w: 8.27, h: 5.83 },
-    ],
-    defaults: { width: 4, height: 3, plotter: "rectangle", env: "dry", finish: "standard", lamination: "none" },
-  },
   {
     id: "beverage_packaging",
     label: "Beverage Packaging",
@@ -1202,28 +1171,7 @@ export const DIGITAL_PRODUCTS = [
     defaults: { width: 2, height: 3.5, plotter: "none", printSide: "both", cardFeel: "premium_thick", lamination: "matte" },
   },
 
-  /* -------------------- Education & Coaching 8-Item Set -------------------- */
-  {
-    id: "edu_book_notebook_packaging",
-    label: "Book & Notebook Packaging",
-    sub: "Book covers, sleeves & paper bands",
-    category: "card",
-    image: "/images/digital/products/food-wrapping.jpg",
-    step3Title: "Which book or notebook print do you need?",
-    step3Prompt: "Book covers, sleeves, ya paper bands?",
-    usageOptions: [
-      { id: "edu_bn_covers", label: "Book Covers", sub: "Thick crisp printed cover card for notebooks", cardFeel: "premium_thick" },
-      { id: "edu_bn_sleeves", label: "Sleeves", sub: "Fold-friendly wrap sleeve for book bundles", cardFeel: "light_fold" },
-      { id: "edu_bn_bands", label: "Paper Bands", sub: "Flexible belly band around book sets", cardFeel: "light_fold" },
-    ],
-    suggestedSizes: [
-      { label: 'A4 (8.27" × 11.69")', w: 11.69, h: 8.27 },
-      { label: 'A5 (5.83" × 8.27")', w: 8.27, h: 5.83 },
-      { label: '3" × 9" (Band)', w: 9, h: 3 },
-      { label: '2" × 8" (Sleeve)', w: 8, h: 2 },
-    ],
-    defaults: { width: 8.27, height: 11.69, plotter: "none", printSide: "single", cardFeel: "light_fold", lamination: "gloss" },
-  },
+  /* -------------------- Education & Coaching 5-Item Set -------------------- */
   {
     id: "edu_stickers",
     label: "Education Stickers",
@@ -1246,26 +1194,6 @@ export const DIGITAL_PRODUCTS = [
       { label: '1.5" × 3"', w: 3, h: 1.5 },
     ],
     defaults: { width: 3.5, height: 2, plotter: "rounded", env: "dry", finish: "standard", lamination: "none" },
-  },
-  {
-    id: "edu_academic_stationery",
-    label: "Academic Stationery",
-    sub: "Notebooks, practical files & worksheets",
-    category: "card",
-    image: "/images/digital/pharma/hospital-printing.jpg",
-    step3Title: "Which academic stationery do you need?",
-    step3Prompt: "Notebooks, practical files, ya worksheets?",
-    usageOptions: [
-      { id: "edu_as_notebooks", label: "Notebooks", sub: "Standard crisp sheet for notebook covers/inserts", cardFeel: "standard" },
-      { id: "edu_as_files", label: "Practical Files", sub: "Extra thick rigid front/back file cover card", cardFeel: "premium_thick" },
-      { id: "edu_as_worksheets", label: "Worksheets", sub: "Economy clean sheet for classroom handouts", cardFeel: "standard" },
-    ],
-    suggestedSizes: [
-      { label: 'A4 (8.27" × 11.69")', w: 11.69, h: 8.27 },
-      { label: 'A5 (5.83" × 8.27")', w: 8.27, h: 5.83 },
-      { label: '8.5" × 11"', w: 11, h: 8.5 },
-    ],
-    defaults: { width: 8.27, height: 11.69, plotter: "none", printSide: "single", cardFeel: "standard", lamination: "none" },
   },
   {
     id: "edu_admission_printing",
@@ -1325,29 +1253,6 @@ export const DIGITAL_PRODUCTS = [
       { label: '7" × 9.5"', w: 9.5, h: 7 },
     ],
     defaults: { width: 8.27, height: 11.69, plotter: "none", printSide: "both", cardFeel: "light_fold", lamination: "none" },
-  },
-  {
-    id: "edu_branding",
-    label: "Educational Branding",
-    sub: "Banners, flex, posters & signage",
-    category: "sticker",
-    image: "/images/flex/star-flex.webp",
-    step3Title: "Which educational branding item do you need?",
-    step3Prompt: "Banners, flex, posters, ya signage?",
-    usageOptions: [
-      { id: "edu_br_banners", label: "Banners", sub: "Waterproof outdoor-ready institute vinyl", env: "water_fridge", finish: "standard" },
-      { id: "edu_br_flex", label: "Flex", sub: "Durable weather-safe print for gates/boards", env: "water_fridge", finish: "standard" },
-      { id: "edu_br_posters", label: "Posters", sub: "Bright smooth indoor notice/promo poster", env: "dry", finish: "gloss_paper" },
-      { id: "edu_br_signage", label: "Signage", sub: "Wipe-clean waterproof classroom/door vinyl", env: "water_fridge", finish: "standard" },
-    ],
-    finishIds: ["standard"],
-    suggestedSizes: [
-      { label: 'A4 (8.27" × 11.69")', w: 11.69, h: 8.27 },
-      { label: 'A3 (11.69" × 16.54")', w: 16.54, h: 11.69 },
-      { label: '12" × 18"', w: 18, h: 12 },
-      { label: '6" × 12"', w: 12, h: 6 },
-    ],
-    defaults: { width: 12, height: 18, plotter: "rectangle", env: "water_fridge", finish: "standard", lamination: "matte" },
   },
   {
     id: "edu_marketing_materials",

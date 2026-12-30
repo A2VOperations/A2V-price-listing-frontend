@@ -40,6 +40,11 @@ import { useQuote } from "@/context/QuoteContext";
 import { useAuth } from "@/context/AuthContext";
 import { fetchStickerRatesApi } from "@/services/api";
 import StickerSheetPreview from "./StickerSheetPreview";
+import {
+  CuttingShapeVisual,
+  LaminationVisual,
+  BleedVisual,
+} from "./FinishOptionVisuals";
 import { generateStickerQuotationPdf } from "@/lib/generateQuotationPdf";
 import {
   INDUSTRIES,
@@ -2608,21 +2613,23 @@ export default function StickerCalculator({ product }) {
                       aria-checked={active}
                       disabled={bleedRequired}
                       onClick={() => !bleedRequired && setPlotter(p.id)}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-xl border px-2.5 py-2.5 text-xs font-medium transition-colors ${ring} ${
+                      className={`group flex flex-col items-center gap-2 rounded-xl border p-2 text-xs font-medium transition-all ${ring} ${
                         bleedRequired
                           ? "border-slate-200 bg-slate-50 text-slate-400 opacity-50 cursor-not-allowed"
                           : active
-                            ? "border-orange-600 bg-orange-50/70 text-orange-900 ring-1 ring-orange-600 cursor-pointer"
-                            : "border-slate-200 text-slate-700 hover:border-slate-300 cursor-pointer"
+                            ? "border-orange-600 bg-orange-50/70 text-orange-900 ring-1 ring-orange-600 cursor-pointer shadow-xs"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 cursor-pointer"
                       }`}
                     >
-                      <ShapeIcon shape={p.id} />
-                      <span>{p.label}</span>
-                      {showPriceNow && (
-                        <span className="text-[11px] font-normal text-slate-500">
-                          {p.price > 0 ? `+₹${p.price}/sh` : "₹0"}
-                        </span>
-                      )}
+                      <CuttingShapeVisual shape={p.id} />
+                      <div className="text-center leading-tight">
+                        <span className="block font-semibold">{p.label}</span>
+                        {showPriceNow && (
+                          <span className="block text-[11px] font-normal text-slate-500 mt-0.5">
+                            {p.price > 0 ? `+₹${p.price}/sh` : "₹0"}
+                          </span>
+                        )}
+                      </div>
                     </button>
                   );
                 })}
@@ -2636,20 +2643,44 @@ export default function StickerCalculator({ product }) {
                   <span className="font-normal text-slate-400">(Lamination)</span>
                 )}
               </FieldLabel>
-              <Segmented
-                label="Surface protection"
-                value={selectedLaminationId}
-                onChange={setSelectedLaminationId}
-                options={LAMINATIONS.map((l) => ({
-                  value: l.id,
-                  label: l.name,
-                  sub: showPriceNow
+              <div
+                role="radiogroup"
+                aria-label="Surface protection"
+                className="grid grid-cols-2 gap-2.5 sm:grid-cols-4"
+              >
+                {LAMINATIONS.map((l) => {
+                  const active = selectedLaminationId === l.id;
+                  const subText = showPriceNow
                     ? l.price > 0
                       ? `+₹${l.price}/sheet`
                       : l.sub
-                    : l.sub,
-                }))}
-              />
+                    : l.sub;
+                  return (
+                    <button
+                      key={l.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setSelectedLaminationId(l.id)}
+                      className={`group flex flex-col gap-2 rounded-xl border p-2 text-left transition-all cursor-pointer ${ring} ${
+                        active
+                          ? "border-orange-600 bg-orange-50/70 text-orange-900 ring-1 ring-orange-600 shadow-xs"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                      }`}
+                    >
+                      <LaminationVisual id={l.id} />
+                      <div className="px-0.5 leading-tight">
+                        <span className="block text-xs font-bold text-slate-900">
+                          {l.name}
+                        </span>
+                        <span className="block text-[11px] text-slate-500 mt-0.5">
+                          {subText}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
               {isGuided && env === "water_fridge" && selectedLaminationId === "none" && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-amber-700">
                   <FiShield className="h-3.5 w-3.5 shrink-0" />
@@ -2671,29 +2702,59 @@ export default function StickerCalculator({ product }) {
                   <span className="font-normal text-slate-400">(Bleed)</span>
                 )}
               </FieldLabel>
-              <Segmented
-                label="Edge-to-edge print"
-                value={bleedRequired ? "required" : "not_required"}
-                onChange={(v) => {
-                  const isReq = v === "required";
-                  setBleedRequired(isReq);
-                  if (isReq) setPlotter("none");
-                }}
-                options={[
+              <div
+                role="radiogroup"
+                aria-label="Edge-to-edge print"
+                className="grid grid-cols-1 gap-2.5 sm:grid-cols-2"
+              >
+                {[
                   {
                     value: "not_required",
+                    isBleed: false,
                     label: "Standard Margin",
                     sub: showPriceNow ? "₹0 / sheet" : "Clean white edge",
                   },
                   {
                     value: "required",
+                    isBleed: true,
                     label: "Print to Edge (Bleed)",
                     sub: showPriceNow
                       ? `+₹${calculation.stickersPerSheet <= 12 ? 3 : 6} / sheet`
                       : "No white border",
                   },
-                ]}
-              />
+                ].map((opt) => {
+                  const active =
+                    (bleedRequired ? "required" : "not_required") === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => {
+                        const isReq = opt.value === "required";
+                        setBleedRequired(isReq);
+                        if (isReq) setPlotter("none");
+                      }}
+                      className={`group flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${ring} ${
+                        active
+                          ? "border-orange-600 bg-orange-50/70 text-orange-900 ring-1 ring-orange-600 shadow-xs"
+                          : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                      }`}
+                    >
+                      <BleedVisual isBleed={opt.isBleed} />
+                      <div className="px-0.5 leading-tight flex items-baseline justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-900">
+                          {opt.label}
+                        </span>
+                        <span className="text-[11px] text-slate-500">
+                          {opt.sub}
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Collapsible border/gap */}

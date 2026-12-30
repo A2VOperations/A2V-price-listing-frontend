@@ -3,6 +3,37 @@ import { Link } from "react-router-dom";
 import { TbCalculator } from "react-icons/tb";
 import ProductImage from "../common/ProductImage";
 
+const OFFSET_STUDIO_IMAGES = {
+  files: "/images/offset/files.jpg",
+  "files-folders": "/images/offset/files.jpg",
+  "files & folders": "/images/offset/files.jpg",
+  envelopes: "/images/offset/envelopes.jpg",
+  "atm-pouches": "/images/offset/atm-pouches.jpg",
+  "atm pouches": "/images/offset/atm-pouches.jpg",
+  pens: "/images/offset/pens.jpg",
+  "visiting-cards": "/images/offset/visiting-cards.jpg",
+  "visiting-card": "/images/offset/visiting-cards.jpg",
+  "visiting cards": "/images/offset/visiting-cards.jpg",
+  "bill-books": "/images/offset/bill-books.jpg",
+  "bill books": "/images/offset/bill-books.jpg",
+  "letter-heads": "/images/offset/letter-heads.jpg",
+  "letter heads": "/images/offset/letter-heads.jpg",
+  stickers: "/images/offset/stickers.jpg",
+  strickers: "/images/offset/stickers.jpg",
+};
+
+export function getCategoryDisplayImage(category) {
+  const slug = String(category?.slug || "").toLowerCase().trim();
+  const id = String(category?.id || "").toLowerCase().trim();
+  const name = String(category?.name || "").toLowerCase().trim();
+  return (
+    OFFSET_STUDIO_IMAGES[slug] ||
+    OFFSET_STUDIO_IMAGES[id] ||
+    OFFSET_STUDIO_IMAGES[name] ||
+    category?.image
+  );
+}
+
 export default function CategoryCard({ category }) {
   const isCalculatorCategory =
     Boolean(
@@ -57,7 +88,7 @@ export default function CategoryCard({ category }) {
       {/* Category Image Preview Container */}
       <div className="h-40 w-full bg-slate-100 relative overflow-hidden">
         <ProductImage
-          src={category.image}
+          src={getCategoryDisplayImage(category)}
           alt={category.name}
           categoryName={category.name}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
