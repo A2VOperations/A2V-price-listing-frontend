@@ -43,11 +43,207 @@ import { generateGeneralProductQuotationPdf } from "@/lib/generateQuotationPdf";
 /* -------------------------------------------------------------------------- */
 
 const PLY_OPTIONS = [
-  { value: 1, label: "1-Ply", sub: "Single" },
-  { value: 2, label: "2-Ply", sub: "Duplicate" },
-  { value: 3, label: "3-Ply", sub: "Triplicate" },
-  { value: 4, label: "4-Ply", sub: "Quadruplicate" },
+  {
+    value: 1,
+    label: "1-Ply",
+    sub: "Single",
+    sheets: [{ label: "White", bg: "#ffffff", border: "#cbd5e1" }],
+  },
+  {
+    value: 2,
+    label: "2-Ply",
+    sub: "Duplicate",
+    sheets: [
+      { label: "White", bg: "#ffffff", border: "#cbd5e1" },
+      { label: "Yellow", bg: "#fef08a", border: "#eab308" },
+    ],
+  },
+  {
+    value: 3,
+    label: "3-Ply",
+    sub: "Triplicate",
+    sheets: [
+      { label: "White", bg: "#ffffff", border: "#cbd5e1" },
+      { label: "Yellow", bg: "#fef08a", border: "#eab308" },
+      { label: "Pink", bg: "#fbcfe8", border: "#ec4899" },
+    ],
+  },
+  {
+    value: 4,
+    label: "4-Ply",
+    sub: "Quadruplicate",
+    sheets: [
+      { label: "White", bg: "#ffffff", border: "#cbd5e1" },
+      { label: "Yellow", bg: "#fef08a", border: "#eab308" },
+      { label: "Pink", bg: "#fbcfe8", border: "#ec4899" },
+      { label: "Green", bg: "#bbf7d0", border: "#22c55e" },
+    ],
+  },
 ];
+
+const SHEET_FILL_MAP = {
+  white: { bg: "#ffffff", border: "#cbd5e1", line: "#e2e8f0" },
+  yellow: { bg: "#fef08a", border: "#eab308", line: "#facc15" },
+  pink: { bg: "#fbcfe8", border: "#ec4899", line: "#f472b6" },
+  green: { bg: "#bbf7d0", border: "#22c55e", line: "#86efac" },
+  blue: { bg: "#bfdbfe", border: "#3b82f6", line: "#93c5fd" },
+  gray: { bg: "#e2e8f0", border: "#94a3b8", line: "#cbd5e1" },
+  grey: { bg: "#e2e8f0", border: "#94a3b8", line: "#cbd5e1" },
+  cream: { bg: "#fef3c7", border: "#d97706", line: "#fde68a" },
+  orange: { bg: "#fed7aa", border: "#f97316", line: "#fdba74" },
+};
+
+const INK_HEX_MAP = {
+  Black: "#0f172a",
+  Red: "#dc2626",
+  Blue: "#2563eb",
+  Green: "#16a34a",
+};
+
+function CopySheetPreview({ colour, paperType, gsm, printing, inkColours, printSides }) {
+  const key = String(colour || "white").toLowerCase().trim();
+  const sheet = SHEET_FILL_MAP[key] || SHEET_FILL_MAP.white;
+  const primaryInk = INK_HEX_MAP[inkColours?.[0]] || "#0f172a";
+  const secondaryInk = INK_HEX_MAP[inkColours?.[1]] || primaryInk;
+  const isBothSides = printing && printSides === "both";
+
+  return (
+    <div className="flex flex-col items-center justify-center rounded-xl bg-[#f1f0ec] border border-slate-200/70 p-3 w-full lg:w-44 flex-shrink-0 gap-2">
+      <div className="relative w-28 h-32 flex items-center justify-center">
+        {/* Back side peeking card when "Both sides" is selected */}
+        {isBothSides && (
+          <div
+            aria-hidden="true"
+            className="absolute right-0 top-1 w-20 h-28 rounded-md shadow-xs border"
+            style={{
+              backgroundColor: sheet.bg,
+              borderColor: sheet.border,
+              transform: "rotate(7deg)",
+            }}
+          >
+            <div className="p-2 space-y-1.5 opacity-60">
+              <div className="h-1.5 w-8 rounded-full" style={{ backgroundColor: secondaryInk }} />
+              <div className="h-1 w-full rounded-full" style={{ backgroundColor: sheet.line }} />
+              <div className="h-1 w-4/5 rounded-full" style={{ backgroundColor: sheet.line }} />
+              <div className="h-1 w-full rounded-full" style={{ backgroundColor: sheet.line }} />
+              <div className="h-1 w-3/4 rounded-full" style={{ backgroundColor: sheet.line }} />
+            </div>
+            <span className="absolute bottom-1 right-1 text-[8px] font-bold uppercase px-1 rounded bg-slate-900/70 text-white">
+              Back
+            </span>
+          </div>
+        )}
+
+        {/* Main Front Sheet */}
+        <div
+          className={`relative w-22 h-28 rounded-md shadow-sm border transition-all ${
+            isBothSides ? "-translate-x-2 -rotate-3" : ""
+          }`}
+          style={{
+            backgroundColor: sheet.bg,
+            borderColor: sheet.border,
+            width: "84px",
+          }}
+        >
+          {printing ? (
+            <div className="p-2 flex flex-col h-full justify-between">
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-1">
+                  <div className="h-2 w-10 rounded-xs" style={{ backgroundColor: primaryInk }} />
+                  <div className="h-2 w-3 rounded-xs" style={{ backgroundColor: secondaryInk }} />
+                </div>
+                <div className="h-px w-full opacity-50" style={{ backgroundColor: primaryInk }} />
+                <div className="space-y-1 pt-0.5">
+                  <div className="h-1 w-full rounded-full opacity-70" style={{ backgroundColor: sheet.line }} />
+                  <div className="h-1 w-4/5 rounded-full opacity-70" style={{ backgroundColor: sheet.line }} />
+                  <div className="h-1 w-full rounded-full opacity-70" style={{ backgroundColor: sheet.line }} />
+                  <div className="h-1 w-3/5 rounded-full opacity-70" style={{ backgroundColor: sheet.line }} />
+                </div>
+              </div>
+              <div className="flex items-center justify-between pt-1 border-t border-dashed" style={{ borderColor: sheet.border }}>
+                <div className="flex gap-0.5">
+                  {(inkColours || ["Black"]).map((ink) => (
+                    <span
+                      key={ink}
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: INK_HEX_MAP[ink] || "#0f172a" }}
+                    />
+                  ))}
+                </div>
+                <span className="text-[7px] font-bold uppercase text-slate-600">
+                  {isBothSides ? "F+B" : "Front"}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="h-full w-full flex items-center justify-center p-2 text-center">
+              <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500 border border-dashed border-slate-400 rounded px-1.5 py-0.5">
+                Blank
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="text-center leading-tight">
+        <p className="text-[11px] font-bold text-slate-800 truncate max-w-[140px]">
+          {colour || "White"} · {gsm} GSM
+        </p>
+        <p className="text-[10px] text-slate-500 truncate max-w-[140px]">
+          {paperType || "Paper"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function PlyVisual({ sheets }) {
+  const count = sheets.length;
+  // Render back sheets first so White (original) sits cleanly on top
+  const reversed = [...sheets].reverse();
+  const baseOffset = (count - 1) * 9;
+
+  return (
+    <div className="w-full h-24 rounded-lg bg-[#f1f0ec] border border-slate-200/70 flex items-center justify-center p-2 overflow-hidden">
+      <svg viewBox="0 0 150 92" className="w-full h-full" aria-hidden="true">
+        {reversed.map((sheet, revIdx) => {
+          const origIdx = count - 1 - revIdx;
+          const dx = origIdx * 10 - baseOffset / 2;
+          const dy = origIdx * 4 - (count - 1) * 1.5;
+          const x = 44 + dx;
+          const y = 10 + dy;
+          const isTop = origIdx === 0;
+          return (
+            <g key={sheet.label}>
+              <rect
+                x={x}
+                y={y}
+                width="62"
+                height="68"
+                rx="4"
+                fill={sheet.bg}
+                stroke={sheet.border}
+                strokeWidth="1.5"
+                filter="drop-shadow(0 2px 3px rgba(15,23,42,0.12))"
+              />
+              {isTop && (
+                <>
+                  <rect x={x + 7} y={y + 8} width="32" height="5" rx="2" fill="#0f172a" />
+                  <rect x={x + 44} y={y + 8} width="11" height="5" rx="2" fill="#f97316" />
+                  <line x1={x + 7} y1={y + 20} x2={x + 55} y2={y + 20} stroke="#cbd5e1" strokeWidth="1.2" />
+                  <line x1={x + 7} y1={y + 29} x2={x + 55} y2={y + 29} stroke="#e2e8f0" strokeWidth="1.2" />
+                  <line x1={x + 7} y1={y + 38} x2={x + 55} y2={y + 38} stroke="#e2e8f0" strokeWidth="1.2" />
+                  <line x1={x + 7} y1={y + 47} x2={x + 55} y2={y + 47} stroke="#e2e8f0" strokeWidth="1.2" />
+                  <rect x={x + 34} y={y + 54} width="21" height="6" rx="2" fill="#e2e8f0" />
+                </>
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
 
 const LAYER_NAMES = [
   "Original (top copy)",
@@ -308,6 +504,100 @@ function Stepper({ id, label, aside, value, onChange, step, min, max = Infinity,
   );
 }
 
+function BindingVisual({ name, image }) {
+  if (image) {
+    return (
+      <div className="w-24 h-20 flex-shrink-0 overflow-hidden rounded-lg bg-slate-100 border border-slate-200/70">
+        <img
+          src={image}
+          alt={name}
+          className="h-full w-full object-cover object-center"
+        />
+      </div>
+    );
+  }
+
+  const key = String(name || "").toLowerCase();
+
+  let accent = "#475569";
+  let spine = "#1e293b";
+  let tag = "BOOK";
+  let style = "normal";
+
+  if (key.includes("glue")) {
+    accent = "#0ea5e9";
+    spine = "#0369a1";
+    tag = "GLUE";
+    style = "glue";
+  } else if (key.includes("gum")) {
+    accent = "#f59e0b";
+    spine = "#d97706";
+    tag = "PAD";
+    style = "gumming";
+  } else if (key.includes("premium") || key.includes("hard")) {
+    accent = "#b45309";
+    spine = "#18181b";
+    tag = "HARD";
+    style = "premium";
+  } else if (key.includes("staple") || key.includes("pin")) {
+    accent = "#10b981";
+    spine = "#047857";
+    tag = "PIN";
+    style = "stapler";
+  } else if (key.includes("normal")) {
+    accent = "#f97316";
+    spine = "#1e293b";
+    tag = "STD";
+    style = "normal";
+  }
+
+  return (
+    <div className="w-24 h-20 flex-shrink-0 overflow-hidden rounded-lg bg-[#f1f0ec] border border-slate-200/70 flex items-center justify-center p-1.5">
+      <svg viewBox="0 0 110 86" className="w-full h-full" aria-hidden="true">
+        {style === "gumming" ? (
+          <g>
+            <rect x="20" y="14" width="70" height="60" rx="3" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" />
+            <rect x="20" y="14" width="70" height="11" rx="2" fill={spine} />
+            <line x1="28" y1="36" x2="82" y2="36" stroke="#cbd5e1" strokeWidth="1.4" />
+            <line x1="28" y1="47" x2="82" y2="47" stroke="#e2e8f0" strokeWidth="1.4" />
+            <line x1="28" y1="58" x2="72" y2="58" stroke="#e2e8f0" strokeWidth="1.4" />
+            <rect x="24" y="68" width="62" height="5" rx="1" fill="#e2e8f0" />
+          </g>
+        ) : style === "stapler" ? (
+          <g>
+            <rect x="18" y="12" width="74" height="62" rx="3" fill="#fff" stroke="#cbd5e1" strokeWidth="1.5" />
+            <rect x="18" y="12" width="10" height="62" rx="2" fill={spine} />
+            <rect x="20" y="24" width="6" height="12" rx="1" fill="#e2e8f0" stroke="#475569" strokeWidth="1" />
+            <rect x="20" y="50" width="6" height="12" rx="1" fill="#e2e8f0" stroke="#475569" strokeWidth="1" />
+            <line x1="36" y1="30" x2="82" y2="30" stroke="#cbd5e1" strokeWidth="1.5" />
+            <line x1="36" y1="44" x2="82" y2="44" stroke="#e2e8f0" strokeWidth="1.5" />
+            <line x1="36" y1="58" x2="70" y2="58" stroke="#e2e8f0" strokeWidth="1.5" />
+          </g>
+        ) : (
+          <g>
+            <rect x="22" y="16" width="70" height="60" rx="3" fill="#d6c3a5" stroke="#a68a64" strokeWidth="1" />
+            <rect x="20" y="13" width="70" height="60" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="1.2" />
+            <rect x="18" y="10" width="70" height="60" rx="3" fill={style === "premium" ? "#1f2937" : "#ffffff"} stroke={style === "premium" ? "#0f172a" : "#cbd5e1"} strokeWidth="1.4" />
+            <rect x="18" y="10" width="14" height="60" rx="2" fill={spine} />
+            {style === "premium" && (
+              <>
+                <polygon points="88,10 76,10 88,22" fill={accent} />
+                <polygon points="88,70 76,70 88,58" fill={accent} />
+              </>
+            )}
+            <rect x="38" y="24" width="38" height="6" rx="2" fill={style === "premium" ? "#fef3c7" : accent} />
+            <rect x="38" y="36" width="30" height="4" rx="2" fill={style === "premium" ? "#6b7280" : "#cbd5e1"} />
+            <rect x="38" y="46" width="34" height="4" rx="2" fill={style === "premium" ? "#4b5563" : "#e2e8f0"} />
+            <text x="58" y="62" fontFamily="Arial,sans-serif" fontSize="8" fontWeight="800" fill={style === "premium" ? "#fcd34d" : "#64748b"} textAnchor="middle">
+              {tag}
+            </text>
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Calculator                                                                */
 /* -------------------------------------------------------------------------- */
@@ -382,6 +672,7 @@ export default function SalesBillBookCalculator() {
         id: b.bindingCode,
         name: b.bindingType || b.name || b.bindingCode,
         description: b.description || "",
+        image: b.image || "",
         ratePerBook: resolveBindingRateForSizeAndPly(b, selectedSizeId, plyCount),
       }));
     }
@@ -942,12 +1233,55 @@ _A2V Commercial Printing & Design Hub_`;
 
             <div>
               <p className="mb-2 text-sm font-medium text-slate-700">Copies per set</p>
-              <Segmented
-                label="Number of copies (plies)"
-                value={plyCount}
-                onChange={setPlyCount}
-                options={PLY_OPTIONS}
-              />
+              <div
+                role="radiogroup"
+                aria-label="Number of copies (plies)"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+              >
+                {PLY_OPTIONS.map((opt) => {
+                  const active = plyCount === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setPlyCount(opt.value)}
+                      className={`group flex flex-col gap-2 rounded-xl border p-2.5 text-left transition-all cursor-pointer ${ring} ${
+                        active
+                          ? "border-orange-600 bg-orange-50/70 ring-1 ring-orange-600 shadow-xs"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <PlyVisual sheets={opt.sheets} />
+                      <div className="px-0.5 leading-tight">
+                        <div className="flex items-baseline justify-between gap-1">
+                          <span className="text-sm font-bold text-slate-900">
+                            {opt.label}
+                          </span>
+                          <span className="text-[11px] font-medium text-slate-500">
+                            {opt.sub}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-1 flex-wrap">
+                          {opt.sheets.map((s) => (
+                            <span
+                              key={s.label}
+                              className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600"
+                            >
+                              <span
+                                className="w-2 h-2 rounded-full border border-slate-300"
+                                style={{ backgroundColor: s.bg }}
+                              />
+                              {s.label}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-700">
@@ -998,7 +1332,19 @@ _A2V Commercial Printing & Design Hub_`;
                     : [ply.inkColour || "Black"];
 
                 return (
-                  <div key={idx} className="space-y-4 rounded-lg border border-slate-200 p-4">
+                  <div key={idx} className="rounded-xl border border-slate-200 p-4 flex flex-col lg:flex-row gap-4">
+                    {/* Live Visual Sheet Preview */}
+                    <CopySheetPreview
+                      colour={ply.colour}
+                      paperType={ply.paperType}
+                      gsm={ply.gsm}
+                      printing={printing}
+                      inkColours={selectedInks}
+                      printSides={ply.printSides || "single"}
+                    />
+
+                    {/* Controls */}
+                    <div className="flex-1 space-y-4 min-w-0">
                     <div className="flex items-center gap-2.5">
                       <span
                         aria-hidden="true"
@@ -1109,6 +1455,7 @@ _A2V Commercial Printing & Design Hub_`;
                         </div>
                       </div>
                     )}
+                    </div>
                   </div>
                 );
               })}
@@ -1144,15 +1491,20 @@ _A2V Commercial Printing & Design Hub_`;
               <div role="radiogroup" aria-label="Binding style" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {dynamicBindingOptions.map((opt) => (
                   <RadioCard key={opt.id} active={bindingType === opt.id} onClick={() => setBindingType(opt.id)}>
-                    <span className="flex items-start justify-between gap-3">
-                      <span className="text-sm font-semibold text-slate-900">{opt.name}</span>
-                      {(!wizardMode || step === 5) && (
-                        <span className="shrink-0 text-sm font-medium tabular-nums text-orange-800">
-                          ₹{opt.ratePerBook}/book
+                    <div className="flex items-center gap-3">
+                      <BindingVisual name={opt.name} image={opt.image} />
+                      <div className="min-w-0 flex-1">
+                        <span className="flex items-start justify-between gap-2">
+                          <span className="text-sm font-semibold text-slate-900">{opt.name}</span>
+                          {(!wizardMode || step === 5) && (
+                            <span className="shrink-0 text-sm font-medium tabular-nums text-orange-800">
+                              ₹{opt.ratePerBook}/book
+                            </span>
+                          )}
                         </span>
-                      )}
-                    </span>
-                    {opt.description && <span className="mt-1 block text-xs text-slate-500">{opt.description}</span>}
+                        {opt.description && <span className="mt-1 block text-xs text-slate-500">{opt.description}</span>}
+                      </div>
+                    </div>
                   </RadioCard>
                 ))}
               </div>
@@ -1182,7 +1534,7 @@ _A2V Commercial Printing & Design Hub_`;
               )}
             </div>
 
-            <Switch checked={punching} onChange={setPunching} label="Punching / perforation" />
+            <Switch checked={punching} onChange={setPunching} label="Punching / perforation" help="Hole punch & easy tear-off dashed line" />
             {wizardMode && (
               <div className="flex items-center justify-between border-t border-slate-100 pt-4">
                 <button

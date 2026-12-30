@@ -175,7 +175,7 @@ export const INDUSTRIES = [
     sub: "Any other business type",
     icon: "FiGrid",
     image: "/images/digital/products/logo-sticker.jpg",
-    productIds: ALL_16_PRODUCT_IDS,
+    productIds: ["bottle_jar_labels"],
   },
 ];
 
