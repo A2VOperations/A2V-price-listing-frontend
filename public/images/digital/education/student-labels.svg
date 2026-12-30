@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <defs>
+    <filter id="sh" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#1e293b" flood-opacity="0.14"/>
+    </filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f1f0ec"/><stop offset="100%" stop-color="#e3e1da"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bg)"/>
+  <!-- Label Sheet -->
+  <g transform="rotate(-3 300 200)" filter="url(#sh)">
+    <rect x="70" y="38" width="460" height="324" rx="14" fill="#ffffff"/>
+    <!-- 4 Student Label Stickers -->
+    <!-- Top Left -->
+    <g transform="translate(95,62)">
+      <rect width="195" height="128" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="3"/>
+      <rect width="195" height="30" rx="10" fill="#2563eb"/>
+      <text x="14" y="20" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#fff">STUDENT NAME LABEL</text>
+      <text x="14" y="54" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#1e3a8a">NAME:</text>
+      <line x1="56" y1="54" x2="180" y2="54" stroke="#93c5fd" stroke-width="2"/>
+      <text x="14" y="78" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#1e3a8a">SUBJECT:</text>
+      <line x1="68" y1="78" x2="180" y2="78" stroke="#93c5fd" stroke-width="2"/>
+      <text x="14" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#1e3a8a">ROLL NO:</text>
+      <line x1="68" y1="102" x2="112" y2="102" stroke="#93c5fd" stroke-width="2"/>
+      <text x="120" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#1e3a8a">CLS:</text>
+      <line x1="146" y1="102" x2="180" y2="102" stroke="#93c5fd" stroke-width="2"/>
+    </g>
+    <!-- Top Right -->
+    <g transform="translate(310,62)">
+      <rect width="195" height="128" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="3"/>
+      <rect width="195" height="30" rx="10" fill="#ea580c"/>
+      <text x="14" y="20" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#fff">SUBJECT LABEL</text>
+      <text x="14" y="54" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#9a3412">NAME:</text>
+      <line x1="56" y1="54" x2="180" y2="54" stroke="#fdba74" stroke-width="2"/>
+      <text x="14" y="78" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#9a3412">SUBJECT:</text>
+      <line x1="68" y1="78" x2="180" y2="78" stroke="#fdba74" stroke-width="2"/>
+      <text x="14" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#9a3412">ROLL NO:</text>
+      <line x1="68" y1="102" x2="112" y2="102" stroke="#fdba74" stroke-width="2"/>
+      <text x="120" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#9a3412">CLS:</text>
+      <line x1="146" y1="102" x2="180" y2="102" stroke="#fdba74" stroke-width="2"/>
+    </g>
+    <!-- Bottom Left -->
+    <g transform="translate(95,210)">
+      <rect width="195" height="128" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="3"/>
+      <rect width="195" height="30" rx="10" fill="#059669"/>
+      <text x="14" y="20" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#fff">ROLL NUMBER</text>
+      <text x="14" y="54" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#065f46">NAME:</text>
+      <line x1="56" y1="54" x2="180" y2="54" stroke="#6ee7b7" stroke-width="2"/>
+      <text x="14" y="78" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#065f46">SUBJECT:</text>
+      <line x1="68" y1="78" x2="180" y2="78" stroke="#6ee7b7" stroke-width="2"/>
+      <text x="14" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#065f46">ROLL NO:</text>
+      <line x1="68" y1="102" x2="112" y2="102" stroke="#6ee7b7" stroke-width="2"/>
+      <text x="120" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#065f46">CLS:</text>
+      <line x1="146" y1="102" x2="180" y2="102" stroke="#6ee7b7" stroke-width="2"/>
+    </g>
+    <!-- Bottom Right -->
+    <g transform="translate(310,210)">
+      <rect width="195" height="128" rx="12" fill="#f5f3ff" stroke="#7c3aed" stroke-width="3"/>
+      <rect width="195" height="30" rx="10" fill="#7c3aed"/>
+      <text x="14" y="20" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#fff">CLASS LABEL</text>
+      <text x="14" y="54" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#4c1d95">NAME:</text>
+      <line x1="56" y1="54" x2="180" y2="54" stroke="#c4b5fd" stroke-width="2"/>
+      <text x="14" y="78" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#4c1d95">SUBJECT:</text>
+      <line x1="68" y1="78" x2="180" y2="78" stroke="#c4b5fd" stroke-width="2"/>
+      <text x="14" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#4c1d95">ROLL NO:</text>
+      <line x1="68" y1="102" x2="112" y2="102" stroke="#c4b5fd" stroke-width="2"/>
+      <text x="120" y="102" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#4c1d95">CLS:</text>
+      <line x1="146" y1="102" x2="180" y2="102" stroke="#c4b5fd" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" width="600" height="400">
+  <defs>
+    <filter id="sh" x="-10%" y="-10%" width="125%" height="130%">
+      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0f172a" flood-opacity="0.18"/>
+    </filter>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f1f0ec"/><stop offset="100%" stop-color="#e3e1da"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="400" fill="url(#bg)"/>
+  <!-- Employee ID Card (Right Back) -->
+  <g transform="rotate(7 420 200)" filter="url(#sh)">
+    <rect x="315" y="55" width="205" height="290" rx="16" fill="#ffffff"/>
+    <rect x="315" y="55" width="205" height="72" rx="16" fill="#0f172a"/>
+    <rect x="315" y="102" width="205" height="25" fill="#0f172a"/>
+    <rect x="392" y="66" width="50" height="9" rx="4.5" fill="#e2e8f0"/>
+    <text x="417" y="108" font-family="Arial,sans-serif" font-size="12" font-weight="800" fill="#f97316" text-anchor="middle">EMPLOYEE ID</text>
+    <circle cx="417" cy="176" r="34" fill="#e2e8f0"/>
+    <circle cx="417" cy="168" r="12" fill="#94a3b8"/>
+    <path d="M396 196 Q417 178 438 196" fill="#94a3b8"/>
+    <rect x="355" y="226" width="124" height="11" rx="5" fill="#0f172a"/>
+    <rect x="372" y="246" width="90" height="8" rx="4" fill="#94a3b8"/>
+    <rect x="348" y="274" width="138" height="30" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+    <text x="417" y="294" font-family="monospace" font-size="11" font-weight="700" fill="#0f172a" text-anchor="middle">EMP-1024</text>
+  </g>
+  <!-- Dark Visiting Card (Left Top) -->
+  <g transform="rotate(-7 205 155)" filter="url(#sh)">
+    <rect x="75" y="80" width="270" height="155" rx="12" fill="#0f172a"/>
+    <rect x="75" y="80" width="10" height="155" rx="4" fill="#f97316"/>
+    <text x="108" y="128" font-family="Arial,sans-serif" font-size="18" font-weight="800" fill="#fff">VISITING CARD</text>
+    <text x="108" y="150" font-family="Arial,sans-serif" font-size="11" font-weight="600" fill="#f97316">CORPORATE · EXECUTIVE</text>
+    <rect x="108" y="176" width="150" height="7" rx="3.5" fill="#475569"/>
+    <rect x="108" y="192" width="120" height="7" rx="3.5" fill="#334155"/>
+    <rect x="108" y="208" width="95" height="7" rx="3.5" fill="#334155"/>
+  </g>
+  <!-- Light Invitation / Membership Card (Left Bottom) -->
+  <g transform="rotate(2 215 280)" filter="url(#sh)">
+    <rect x="92" y="210" width="255" height="135" rx="12" fill="#ffffff" stroke="#e2e8f0" stroke-width="2"/>
+    <text x="118" y="255" font-family="Georgia,serif" font-size="18" font-weight="700" fill="#0f172a">Thank You</text>
+    <text x="118" y="278" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#64748b">APPOINTMENT · MEMBERSHIP · INVITE</text>
+    <rect x="118" y="296" width="110" height="22" rx="11" fill="#f97316"/>
+    <text x="173" y="311" font-family="Arial,sans-serif" font-size="10" font-weight="800" fill="#fff" text-anchor="middle">PREMIUM PRINT</text>
+  </g>
+</svg>
