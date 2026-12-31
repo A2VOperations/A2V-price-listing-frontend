@@ -165,7 +165,7 @@ export default function QuotesPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Configured Quote Items List (7 Cols) */}
           <div className="lg:col-span-7 space-y-4">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider no-print">
+            <h3 className="inline-block rounded-lg bg-white/85 backdrop-blur-md border border-white/70 px-3 py-1.5 text-xs font-bold text-slate-900 uppercase tracking-wider shadow-sm no-print">
               Configured Line Items
             </h3>
             {quoteItems.map((item, idx) => (

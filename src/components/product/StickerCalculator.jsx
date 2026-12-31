@@ -235,7 +235,7 @@ function Section({ step, title, subtitle, id, children }) {
         <div className="min-w-0 flex-1">
           <h3
             id={`calc-step-${step}`}
-            className="text-base font-bold text-slate-900"
+            className="text-2xl font-bold text-slate-900"
           >
             {title}
           </h3>
@@ -1482,7 +1482,7 @@ export default function StickerCalculator({ product }) {
   return (
     <div className="space-y-6 pb-24 lg:pb-0">
       {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-white/88 backdrop-blur-xl border border-white/70 px-5 py-4 shadow-[0_8px_28px_rgba(0,0,0,0.18)]">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
             {isGuided
@@ -1551,7 +1551,7 @@ export default function StickerCalculator({ product }) {
                   type="button"
                   disabled={!unlocked}
                   onClick={() => goToStep(s.num)}
-                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${ring} ${
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-md font-semibold transition-all ${ring} ${
                     active
                       ? "bg-orange-600 text-white shadow-sm cursor-pointer"
                       : s.done

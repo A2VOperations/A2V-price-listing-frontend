@@ -29,7 +29,7 @@ export default function Header({ onToggleMobileSidebar }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 bg-slate-900 text-white border-b border-slate-800 shadow-md">
+      <header className="sticky top-0 z-30 bg-slate-950/60 backdrop-blur-xl text-white border-b border-white/15 shadow-[0_8px_30px_rgba(0,0,0,0.28)]">
         <div className="mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Left: Mobile Toggle & Brand Logo */}
           <div className="flex items-center space-x-3">
@@ -59,7 +59,7 @@ export default function Header({ onToggleMobileSidebar }) {
           <div className="flex-1 max-w-lg hidden md:block">
             <button
               onClick={() => setIsSearchOpen(true)}
-              className="w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-slate-800/80 border border-slate-700/70 text-slate-300 hover:text-white hover:border-slate-600 hover:bg-slate-800 transition-all text-xs text-left group shadow-inner cursor-pointer"
+              className="w-full flex items-center justify-between px-3.5 py-2 rounded-lg bg-white/10 border border-white/15 text-slate-200 hover:text-white hover:border-white/30 hover:bg-white/15 transition-all text-xs text-left group shadow-inner backdrop-blur-md cursor-pointer"
             >
               <span className="flex items-center">
                 <FiSearch className="w-4 h-4 text-slate-400 group-hover:text-orange-400 mr-2.5 transition-colors" />

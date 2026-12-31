@@ -73,7 +73,7 @@ export default function Sidebar({ isOpen, onClose }) {
   ];
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-slate-900 text-slate-300 border-r border-slate-800 w-64 select-none overflow-y-auto">
+    <div className="flex flex-col h-full bg-slate-950/55 backdrop-blur-xl text-slate-200 border-r border-white/15 w-64 select-none overflow-y-auto shadow-[4px_0_24px_rgba(0,0,0,0.2)]">
       {/* Mobile Drawer Header */}
       <div className="lg:hidden flex items-center justify-between p-4 border-b border-slate-800">
         <span className="text-sm font-bold text-white uppercase tracking-wider">Navigation</span>
@@ -128,9 +128,9 @@ export default function Sidebar({ isOpen, onClose }) {
       </div>
 
       {/* Sidebar Footer with User Profile */}
-      <div className="mt-auto p-3 border-t border-slate-800/80 bg-slate-950/40">
+      <div className="mt-auto p-3 border-t border-white/10 bg-black/20">
         {isAuthenticated ? (
-          <div className="flex items-center justify-between p-2 rounded-xl bg-slate-800/60 border border-slate-800">
+          <div className="flex items-center justify-between p-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/15">
             <div className="flex items-center gap-2.5 min-w-0">
               <div
                 className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase flex-shrink-0 ${
