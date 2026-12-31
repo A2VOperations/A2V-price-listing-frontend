@@ -140,34 +140,45 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center p-4 bg-[#1f293a] overflow-hidden">
-      {/* Subtle full-page printing press background */}
+      {/* Visible full-page printing press background with light blur (no blue tint) */}
       <img
         src={offsetBg}
         alt=""
         aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover object-center opacity-20"
+        className="absolute inset-0 w-full h-full object-cover object-center scale-105 blur-[2px]"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[#1f293a]/75"
+        className="absolute inset-0 bg-black/25"
       />
 
-      {/* Circular animated blinking-ring container */}
-      <div className="relative z-10 w-[370px] h-[370px] sm:w-[560px] sm:h-[560px] flex items-center justify-center rounded-full overflow-hidden">
-        {/* Inner dark circle backdrop */}
+      {/* Expanded glossy glass circle halo around the rotating ring */}
+      <div className="relative z-10 w-[430px] h-[430px] sm:w-[660px] sm:h-[660px] flex items-center justify-center rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/25 shadow-[0_30px_90px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.4)] overflow-hidden">
+        {/* Soft glossy highlight arc across the expanded glass circle */}
         <div
           aria-hidden="true"
-          className="absolute inset-[30px] sm:inset-[48px] rounded-full bg-[#1f293a]/95"
+          className="pointer-events-none absolute -top-24 -left-16 -right-16 h-[55%] rounded-full bg-gradient-to-b from-white/20 via-white/6 to-transparent blur-[3px] -rotate-12"
         />
 
-        {/* 50 rotating ring bars */}
+      {/* Circular animated blinking-ring container with glossy glass effect */}
+      <div className="relative z-10 w-[370px] h-[370px] sm:w-[560px] sm:h-[560px] flex items-center justify-center rounded-full overflow-hidden bg-white/[0.05] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
+        {/* Inner glossy dark glass circle backdrop */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-[38px] sm:inset-[62px] rounded-full bg-gradient-to-b from-[#243247]/80 via-[#1f293a]/85 to-[#141c29]/92 backdrop-blur-xl border border-white/15 shadow-[inset_0_2px_18px_rgba(255,255,255,0.12)] overflow-hidden"
+        >
+          {/* Subtle top glossy highlight arc */}
+          <div className="absolute -top-12 -left-10 -right-10 h-1/2 rounded-full bg-gradient-to-b from-white/18 via-white/5 to-transparent blur-[2px] -rotate-12" />
+        </div>
+
+        {/* 50 rotating ring bars (clean gap inside outer border and outside inner circle) */}
         <div className="hidden sm:block absolute inset-0 pointer-events-none" aria-hidden="true">
           {RING_BARS.map((i) => (
             <span
               key={i}
-              className="absolute left-0 top-1/2 -mt-[4px] w-10 h-2 rounded-full bg-[#2c4766]"
+              className="absolute left-3 top-1/2 -mt-[4px] w-10 h-2 rounded-full bg-[#2c4766]"
               style={{
-                transformOrigin: "280px",
+                transformOrigin: "268px",
                 transform: `rotate(calc(${i} * (360deg / 50)))`,
                 animation: "a2vLoginRingBlink 3s linear infinite",
                 animationDelay: `calc(${i} * (3s / 50))`,
@@ -181,9 +192,9 @@ export default function LoginPage() {
           {RING_BARS.map((i) => (
             <span
               key={i}
-              className="absolute left-0 top-1/2 -mt-[2px] w-6 h-1 rounded-full bg-[#2c4766]"
+              className="absolute left-2 top-1/2 -mt-[2px] w-6 h-1 rounded-full bg-[#2c4766]"
               style={{
-                transformOrigin: "185px",
+                transformOrigin: "177px",
                 transform: `rotate(calc(${i} * (360deg / 50)))`,
                 animation: "a2vLoginRingBlink 3s linear infinite",
                 animationDelay: `calc(${i} * (3s / 50))`,
@@ -350,6 +361,7 @@ export default function LoginPage() {
             </form>
           )}
         </div>
+      </div>
       </div>
     </div>
   );
