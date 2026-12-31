@@ -85,6 +85,7 @@ const BOARD_TYPES = [
     name: "None",
     clientTitle: "Banner Only (No Frame)",
     clientSub: "Rolled flex sheet to tie with rope or mount on a wall",
+    image: "/images/flex/normal-flex.jpg",
     ratePerFt: 0,
   },
   {
@@ -92,6 +93,7 @@ const BOARD_TYPES = [
     name: "Iron Board",
     clientTitle: "Iron Frame Board",
     clientSub: "Strong welded metal frame for outdoor shop signage",
+    image: "/images/flex/blackout-flex.jpg",
     ratePerFt: 35,
   },
   {
@@ -99,6 +101,7 @@ const BOARD_TYPES = [
     name: "Wooden Board",
     clientTitle: "Wooden Frame Board",
     clientSub: "Lighter frame for indoor walls & semi-outdoor use",
+    image: "/images/flex/mini-star-flex.jpg",
     ratePerFt: 25,
   },
 ];
@@ -1219,28 +1222,37 @@ export default function FlexBoardOrderForm({ product, onVariantSelect }) {
                       role="radio"
                       aria-checked={active}
                       onClick={() => handleBoardTypeChange(b.name)}
-                      className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${ring} ${
+                      className={`group flex flex-col overflow-hidden rounded-xl border text-left transition-all cursor-pointer ${ring} ${
                         active
-                          ? "border-orange-600 bg-orange-50/50 ring-1 ring-orange-600"
+                          ? "border-orange-600 bg-orange-50/50 ring-1 ring-orange-600 shadow-xs"
                           : "border-slate-200 bg-white hover:border-slate-400"
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-semibold text-slate-900">
-                          {b.clientTitle}
+                      <div className="aspect-[16/10] w-full overflow-hidden bg-slate-100 border-b border-slate-100">
+                        <img
+                          src={b.image}
+                          alt={b.clientTitle}
+                          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                      <div className="p-3.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold text-slate-900">
+                            {b.clientTitle}
+                          </p>
+                          {active && (
+                            <FiCheck className="h-4 w-4 shrink-0 text-orange-600" />
+                          )}
+                        </div>
+                        <p className="mt-1 text-xs text-slate-500">
+                          {b.clientSub}
                         </p>
-                        {active && (
-                          <FiCheck className="h-4 w-4 shrink-0 text-orange-600" />
+                        {showPriceNow && b.ratePerFt > 0 && (
+                          <p className="mt-2 text-xs font-semibold text-orange-800">
+                            ₹{b.ratePerFt} / running ft
+                          </p>
                         )}
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {b.clientSub}
-                      </p>
-                      {showPriceNow && b.ratePerFt > 0 && (
-                        <p className="mt-2 text-xs font-semibold text-orange-800">
-                          ₹{b.ratePerFt} / running ft
-                        </p>
-                      )}
                     </button>
                   );
                 })}

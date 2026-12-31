@@ -26,3 +26,15 @@
     max-width: 100% !important;
   }
 }
+
+/* From Uiverse.io by shadyeljokers - https://uiverse.io/shadyeljokers/ugly-horse-50
+ * MIT License, Copyright (c) shadyeljokers (شدشد)
+ */
+@keyframes a2vLoginRingBlink {
+  0% {
+    background: #f97316;
+  }
+  25% {
+    background: #2c4766;
+  }
+}

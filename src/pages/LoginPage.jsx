@@ -1,21 +1,23 @@
+/*
+ * From Uiverse.io by shadyeljokers - https://uiverse.io/shadyeljokers/ugly-horse-50
+ * MIT License, Copyright (c) shadyeljokers (شدشد)
+ */
+
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import {
-  FiLock,
-  FiUser,
   FiEye,
   FiEyeOff,
-  FiArrowRight,
-  FiArrowLeft,
   FiAlertCircle,
-  FiMail,
   FiCheckCircle,
-  FiRefreshCw,
-  FiShield,
+  FiArrowLeft,
 } from "react-icons/fi";
 
+import offsetBg from "@/assets/images/services/offset-printing.jpg";
+
 const Logo = "/logo/A2V  Groups Logo.png";
+const RING_BARS = Array.from({ length: 50 }, (_, i) => i);
 
 export default function LoginPage() {
   const { login, verifyOtp, resendOtp, isAuthenticated, isAdmin } = useAuth();
@@ -24,15 +26,11 @@ export default function LoginPage() {
 
   const from = location.state?.from?.pathname || (isAdmin ? "/admin" : "/");
 
-  // Step state: "credentials" or "otp"
   const [step, setStep] = useState("credentials");
-
-  // Form states
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
-  // OTP states
   const [otp, setOtp] = useState("");
   const [tempToken, setTempToken] = useState("");
   const [maskedEmail, setMaskedEmail] = useState("");
@@ -43,7 +41,6 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
 
-  // Check if user was automatically logged out (e.g. 8-hour session expiry)
   useEffect(() => {
     const reason = sessionStorage.getItem("a2v_logout_reason");
     if (reason) {
@@ -52,14 +49,12 @@ export default function LoginPage() {
     }
   }, []);
 
-  // If already logged in, redirect to destination
   useEffect(() => {
     if (isAuthenticated) {
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, from]);
 
-  // Resend cooldown countdown timer
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setInterval(() => {
@@ -68,14 +63,13 @@ export default function LoginPage() {
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
-  // Handle Step 1: Submit Credentials
   const handleCredentialsSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setInfoMsg("");
 
     if (!username.trim() || !password.trim()) {
-      setError("Please enter both User ID and Password.");
+      setError("Enter both username and password.");
       return;
     }
 
@@ -87,21 +81,21 @@ export default function LoginPage() {
         setTempToken(res.tempToken);
         setMaskedEmail(res.email);
         setStep("otp");
-        setInfoMsg(res.message || `OTP code has been sent to ${res.email} via Supabase.`);
-        setResendCooldown(res.cooldownSeconds || 60); // 60 seconds full Supabase cooldown
+        setInfoMsg(res.message || `Code sent to ${res.email}.`);
+        setResendCooldown(res.cooldownSeconds || 60);
       } else {
-        // Direct login if OTP was bypassed
-        const target = location.state?.from?.pathname || (res?.role === "admin" ? "/admin" : "/");
+        const target =
+          location.state?.from?.pathname ||
+          (res?.role === "admin" ? "/admin" : "/");
         navigate(target, { replace: true });
       }
     } catch (err) {
-      setError(err.message || "Invalid credentials. Please verify your User ID and password.");
+      setError(err.message || "Invalid username or password.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Handle Step 2: Submit OTP
   const handleOtpSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -109,23 +103,24 @@ export default function LoginPage() {
 
     const cleanOtp = otp.trim();
     if (!cleanOtp) {
-      setError("Please enter the 6-digit OTP code.");
+      setError("Enter the 6-digit code.");
       return;
     }
 
     try {
       setIsSubmitting(true);
       const user = await verifyOtp(tempToken, cleanOtp);
-      const target = location.state?.from?.pathname || (user?.role === "admin" ? "/admin" : "/");
+      const target =
+        location.state?.from?.pathname ||
+        (user?.role === "admin" ? "/admin" : "/");
       navigate(target, { replace: true });
     } catch (err) {
-      setError(err.message || "Invalid or expired OTP code. Please try again.");
+      setError(err.message || "Invalid or expired code.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Handle Resend OTP
   const handleResendOtp = async () => {
     if (resendCooldown > 0 || isSubmitting || isResending) return;
     setError("");
@@ -134,223 +129,226 @@ export default function LoginPage() {
     try {
       setIsResending(true);
       const res = await resendOtp(tempToken);
-      setInfoMsg(res?.message || "A fresh OTP code has been sent to your email.");
+      setInfoMsg(res?.message || "A new code has been sent.");
       setResendCooldown(res?.cooldownSeconds || 60);
     } catch (err) {
-      setError(err.message || "Failed to resend OTP. Please try again.");
+      setError(err.message || "Could not resend code.");
     } finally {
       setIsResending(false);
     }
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md">
-        {/* Main Card */}
-        <div className="bg-white rounded-3xl shadow-2xl border border-slate-200/80 overflow-hidden">
-          {/* Header Banner */}
-          <div className="bg-slate-900 px-6 py-8 text-white text-center border-b border-slate-800">
+    <div className="relative min-h-screen w-full flex items-center justify-center p-4 bg-[#1f293a] overflow-hidden">
+      {/* Subtle full-page printing press background */}
+      <img
+        src={offsetBg}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-center opacity-20"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[#1f293a]/75"
+      />
 
-            <div className="flex justify-center mb-3">
-              <img
-                src={Logo}
-                alt="A2V Logo"
-                className="w-16 h-16 object-contain drop-shadow-md"
-              />
-            </div>
+      {/* Circular animated blinking-ring container */}
+      <div className="relative z-10 w-[370px] h-[370px] sm:w-[560px] sm:h-[560px] flex items-center justify-center rounded-full overflow-hidden">
+        {/* Inner dark circle backdrop */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-[30px] sm:inset-[48px] rounded-full bg-[#1f293a]/95"
+        />
 
-            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-white">
-              {step === "otp" ? "Two-Factor Verification" : "A2V Portal Sign In"}
+        {/* 50 rotating ring bars */}
+        <div className="hidden sm:block absolute inset-0 pointer-events-none" aria-hidden="true">
+          {RING_BARS.map((i) => (
+            <span
+              key={i}
+              className="absolute left-0 top-1/2 -mt-[4px] w-10 h-2 rounded-full bg-[#2c4766]"
+              style={{
+                transformOrigin: "280px",
+                transform: `rotate(calc(${i} * (360deg / 50)))`,
+                animation: "a2vLoginRingBlink 3s linear infinite",
+                animationDelay: `calc(${i} * (3s / 50))`,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Mobile ring bars */}
+        <div className="sm:hidden absolute inset-0 pointer-events-none" aria-hidden="true">
+          {RING_BARS.map((i) => (
+            <span
+              key={i}
+              className="absolute left-0 top-1/2 -mt-[2px] w-6 h-1 rounded-full bg-[#2c4766]"
+              style={{
+                transformOrigin: "185px",
+                transform: `rotate(calc(${i} * (360deg / 50)))`,
+                animation: "a2vLoginRingBlink 3s linear infinite",
+                animationDelay: `calc(${i} * (3s / 50))`,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Login Form */}
+        <div className="relative z-10 w-[82%] max-w-[340px] px-4 sm:px-6 py-5 rounded-2xl">
+          <div className="flex flex-col items-center mb-3">
+            <img
+              src={Logo}
+              alt="A2V Prints"
+              className="w-35 object-contain mb-1"
+            />
+            <h1 className="text-4xl font-bold text-[#f97316] text-center leading-tight">
+              {step === "otp" ? "Verify OTP" : ""}
             </h1>
-            <p className="text-xs text-slate-400 mt-1 max-w-xs mx-auto">
-              {step === "otp"
-                ? `Enter the verification code sent to Administrator (${maskedEmail || "Admin"})`
-                : "Sign in with your authorized ID and password."}
-            </p>
+            {step === "otp" && (
+              <p className="text-[11px] text-slate-300 text-center mt-1">
+                Code sent to {maskedEmail || "admin email"}
+              </p>
+            )}
           </div>
 
-          {/* Form Content */}
-          <div className="p-6 sm:p-8 space-y-5">
-            {/* Feedback Alerts */}
-            {error && (
-              <div className="p-3.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs flex items-start gap-2.5 animate-fadeIn">
-                <FiAlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span className="font-semibold leading-relaxed">{error}</span>
-              </div>
-            )}
+          {error && (
+            <div className="mb-3 flex items-start gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-[11px] text-rose-200">
+              <FiAlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
 
-            {infoMsg && (
-              <div className="p-3.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs flex items-start gap-2.5 animate-fadeIn">
-                <FiCheckCircle className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
-                <span className="font-medium leading-relaxed">{infoMsg}</span>
-              </div>
-            )}
-
-            {/* STEP 1: CREDENTIALS (USER ID & PASSWORD) */}
-            {step === "credentials" && (
-              <form onSubmit={handleCredentialsSubmit} className="space-y-4">
-                {/* Username Input */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">
-                    User ID / Username
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <FiUser className="w-4 h-4" />
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      autoFocus
-                      autoComplete="username"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      placeholder="e.g. admin or your username"
-                      className="w-full pl-10 pr-3.5 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 font-medium transition-all"
-                    />
-                  </div>
-                </div>
-
-                {/* Password Input */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700">
-                    Password
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                      <FiLock className="w-4 h-4" />
-                    </div>
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      autoComplete="current-password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Enter your password"
-                      className="w-full pl-10 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 font-medium transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 transition-colors"
-                      title={showPassword ? "Hide password" : "Show password"}
-                    >
-                      {showPassword ? (
-                        <FiEyeOff className="w-4 h-4" />
-                      ) : (
-                        <FiEye className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Submit Button */}
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="w-full py-3 px-4 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-xs rounded-xl shadow-md shadow-orange-500/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed mt-2"
+          
+          {step === "credentials" && (
+            <form onSubmit={handleCredentialsSubmit} className="w-full space-y-4">
+              {/* Username floating input */}
+              <div className="relative">
+                <input
+                  id="a2v-login-username"
+                  type="text"
+                  required
+                  autoFocus
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder=" "
+                  className="peer w-full h-11 bg-transparent border-2 border-[#2c4766] focus:border-[#f97316] outline-none rounded-full text-sm text-white px-4 transition-colors duration-300"
+                />
+                <label
+                  htmlFor="a2v-login-username"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/80 pointer-events-none transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:bg-[#1f293a] peer-focus:px-1.5 peer-focus:text-[#f97316] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-[#1f293a] peer-[:not(:placeholder-shown)]:px-1.5 peer-[:not(:placeholder-shown)]:text-[#f97316]"
                 >
-                  {isSubmitting ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Sending OTP...</span>
-                    </>
+                  Username
+                </label>
+              </div>
+
+              {/* Password floating input */}
+              <div className="relative">
+                <input
+                  id="a2v-login-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder=" "
+                  className="peer w-full h-11 bg-transparent border-2 border-[#2c4766] focus:border-[#f97316] outline-none rounded-full text-sm text-white pl-4 pr-10 transition-colors duration-300"
+                />
+                <label
+                  htmlFor="a2v-login-password"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/80 pointer-events-none transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:bg-[#1f293a] peer-focus:px-1.5 peer-focus:text-[#f97316] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-[#1f293a] peer-[:not(:placeholder-shown)]:px-1.5 peer-[:not(:placeholder-shown)]:text-[#f97316]"
+                >
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-[#f97316] transition-colors cursor-pointer"
+                >
+                  {showPassword ? (
+                    <FiEyeOff className="w-4 h-4" />
                   ) : (
-                    <>
-                      <span>Continue to OTP Verification</span>
-                      <FiArrowRight className="w-4 h-4" />
-                    </>
+                    <FiEye className="w-4 h-4" />
                   )}
                 </button>
-              </form>
-            )}
+              </div>
 
-            {/* STEP 2: OTP VERIFICATION */}
-            {step === "otp" && (
-              <form onSubmit={handleOtpSubmit} className="space-y-4">
-                <div className="p-4 bg-orange-50/80 border border-orange-200/80 rounded-2xl flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-orange-600 text-white flex items-center justify-center shrink-0">
-                    <FiMail className="w-5 h-5" />
-                  </div>
-                  <div className="text-xs">
-                    <p className="font-bold text-slate-900">OTP Sent to Administrator</p>
-                    <p className="text-[11px] text-slate-600">
-                      Security verification code was sent to the Administrator email: <strong className="text-slate-900">{maskedEmail}</strong>.
-                    </p>
-                  </div>
-                </div>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="w-full h-11 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {isSubmitting ? "Sending OTP..." : "Login"}
+              </button>
+            </form>
+          )}
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-bold text-slate-700 text-center">
-                    Enter 6-Digit OTP Code
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    autoFocus
-                    maxLength={10}
-                    value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, ""))}
-                    placeholder="e.g. 123456"
-                    className="w-full text-center tracking-[0.3em] font-mono text-xl py-3 px-4 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 font-bold transition-all"
-                  />
-                </div>
-
-                {/* Submit OTP Button */}
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !otp.trim()}
-                  className="w-full py-3 px-4 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white font-bold text-xs rounded-xl shadow-md shadow-orange-500/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+          {step === "otp" && (
+            <form onSubmit={handleOtpSubmit} className="w-full space-y-4">
+              <div className="relative">
+                <input
+                  id="a2v-login-otp"
+                  type="text"
+                  required
+                  autoFocus
+                  maxLength={10}
+                  value={otp}
+                  onChange={(e) =>
+                    setOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, ""))
+                  }
+                  placeholder=" "
+                  className="peer w-full h-11 bg-transparent border-2 border-[#2c4766] focus:border-[#f97316] outline-none rounded-full text-center font-mono text-lg tracking-[0.25em] text-white px-4 transition-colors duration-300"
+                />
+                <label
+                  htmlFor="a2v-login-otp"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/80 pointer-events-none transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:bg-[#1f293a] peer-focus:px-1.5 peer-focus:text-[#f97316] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-[#1f293a] peer-[:not(:placeholder-shown)]:px-1.5 peer-[:not(:placeholder-shown)]:text-[#f97316]"
                 >
-                  {isSubmitting ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                      <span>Verifying with Supabase...</span>
-                    </>
-                  ) : (
-                    <>
-                      <FiShield className="w-4 h-4" />
-                      <span>Verify OTP & Sign In</span>
-                    </>
-                  )}
+                  OTP Code
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                disabled={isSubmitting || !otp.trim()}
+                className="w-full h-11 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                {isSubmitting ? "Verifying..." : "Verify & Sign In"}
+              </button>
+
+              <div className="flex items-center justify-between pt-1 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStep("credentials");
+                    setOtp("");
+                    setError("");
+                    setInfoMsg("");
+                  }}
+                  className="inline-flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer"
+                >
+                  <FiArrowLeft className="w-3.5 h-3.5" />
+                  Back
                 </button>
 
-                {/* Resend & Back controls */}
-                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-xs">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStep("credentials");
-                      setOtp("");
-                      setError("");
-                      setInfoMsg("");
-                    }}
-                    className="inline-flex items-center gap-1.5 text-slate-500 hover:text-slate-800 font-semibold cursor-pointer"
-                  >
-                    <FiArrowLeft className="w-3.5 h-3.5" /> Back to ID Login
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={resendCooldown > 0 || isSubmitting || isResending}
-                    onClick={handleResendOtp}
-                    className={`inline-flex items-center gap-1 font-bold ${
-                      resendCooldown > 0 || isResending
-                        ? "text-slate-400 cursor-not-allowed"
-                        : "text-orange-600 hover:text-orange-700 cursor-pointer"
-                    }`}
-                  >
-                    <FiRefreshCw className={`w-3.5 h-3.5 ${isResending ? "animate-spin" : ""}`} />
-                    {isResending
-                      ? "Resending..."
-                      : resendCooldown > 0
+                <button
+                  type="button"
+                  disabled={resendCooldown > 0 || isSubmitting || isResending}
+                  onClick={handleResendOtp}
+                  className={
+                    resendCooldown > 0 || isResending
+                      ? "text-slate-400 cursor-not-allowed font-medium"
+                      : "text-[#f97316] hover:underline font-semibold cursor-pointer"
+                  }
+                >
+                  {isResending
+                    ? "Sending..."
+                    : resendCooldown > 0
                       ? `Resend in ${resendCooldown}s`
                       : "Resend OTP"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </div>
     </div>
