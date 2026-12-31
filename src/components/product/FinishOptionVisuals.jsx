@@ -1,55 +1,53 @@
 import React from "react";
 
-const CUTTING_SHAPE_IMAGES = {
-  none: "/images/finish/straight-cut.jpg",
-  rectangle: "/images/finish/rectangle.jpg",
-  rounded: "/images/finish/rounded.jpg",
-};
-
 export function CuttingShapeVisual({ shape }) {
-  const imgSrc = CUTTING_SHAPE_IMAGES[shape];
-
-  if (imgSrc) {
+  // Uniform clean studio SVG illustrations for every cutting shape
+  if (shape === "none") {
+    // Straight Cut (sheet sliced cleanly edge-to-edge along straight cut lines)
     return (
-      <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-slate-100 border border-slate-200/70">
-        <img
-          src={imgSrc}
-          alt={shape}
-          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
-        />
+      <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#f3f2ee] border border-slate-200/70 flex items-center justify-center p-2">
+        <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-xs" aria-hidden="true">
+          <rect x="20" y="14" width="120" height="92" rx="2" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1.2" />
+          {/* Sliced straight grid */}
+          <rect x="20" y="14" width="60" height="46" fill="#fef3c7" stroke="#f97316" strokeWidth="1.2" strokeDasharray="4 3" />
+          <rect x="80" y="14" width="60" height="46" fill="#fff7ed" stroke="#f97316" strokeWidth="1.2" strokeDasharray="4 3" />
+          <rect x="20" y="60" width="60" height="46" fill="#fff7ed" stroke="#f97316" strokeWidth="1.2" strokeDasharray="4 3" />
+          <rect x="80" y="60" width="60" height="46" fill="#fef3c7" stroke="#f97316" strokeWidth="1.2" strokeDasharray="4 3" />
+          {/* Straight blade lines extending past edges */}
+          <line x1="8" y1="60" x2="152" y2="60" stroke="#dc2626" strokeWidth="1.6" strokeDasharray="5 3" />
+          <line x1="80" y1="4" x2="80" y2="116" stroke="#dc2626" strokeWidth="1.6" strokeDasharray="5 3" />
+        </svg>
       </div>
     );
   }
 
-  // Circle & Oval clean studio-style SVG sheet previews
-  if (shape === "round") {
+  if (shape === "rectangle") {
+    // Sharp 90° Rectangle stickers
     return (
-      <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#e9e8e4] border border-slate-200/70 flex items-center justify-center p-2">
-        <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-sm" aria-hidden="true">
-          <rect x="16" y="8" width="128" height="104" rx="4" fill="#ffffff" />
-          {[0, 1, 2].map((r) =>
-            [0, 1, 2, 3].map((c) => {
-              const cx = 36 + c * 29.5;
-              const cy = 28 + r * 32;
-              const isPeeled = r === 2 && c === 3;
+      <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#f3f2ee] border border-slate-200/70 flex items-center justify-center p-2">
+        <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-xs" aria-hidden="true">
+          <rect x="16" y="10" width="128" height="100" rx="4" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
+          {[0, 1].map((r) =>
+            [0, 1, 2].map((c) => {
+              const x = 26 + c * 38;
+              const y = 20 + r * 44;
+              const isPeeled = r === 1 && c === 2;
               return (
                 <g key={`${r}-${c}`}>
                   {isPeeled && (
-                    <circle cx={cx} cy={cy} r="12.5" fill="#d8d6d0" stroke="#bdbab2" strokeWidth="0.8" />
+                    <rect x={x} y={y} width="32" height="36" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.9" strokeDasharray="3 2" />
                   )}
-                  <circle
-                    cx={isPeeled ? cx - 2 : cx}
-                    cy={isPeeled ? cy - 2 : cy}
-                    r="11.5"
-                    fill={(r + c) % 2 === 0 ? "#1f3552" : "#d8a84a"}
-                    stroke="rgba(255,255,255,0.6)"
-                    strokeWidth="0.8"
+                  <rect
+                    x={isPeeled ? x - 2 : x}
+                    y={isPeeled ? y - 2 : y}
+                    width="32"
+                    height="36"
+                    fill={(r + c) % 2 === 0 ? "#dc2626" : "#ef4444"}
+                    stroke="#b91c1c"
+                    strokeWidth="1"
                   />
                   {isPeeled && (
-                    <path
-                      d={`M ${cx + 5} ${cy + 5} Q ${cx + 8} ${cy + 1} ${cx + 9} ${cy - 3} Q ${cx + 3} ${cy + 2} ${cx + 5} ${cy + 5}`}
-                      fill="#f5f4f0"
-                    />
+                    <polygon points={`${x + 22},${y + 34} ${x + 30},${y + 34} ${x + 30},${y + 26}`} fill="#f8fafc" />
                   )}
                 </g>
               );
@@ -60,11 +58,79 @@ export function CuttingShapeVisual({ shape }) {
     );
   }
 
-  // Oval
+  if (shape === "rounded") {
+    // Rounded-corner rectangle stickers
+    return (
+      <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#f3f2ee] border border-slate-200/70 flex items-center justify-center p-2">
+        <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-xs" aria-hidden="true">
+          <rect x="16" y="10" width="128" height="100" rx="4" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
+          {[0, 1].map((r) =>
+            [0, 1, 2].map((c) => {
+              const x = 26 + c * 38;
+              const y = 20 + r * 44;
+              const isPeeled = r === 1 && c === 2;
+              return (
+                <g key={`${r}-${c}`}>
+                  {isPeeled && (
+                    <rect x={x} y={y} width="32" height="36" rx="8" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.9" strokeDasharray="3 2" />
+                  )}
+                  <rect
+                    x={isPeeled ? x - 2 : x}
+                    y={isPeeled ? y - 2 : y}
+                    width="32"
+                    height="36"
+                    rx="8"
+                    fill={(r + c) % 2 === 0 ? "#f97316" : "#fb923c"}
+                    stroke="#ea580c"
+                    strokeWidth="1"
+                  />
+                </g>
+              );
+            })
+          )}
+        </svg>
+      </div>
+    );
+  }
+
+  if (shape === "round") {
+    // Circle stickers
+    return (
+      <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#f3f2ee] border border-slate-200/70 flex items-center justify-center p-2">
+        <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-xs" aria-hidden="true">
+          <rect x="16" y="8" width="128" height="104" rx="4" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
+          {[0, 1, 2].map((r) =>
+            [0, 1, 2, 3].map((c) => {
+              const cx = 36 + c * 29.5;
+              const cy = 28 + r * 32;
+              const isPeeled = r === 2 && c === 3;
+              return (
+                <g key={`${r}-${c}`}>
+                  {isPeeled && (
+                    <circle cx={cx} cy={cy} r="12.5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="3 2" />
+                  )}
+                  <circle
+                    cx={isPeeled ? cx - 2 : cx}
+                    cy={isPeeled ? cy - 2 : cy}
+                    r="11.5"
+                    fill={(r + c) % 2 === 0 ? "#1f3552" : "#d8a84a"}
+                    stroke="rgba(255,255,255,0.6)"
+                    strokeWidth="0.8"
+                  />
+                </g>
+              );
+            })
+          )}
+        </svg>
+      </div>
+    );
+  }
+
+  // Oval stickers
   return (
-    <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#e9e8e4] border border-slate-200/70 flex items-center justify-center p-2">
-      <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-sm" aria-hidden="true">
-        <rect x="16" y="8" width="128" height="104" rx="4" fill="#ffffff" />
+    <div className="w-full aspect-[4/3] overflow-hidden rounded-lg bg-[#f3f2ee] border border-slate-200/70 flex items-center justify-center p-2">
+      <svg viewBox="0 0 160 120" className="w-full h-full drop-shadow-xs" aria-hidden="true">
+        <rect x="16" y="8" width="128" height="104" rx="4" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1" />
         {[0, 1, 2].map((r) =>
           [0, 1, 2].map((c) => {
             const cx = 44 + c * 36;
@@ -73,15 +139,15 @@ export function CuttingShapeVisual({ shape }) {
             return (
               <g key={`${r}-${c}`}>
                 {isPeeled && (
-                  <ellipse cx={cx} cy={cy} rx="15" ry="10.5" fill="#d8d6d0" stroke="#bdbab2" strokeWidth="0.8" />
+                  <ellipse cx={cx} cy={cy} rx="15" ry="10.5" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="0.8" strokeDasharray="3 2" />
                 )}
                 <ellipse
                   cx={isPeeled ? cx - 2 : cx}
                   cy={isPeeled ? cy - 2 : cy}
                   rx="14"
                   ry="9.5"
-                  fill={(r + c) % 2 === 0 ? "#6f8f79" : "#e3dccb"}
-                  stroke="rgba(15,23,42,0.08)"
+                  fill={(r + c) % 2 === 0 ? "#6f8f79" : "#94b49f"}
+                  stroke="rgba(15,23,42,0.12)"
                   strokeWidth="0.8"
                 />
               </g>
@@ -93,44 +159,24 @@ export function CuttingShapeVisual({ shape }) {
   );
 }
 
+
+const LAMINATION_IMAGES = {
+  gloss: "/images/finish/lamination-glossy.jpg",
+  matte: "/images/finish/lamination-velvet.jpg",
+  velvet: "/images/finish/lamination-matte.webp",
+};
+
 export function LaminationVisual({ id }) {
-  if (id === "gloss") {
-    return (
-      <div className="w-full h-20 overflow-hidden rounded-lg border border-slate-200/70 bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 p-2 flex items-center justify-center">
-        <div className="relative w-full h-full rounded-md bg-gradient-to-br from-[#0f4c5c] via-[#1b7a8c] to-[#0b333f] shadow-md overflow-hidden">
-          <div className="absolute -inset-y-4 left-[18%] w-[24%] rotate-[22deg] bg-gradient-to-r from-transparent via-white/75 to-transparent" />
-          <div className="absolute -inset-y-4 left-[48%] w-[8%] rotate-[22deg] bg-white/35" />
-          <div className="absolute bottom-1.5 right-2 rounded bg-white/25 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white backdrop-blur-[2px]">
-            High Shine
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const imgSrc = LAMINATION_IMAGES[id];
 
-  if (id === "matte") {
+  if (imgSrc) {
     return (
-      <div className="w-full h-20 overflow-hidden rounded-lg border border-slate-200/70 bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 p-2 flex items-center justify-center">
-        <div className="relative w-full h-full rounded-md bg-gradient-to-br from-[#2d4f5a] via-[#3c6370] to-[#233f48] shadow-sm overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.16),transparent_60%)]" />
-          <div className="absolute bottom-1.5 right-2 rounded bg-black/25 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-100">
-            No Glare
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (id === "velvet") {
-    return (
-      <div className="w-full h-20 overflow-hidden rounded-lg border border-slate-200/70 bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 p-2 flex items-center justify-center">
-        <div className="relative w-full h-full rounded-md bg-gradient-to-br from-[#1b1c20] via-[#2b2d34] to-[#111215] shadow-md overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_35%_30%,rgba(255,255,255,0.12),transparent_65%)]" />
-          <div className="absolute inset-x-0 top-0 h-px bg-white/20" />
-          <div className="absolute bottom-1.5 right-2 rounded bg-amber-400/20 border border-amber-300/30 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-200">
-            Soft Touch
-          </div>
-        </div>
+      <div className="w-full h-20 overflow-hidden rounded-lg border border-slate-200/70 bg-slate-100">
+        <img
+          src={imgSrc}
+          alt={id}
+          className="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-105"
+        />
       </div>
     );
   }

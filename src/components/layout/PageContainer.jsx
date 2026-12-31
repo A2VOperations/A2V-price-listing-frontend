@@ -26,7 +26,7 @@ export default function PageContainer({ children }) {
         <img
           src={offsetBg}
           alt=""
-          className="w-full h-full object-cover object-center scale-105 blur-[2px]"
+          className="w-full h-full object-cover object-center scale-110 blur-md"
         />
         <div className="absolute inset-0 bg-black/25" />
       </div>

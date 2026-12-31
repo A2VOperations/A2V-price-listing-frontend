@@ -554,30 +554,30 @@ function getAssistantQuestions(product, category, step) {
   return [];
 }
 
-function SalesAssistantCard({ title = "Sales Assistant — Client se poochein", questions = [] }) {
-  const [open, setOpen] = useState(true);
+function SalesAssistantCard({ title = "Client questions", questions = [] }) {
+  const [open, setOpen] = useState(false);
   if (!questions || questions.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 sm:p-4">
+    <div className="rounded-lg border border-slate-200 bg-slate-50/70">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 text-left"
+        className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left cursor-pointer hover:bg-slate-100/70 transition-colors rounded-lg"
       >
-        <span className="inline-flex items-center gap-2 text-sm font-semibold text-amber-950">
-          <FiMessageSquare className="h-4 w-4 shrink-0 text-orange-600" />
+        <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
+          <FiMessageSquare className="h-3.5 w-3.5 shrink-0 text-slate-400" />
           {title}
         </span>
         <FiChevronDown
-          className={`h-4 w-4 shrink-0 text-amber-800 transition-transform ${open ? "rotate-180" : ""}`}
+          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
         />
       </button>
       {open && (
-        <ul className="mt-2.5 grid grid-cols-1 gap-1.5 border-t border-amber-200/70 pt-2.5 text-xs sm:text-sm text-amber-950/90 md:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-1.5 border-t border-slate-200/80 px-3.5 py-3 text-xs text-slate-600 md:grid-cols-2">
           {questions.map((q, idx) => (
             <li key={idx} className="flex items-start gap-2">
-              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" />
+              <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-slate-400" />
               <span>{q}</span>
             </li>
           ))}
@@ -1596,18 +1596,18 @@ export default function StickerCalculator({ product }) {
             type="button"
             disabled={!priceRevealed}
             onClick={() => goToStep(6)}
-            className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition-all ${ring} ${
+            className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-all ${ring} ${
               currentStep === 6 && priceRevealed
                 ? "bg-slate-900 text-white shadow-sm cursor-pointer"
                 : priceRevealed
                   ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
-                  : "text-slate-400 opacity-55 cursor-not-allowed"
+                  : "border border-slate-200 bg-slate-50 text-slate-600 cursor-not-allowed"
             }`}
           >
             {priceRevealed ? (
-              <FiCheckCircle className="h-3.5 w-3.5" />
+              <FiCheckCircle className="h-4 w-4" />
             ) : (
-              <FiLock className="h-3.5 w-3.5" />
+              <FiLock className="h-4 w-4" />
             )}
             Quote Price
           </button>
@@ -2018,13 +2018,19 @@ export default function StickerCalculator({ product }) {
                     <>
                       <div>
                         <FieldLabel>Choose {activeDigitalProduct.label.toLowerCase()} type</FieldLabel>
-                        <div className={`grid gap-3 ${gridCols(usageOptions.length)}`}>
+                        <div
+                          role="radiogroup"
+                          aria-label={`Choose ${activeDigitalProduct.label.toLowerCase()} type`}
+                          className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white overflow-hidden"
+                        >
                           {usageOptions.map((opt) => {
                             const active = selectedUsageId === opt.id;
                             return (
-                              <RadioCard
+                              <button
                                 key={opt.id}
-                                active={active}
+                                type="button"
+                                role="radio"
+                                aria-checked={active}
                                 onClick={() => {
                                   setSelectedUsageId(opt.id);
                                   setEnv(opt.env);
@@ -2035,39 +2041,42 @@ export default function StickerCalculator({ product }) {
                                     setSelectedLaminationId("matte");
                                   }
                                 }}
+                                className={`flex w-full items-center justify-between gap-4 px-4 py-3 text-left transition-colors cursor-pointer ${ring} ${
+                                  active
+                                    ? "bg-orange-50/70"
+                                    : "hover:bg-slate-50"
+                                }`}
                               >
-                                <div className="flex items-start justify-between gap-2">
-                                  <div>
-                                    <p className="text-sm font-semibold text-slate-900 leading-snug">
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <span
+                                    aria-hidden="true"
+                                    className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                                      active
+                                        ? "border-orange-600 bg-orange-600"
+                                        : "border-slate-300 bg-white"
+                                    }`}
+                                  >
+                                    {active && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className={`text-sm font-semibold leading-snug ${active ? "text-slate-950" : "text-slate-800"}`}>
                                       {opt.label}
                                     </p>
-                                    <p className="mt-1 text-xs text-slate-500">
+                                    <p className="text-xs text-slate-500 mt-0.5">
                                       {opt.sub}
                                     </p>
                                   </div>
-                                  {active && (
-                                    <FiCheck className="mt-0.5 h-4 w-4 shrink-0 text-orange-600" />
-                                  )}
                                 </div>
-                              </RadioCard>
+                                {active && (
+                                  <span className="shrink-0 text-[11px] font-semibold text-orange-700">
+                                    Selected
+                                  </span>
+                                )}
+                              </button>
                             );
                           })}
                         </div>
                       </div>
-
-                      {showMetallicUpgrade && selectedUsageId && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFinish("metallic");
-                            setManualSheetRateId("");
-                          }}
-                          className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-orange-400 hover:bg-orange-50/50 hover:text-orange-900 transition-colors cursor-pointer"
-                        >
-                          <FiLayers className="h-3.5 w-3.5 text-orange-600" />
-                          Want a Metallic / Gold / Silver / Rainbow finish instead?
-                        </button>
-                      )}
 
                       {finish === "metallic" && (
                         <div>
@@ -2101,45 +2110,59 @@ export default function StickerCalculator({ product }) {
                     </>
                   )}
 
-                  {/* Smart Auto-Selected Material Banner (only after Step 3 is answered) */}
+                  {/* Clean Recommended Material summary bar */}
                   {isStep3Done && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+                    <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="flex items-start gap-2.5">
-                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
-                            <FiZap className="h-3.5 w-3.5" />
-                          </span>
-                          <div>
-                            <p className="text-xs font-bold uppercase tracking-wide text-emerald-800">
-                              Auto-Selected Material
-                            </p>
-                            <p className="mt-0.5 text-sm font-bold text-slate-900">
-                              {displayMaterialName}
-                            </p>
-                            <p className="mt-0.5 text-xs text-slate-600">
-                              {recommendation.reason}
-                            </p>
-
-                            {/* Admin-only raw sheet name badge */}
-                            {isAdmin && (
-                              <div className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-700">
-                                <FiLock className="h-3 w-3 text-orange-600" />
-                                Admin view — Sheet:{" "}
-                                <span className="text-slate-900">{rawSheetName}</span>
-                              </div>
-                            )}
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                              Recommended material
+                            </span>
                           </div>
+                          <p className="text-sm font-bold text-slate-900">
+                            {displayMaterialName}
+                          </p>
+                          <p className="text-xs text-slate-600">
+                            {recommendation.reason}
+                          </p>
+
+                          {/* Admin-only raw sheet name badge */}
+                          {isAdmin && (
+                            <div className="pt-1">
+                              <span className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                                <FiLock className="h-3 w-3 text-slate-400" />
+                                Sheet: <strong className="font-semibold text-slate-900">{rawSheetName}</strong>
+                              </span>
+                            </div>
+                          )}
                         </div>
 
-                        {isAdmin && (
-                          <button
-                            type="button"
-                            onClick={() => setShowAdminOverride((v) => !v)}
-                            className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
-                          >
-                            {showAdminOverride ? "Hide override" : "Change sheet"}
-                          </button>
-                        )}
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {showMetallicUpgrade && selectedUsageId && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFinish("metallic");
+                                setManualSheetRateId("");
+                              }}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:border-orange-400 hover:text-orange-800 transition-colors cursor-pointer"
+                            >
+                              <FiLayers className="h-3.5 w-3.5 text-slate-500" />
+                              Use Metallic
+                            </button>
+                          )}
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => setShowAdminOverride((v) => !v)}
+                              className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                            >
+                              {showAdminOverride ? "Hide override" : "Change sheet"}
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {/* Admin-only sheet override dropdown */}

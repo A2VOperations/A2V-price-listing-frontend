@@ -899,18 +899,18 @@ export default function StandeeGuidedWizard({
           type="button"
           disabled={!priceRevealed}
           onClick={() => goToStep(5)}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${ring} ${
+          className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${ring} ${
             currentStep === 5 && priceRevealed
               ? "bg-slate-900 text-white cursor-pointer"
               : priceRevealed
                 ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
-                : "text-slate-400 opacity-55 cursor-not-allowed"
+                : "border border-slate-200 bg-slate-50 text-slate-600 cursor-not-allowed"
           }`}
         >
           {priceRevealed ? (
-            <FiCheckCircle className="h-3.5 w-3.5" />
+            <FiCheckCircle className="h-4 w-4" />
           ) : (
-            <FiLock className="h-3.5 w-3.5" />
+            <FiLock className="h-4 w-4" />
           )}
           Quote Price
         </button>

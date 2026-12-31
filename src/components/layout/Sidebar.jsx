@@ -128,24 +128,22 @@ export default function Sidebar({ isOpen, onClose }) {
       </div>
 
       {/* Sidebar Footer with User Profile */}
-      <div className="mt-auto p-3 border-t border-white/10 bg-black/20">
+      <div className="mt-auto p-3 border-t border-white/10">
         {isAuthenticated ? (
-          <div className="flex items-center justify-between p-2 rounded-xl bg-white/10 backdrop-blur-md border border-white/15">
+          <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs uppercase flex-shrink-0 ${
-                  isAdmin
-                    ? "bg-gradient-to-tr from-purple-600 to-indigo-600 text-white"
-                    : "bg-gradient-to-tr from-orange-600 to-amber-600 text-white"
-                }`}
-              >
-                {isAdmin ? <FiShield className="w-4 h-4" /> : <FiUser className="w-4 h-4" />}
+              <div className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[11px] font-semibold uppercase text-slate-100 flex-shrink-0">
+                {(user?.name || user?.username || "U")
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((w) => w[0])
+                  .join("")}
               </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">
+              <div className="min-w-0 leading-tight">
+                <p className="text-xs font-medium text-slate-100 truncate">
                   {user?.name || user?.username}
                 </p>
-                <p className="text-[10px] uppercase font-bold text-orange-400">
+                <p className="text-[11px] text-slate-400">
                   {user?.role === "admin"
                     ? "Admin"
                     : user?.role === "manager"
@@ -157,8 +155,9 @@ export default function Sidebar({ isOpen, onClose }) {
 
             <button
               onClick={handleLogout}
-              className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-slate-700/50 rounded-lg transition-colors cursor-pointer"
-              title="Sign Out"
+              className="p-1.5 text-slate-400 hover:text-white hover:bg-white/10 rounded-md transition-colors cursor-pointer"
+              title="Sign out"
+              aria-label="Sign out"
             >
               <FiLogOut className="w-4 h-4" />
             </button>
