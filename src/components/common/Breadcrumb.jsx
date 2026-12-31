@@ -4,26 +4,26 @@ import { FiChevronRight, FiHome } from "react-icons/fi";
 
 export default function Breadcrumb({ items = [] }) {
   return (
-    <nav className="inline-flex items-center text-xs text-slate-700 mb-4 overflow-x-auto px-3.5 py-2 rounded-xl bg-white/85 backdrop-blur-md border border-white/70 shadow-sm max-w-full">
+    <nav className="flex items-center text-xs text-slate-600 mb-6 overflow-x-auto">
       <Link
         to="/"
-        className="flex items-center hover:text-orange-600 transition-colors font-semibold text-slate-700"
+        className="flex items-center hover:text-[#255D50] transition-colors font-medium text-slate-600"
       >
-        <FiHome className="w-3.5 h-3.5 mr-1 text-orange-600" />
+        <FiHome className="w-3.5 h-3.5 mr-1.5 text-slate-500" />
         Dashboard
       </Link>
       {items.map((item, index) => (
         <React.Fragment key={index}>
-          <FiChevronRight className="w-3.5 h-3.5 mx-1.5 text-slate-400 flex-shrink-0" />
+          <FiChevronRight className="w-3.5 h-3.5 mx-2 text-slate-400 flex-shrink-0" />
           {item.href ? (
             <Link
               to={item.href}
-              className="hover:text-orange-600 transition-colors font-semibold text-slate-700 truncate max-w-[150px]"
+              className="hover:text-[#255D50] transition-colors font-medium text-slate-600 truncate max-w-[150px]"
             >
               {item.label}
             </Link>
           ) : (
-            <span className="text-slate-950 font-bold truncate max-w-[200px]">
+            <span className="text-slate-900 font-semibold truncate max-w-[200px]">
               {item.label}
             </span>
           )}

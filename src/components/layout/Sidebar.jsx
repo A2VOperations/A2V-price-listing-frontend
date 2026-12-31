@@ -73,7 +73,7 @@ export default function Sidebar({ isOpen, onClose }) {
   ];
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-slate-950/55 backdrop-blur-xl text-slate-200 border-r border-white/15 w-64 select-none overflow-y-auto shadow-[4px_0_24px_rgba(0,0,0,0.2)]">
+    <div className="flex flex-col h-full bg-[#255D50] text-white/90 border-r border-[#14382f] w-64 select-none overflow-y-auto">
       {/* Mobile Drawer Header */}
       <div className="lg:hidden flex items-center justify-between p-4 border-b border-slate-800">
         <span className="text-sm font-bold text-white uppercase tracking-wider">Navigation</span>
@@ -98,29 +98,29 @@ export default function Sidebar({ isOpen, onClose }) {
               key={item.href}
               to={item.href}
               onClick={onClose}
-              className={`flex items-center justify-between px-3 py-2.5 rounded-xl text-md font-medium transition-all ${
+              className={`flex items-center justify-between px-3.5 py-2.5 rounded-sm text-sm font-medium transition-colors ${
                 isActive
-                  ? "bg-orange-600 text-white font-semibold shadow-sm"
-                  : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                  ? "bg-white text-[#255D50] font-semibold"
+                  : "text-white/85 hover:bg-white/10 hover:text-white"
               }`}
             >
               <div className="flex items-center space-x-2.5 min-w-0">
-                <Icon className={`w-5 h-5 flex-shrink-0 ${isActive ? "text-white" : "text-slate-400"}`} />
+                <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-[#255D50]" : "text-white/70"}`} />
                 <span className="truncate">{item.label}</span>
               </div>
               <div className="flex items-center gap-1.5 flex-shrink-0">
                 {item.badge > 0 && (
                   <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-black leading-none ${
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
                       isActive
-                        ? "bg-white text-orange-700"
-                        : "bg-orange-600 text-white"
+                        ? "bg-[#255D50] text-white"
+                        : "bg-[#c97e57] text-white"
                     }`}
                   >
                     {item.badge}
                   </span>
                 )}
-                <FiChevronRight className={`w-4 h-4 ${isActive ? "text-white opacity-80" : "text-slate-600"}`} />
+                <FiChevronRight className={`w-4 h-4 ${isActive ? "text-[#255D50]" : "text-white/40"}`} />
               </div>
             </Link>
           );
@@ -132,7 +132,7 @@ export default function Sidebar({ isOpen, onClose }) {
         {isAuthenticated ? (
           <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-white/5 transition-colors">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[11px] font-semibold uppercase text-slate-100 flex-shrink-0">
+              <div className="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-[14px] font-semibold uppercase text-slate-100 flex-shrink-0">
                 {(user?.name || user?.username || "U")
                   .split(/\s+/)
                   .slice(0, 2)
@@ -140,10 +140,10 @@ export default function Sidebar({ isOpen, onClose }) {
                   .join("")}
               </div>
               <div className="min-w-0 leading-tight">
-                <p className="text-xs font-medium text-slate-100 truncate">
+                <p className="text-lg font-medium text-slate-100 truncate">
                   {user?.name || user?.username}
                 </p>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[15px] text-slate-400">
                   {user?.role === "admin"
                     ? "Admin"
                     : user?.role === "manager"

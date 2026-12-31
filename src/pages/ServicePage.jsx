@@ -279,14 +279,14 @@ export default function ServicePage() {
       {/* Calculators: dedicated rich cards */}
       {calculators.length > 0 && (
         <section aria-labelledby="calculators-heading" className="space-y-4">
-          <div className="flex items-center justify-between gap-2 rounded-xl bg-white/85 backdrop-blur-md border border-white/70 px-4 py-2.5 shadow-sm">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-200">
             <h2
               id="calculators-heading"
-              className="text-lg font-bold text-slate-900"
+              className="text-xl font-bold text-[#1e1e1e]"
             >
               Quote Builders
             </h2>
-            <span className="text-xs font-semibold text-slate-600">
+            <span className="text-xs font-medium text-slate-500">
               {calculators.length}{" "}
               {calculators.length === 1 ? "tool" : "tools"} available
             </span>
@@ -359,12 +359,12 @@ export default function ServicePage() {
       {/* Product catalog */}
       {showCatalog && (
         <section aria-labelledby="catalog-heading" className="space-y-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl bg-white/85 backdrop-blur-md border border-white/70 px-4 py-3 shadow-sm">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between pb-2 border-b border-slate-200">
             <div>
-              <h2 id="catalog-heading" className="text-lg font-bold text-slate-900">
+              <h2 id="catalog-heading" className="text-xl font-bold text-[#1e1e1e]">
                 Products
               </h2>
-              <p className="text-xs font-medium text-slate-600" aria-live="polite">
+              <p className="text-xs text-slate-500" aria-live="polite">
                 {isFiltering
                   ? `${filteredCategories.length} of ${serviceCategories.length} shown`
                   : `${serviceCategories.length} categories`}

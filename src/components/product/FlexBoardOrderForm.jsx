@@ -817,7 +817,7 @@ export default function FlexBoardOrderForm({ product, onVariantSelect }) {
       className="space-y-6 pb-24 text-slate-800 lg:pb-0"
     >
       {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4 rounded-2xl bg-white/88 backdrop-blur-xl border border-white/70 px-5 py-4 shadow-[0_8px_28px_rgba(0,0,0,0.18)]">
+      <header className="flex flex-wrap items-start justify-between gap-4 rounded-sm bg-white border border-slate-200 p-5">
         <div className="max-w-2xl">
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
             {isGuided ? "Flex Board — Guided Quote Builder" : "Flex board quote"}

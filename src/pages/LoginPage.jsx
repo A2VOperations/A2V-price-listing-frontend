@@ -1,8 +1,3 @@
-/*
- * From Uiverse.io by shadyeljokers - https://uiverse.io/shadyeljokers/ugly-horse-50
- * MIT License, Copyright (c) shadyeljokers (شدشد)
- */
-
 import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -14,10 +9,22 @@ import {
   FiArrowLeft,
 } from "react-icons/fi";
 
-import offsetBg from "@/assets/images/services/offset-printing.jpg";
-
 const Logo = "/logo/A2V  Groups Logo.png";
-const RING_BARS = Array.from({ length: 50 }, (_, i) => i);
+
+const SLIDES = [
+  {
+    title: "Offset & Bulk",
+    text: "Visiting cards, files, envelopes, pamphlets, and letterheads with live vendor rates.",
+  },
+  {
+    title: "Digital & Labels",
+    text: "Fast 12×18 and 13×19 sheet pricing for custom stickers, labels, and cards.",
+  },
+  {
+    title: "Bill Books & Flex",
+    text: "Multi-ply bill books, flex boards, and standees ready to quote in seconds.",
+  },
+];
 
 export default function LoginPage() {
   const { login, verifyOtp, resendOtp, isAuthenticated, isAdmin } = useAuth();
@@ -26,8 +33,16 @@ export default function LoginPage() {
 
   const from = location.state?.from?.pathname || (isAdmin ? "/admin" : "/");
 
+  const [slideIdx, setSlideIdx] = useState(0);
   const [step, setStep] = useState("credentials");
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(() => {
+    try {
+      return localStorage.getItem("a2v_remember_username") || "";
+    } catch {
+      return "";
+    }
+  });
+  const [rememberMe, setRememberMe] = useState(() => Boolean(username));
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -40,6 +55,13 @@ export default function LoginPage() {
   const [infoMsg, setInfoMsg] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isResending, setIsResending] = useState(false);
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % SLIDES.length);
+    }, 4500);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     const reason = sessionStorage.getItem("a2v_logout_reason");
@@ -71,6 +93,16 @@ export default function LoginPage() {
     if (!username.trim() || !password.trim()) {
       setError("Enter both username and password.");
       return;
+    }
+
+    try {
+      if (rememberMe) {
+        localStorage.setItem("a2v_remember_username", username.trim());
+      } else {
+        localStorage.removeItem("a2v_remember_username");
+      }
+    } catch {
+      // ignore storage errors
     }
 
     try {
@@ -138,230 +170,313 @@ export default function LoginPage() {
     }
   };
 
+  const activeSlide = SLIDES[slideIdx];
+
   return (
-    <div className="relative min-h-screen w-full flex items-center justify-center p-4 bg-[#1f293a] overflow-hidden">
-      {/* Visible full-page printing press background with light blur (no blue tint) */}
-      <img
-        src={offsetBg}
-        alt=""
-        aria-hidden="true"
-        className="absolute inset-0 w-full h-full object-cover object-center scale-105 blur-[2px]"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-black/25"
-      />
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#F5F5F7] p-4 sm:p-6">
+      <div className="w-full max-w-[1200px] min-h-[670px] bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] grid grid-cols-1 md:grid-cols-2 overflow-hidden">
+        {/* LEFT PANEL: Geometric green pattern + clean carousel */}
+        <div className="relative bg-[#255D50] text-white flex flex-col items-center justify-center p-10 min-h-[260px] overflow-hidden select-none">
+          {/* Subtle grid lines */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 opacity-[0.14]"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgba(255,255,255,0.45) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.45) 1px, transparent 1px)",
+              backgroundSize: "52px 52px",
+            }}
+          />
 
-      {/* Expanded glossy glass circle halo around the rotating ring */}
-      <div className="relative z-10 w-[430px] h-[430px] sm:w-[660px] sm:h-[660px] flex items-center justify-center rounded-full bg-white/[0.08] backdrop-blur-xl border border-white/25 shadow-[0_30px_90px_rgba(0,0,0,0.55),inset_0_1px_1px_rgba(255,255,255,0.4)] overflow-hidden">
-        {/* Soft glossy highlight arc across the expanded glass circle */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -left-16 -right-16 h-[55%] rounded-full bg-gradient-to-b from-white/20 via-white/6 to-transparent blur-[3px] -rotate-12"
-        />
-
-      {/* Circular animated blinking-ring container with glossy glass effect */}
-      <div className="relative z-10 w-[370px] h-[370px] sm:w-[560px] sm:h-[560px] flex items-center justify-center rounded-full overflow-hidden bg-white/[0.05] border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]">
-        {/* Inner glossy dark glass circle backdrop */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-[38px] sm:inset-[62px] rounded-full bg-gradient-to-b from-[#243247]/80 via-[#1f293a]/85 to-[#141c29]/92 backdrop-blur-xl border border-white/15 shadow-[inset_0_2px_18px_rgba(255,255,255,0.12)] overflow-hidden"
-        >
-          {/* Subtle top glossy highlight arc */}
-          <div className="absolute -top-12 -left-10 -right-10 h-1/2 rounded-full bg-gradient-to-b from-white/18 via-white/5 to-transparent blur-[2px] -rotate-12" />
-        </div>
-
-        {/* 50 rotating ring bars (clean gap inside outer border and outside inner circle) */}
-        <div className="hidden sm:block absolute inset-0 pointer-events-none" aria-hidden="true">
-          {RING_BARS.map((i) => (
-            <span
-              key={i}
-              className="absolute left-3 top-1/2 -mt-[4px] w-10 h-2 rounded-full bg-[#2c4766]"
-              style={{
-                transformOrigin: "268px",
-                transform: `rotate(calc(${i} * (360deg / 50)))`,
-                animation: "a2vLoginRingBlink 3s linear infinite",
-                animationDelay: `calc(${i} * (3s / 50))`,
-              }}
+          {/* Geometric corner accents (top) */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 460 140"
+            className="pointer-events-none absolute top-0 left-0 w-full h-32"
+            preserveAspectRatio="xMidYMin slice"
+          >
+            <circle cx="24" cy="24" r="34" fill="#14382f" />
+            <path d="M52,0 A36,36 0 0 0 88,36 L88,0 Z" fill="#c97e57" />
+            <rect
+              x="76"
+              y="42"
+              width="12"
+              height="12"
+              fill="#f5efe6"
+              transform="rotate(45 82 48)"
             />
-          ))}
-        </div>
-
-        {/* Mobile ring bars */}
-        <div className="sm:hidden absolute inset-0 pointer-events-none" aria-hidden="true">
-          {RING_BARS.map((i) => (
-            <span
-              key={i}
-              className="absolute left-2 top-1/2 -mt-[2px] w-6 h-1 rounded-full bg-[#2c4766]"
-              style={{
-                transformOrigin: "177px",
-                transform: `rotate(calc(${i} * (360deg / 50)))`,
-                animation: "a2vLoginRingBlink 3s linear infinite",
-                animationDelay: `calc(${i} * (3s / 50))`,
-              }}
+            <rect x="240" y="0" width="54" height="38" fill="#f5efe6" />
+            <path
+              d="M300,38 A38,38 0 0 1 338,0 L300,0 Z"
+              fill="#c97e57"
+              transform="scale(-1,1) translate(-676,0)"
             />
-          ))}
-        </div>
-
-        {/* Login Form */}
-        <div className="relative z-10 w-[82%] max-w-[340px] px-4 sm:px-6 py-5 rounded-2xl">
-          <div className="flex flex-col items-center mb-3">
-            <img
-              src={Logo}
-              alt="A2V Prints"
-              className="w-35 object-contain mb-1"
+            <circle cx="436" cy="48" r="24" fill="#14382f" />
+            <circle cx="386" cy="60" r="8" fill="#f5efe6" />
+            <path
+              d="M412,110 A30,30 0 0 1 460,110 L460,80 L412,80 Z"
+              fill="#f5efe6"
+              opacity="0.92"
             />
-            <h1 className="text-4xl font-bold text-[#f97316] text-center leading-tight">
-              {step === "otp" ? "Verify OTP" : ""}
-            </h1>
-            {step === "otp" && (
-              <p className="text-[11px] text-slate-300 text-center mt-1">
-                Code sent to {maskedEmail || "admin email"}
-              </p>
-            )}
-          </div>
+          </svg>
 
-          {error && (
-            <div className="mb-3 flex items-start gap-1.5 rounded-xl border border-rose-500/40 bg-rose-950/60 px-3 py-2 text-[11px] text-rose-200">
-              <FiAlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-              <span>{error}</span>
+          {/* Geometric corner accents (bottom) */}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 460 140"
+            className="pointer-events-none absolute bottom-0 left-0 w-full h-32"
+            preserveAspectRatio="xMidYMax slice"
+          >
+            <path
+              d="M0,140 L0,62 A46,46 0 0 1 92,62 L92,140 Z"
+              fill="#14382f"
+            />
+            <circle cx="46" cy="62" r="18" fill="#255D50" />
+            <rect x="64" y="88" width="56" height="34" fill="#c97e57" />
+            <path d="M126,140 A54,54 0 0 1 234,140 Z" fill="#f5efe6" />
+            <rect x="244" y="102" width="14" height="38" fill="#c97e57" />
+            <rect x="266" y="102" width="14" height="38" fill="#14382f" />
+            <rect x="288" y="102" width="14" height="38" fill="#14382f" />
+            <rect x="310" y="102" width="14" height="38" fill="#f5efe6" />
+            <rect
+              x="394"
+              y="108"
+              width="12"
+              height="12"
+              fill="#c97e57"
+              transform="rotate(45 400 114)"
+            />
+            <circle cx="446" cy="84" r="24" fill="#14382f" />
+          </svg>
+
+          {/* Center Slide Copy */}
+          <div className="relative z-10 text-center max-w-sm space-y-3">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+              {activeSlide.title}
+            </h2>
+            <p className="text-sm sm:text-base leading-relaxed text-white/85">
+              {activeSlide.text}
+            </p>
+
+            {/* 3 dash indicators */}
+            <div className="flex items-center justify-center gap-2.5 pt-5">
+              {SLIDES.map((s, idx) => (
+                <button
+                  key={s.title}
+                  type="button"
+                  onClick={() => setSlideIdx(idx)}
+                  aria-label={`Show ${s.title}`}
+                  className={`h-1 w-8 transition-all cursor-pointer ${
+                    idx === slideIdx
+                      ? "bg-white"
+                      : "bg-white/35 hover:bg-white/60"
+                  }`}
+                />
+              ))}
             </div>
-          )}
-
-          
-          {step === "credentials" && (
-            <form onSubmit={handleCredentialsSubmit} className="w-full space-y-4">
-              {/* Username floating input */}
-              <div className="relative">
-                <input
-                  id="a2v-login-username"
-                  type="text"
-                  required
-                  autoFocus
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder=" "
-                  className="peer w-full h-11 bg-transparent border-2 border-[#2c4766] focus:border-[#f97316] outline-none rounded-full text-sm text-white px-4 transition-colors duration-300"
-                />
-                <label
-                  htmlFor="a2v-login-username"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/80 pointer-events-none transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:bg-[#1f293a] peer-focus:px-1.5 peer-focus:text-[#f97316] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-[#1f293a] peer-[:not(:placeholder-shown)]:px-1.5 peer-[:not(:placeholder-shown)]:text-[#f97316]"
-                >
-                  Username
-                </label>
-              </div>
-
-              {/* Password floating input */}
-              <div className="relative">
-                <input
-                  id="a2v-login-password"
-                  type={showPassword ? "text" : "password"}
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder=" "
-                  className="peer w-full h-11 bg-transparent border-2 border-[#2c4766] focus:border-[#f97316] outline-none rounded-full text-sm text-white pl-4 pr-10 transition-colors duration-300"
-                />
-                <label
-                  htmlFor="a2v-login-password"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/80 pointer-events-none transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:bg-[#1f293a] peer-focus:px-1.5 peer-focus:text-[#f97316] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-[#1f293a] peer-[:not(:placeholder-shown)]:px-1.5 peer-[:not(:placeholder-shown)]:text-[#f97316]"
-                >
-                  Password
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-300 hover:text-[#f97316] transition-colors cursor-pointer"
-                >
-                  {showPassword ? (
-                    <FiEyeOff className="w-4 h-4" />
-                  ) : (
-                    <FiEye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full h-11 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer"
-              >
-                {isSubmitting ? "Sending OTP..." : "Login"}
-              </button>
-            </form>
-          )}
-
-          {step === "otp" && (
-            <form onSubmit={handleOtpSubmit} className="w-full space-y-4">
-              <div className="relative">
-                <input
-                  id="a2v-login-otp"
-                  type="text"
-                  required
-                  autoFocus
-                  maxLength={10}
-                  value={otp}
-                  onChange={(e) =>
-                    setOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, ""))
-                  }
-                  placeholder=" "
-                  className="peer w-full h-11 bg-transparent border-2 border-[#2c4766] focus:border-[#f97316] outline-none rounded-full text-center font-mono text-lg tracking-[0.25em] text-white px-4 transition-colors duration-300"
-                />
-                <label
-                  htmlFor="a2v-login-otp"
-                  className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/80 pointer-events-none transition-all duration-300 peer-focus:top-0 peer-focus:text-xs peer-focus:bg-[#1f293a] peer-focus:px-1.5 peer-focus:text-[#f97316] peer-[:not(:placeholder-shown)]:top-0 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:bg-[#1f293a] peer-[:not(:placeholder-shown)]:px-1.5 peer-[:not(:placeholder-shown)]:text-[#f97316]"
-                >
-                  OTP Code
-                </label>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting || !otp.trim()}
-                className="w-full h-11 rounded-full bg-[#f97316] hover:bg-[#ea580c] text-white text-sm font-bold transition-colors disabled:opacity-60 cursor-pointer"
-              >
-                {isSubmitting ? "Verifying..." : "Verify & Sign In"}
-              </button>
-
-              <div className="flex items-center justify-between pt-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStep("credentials");
-                    setOtp("");
-                    setError("");
-                    setInfoMsg("");
-                  }}
-                  className="inline-flex items-center gap-1 text-slate-300 hover:text-white cursor-pointer"
-                >
-                  <FiArrowLeft className="w-3.5 h-3.5" />
-                  Back
-                </button>
-
-                <button
-                  type="button"
-                  disabled={resendCooldown > 0 || isSubmitting || isResending}
-                  onClick={handleResendOtp}
-                  className={
-                    resendCooldown > 0 || isResending
-                      ? "text-slate-400 cursor-not-allowed font-medium"
-                      : "text-[#f97316] hover:underline font-semibold cursor-pointer"
-                  }
-                >
-                  {isResending
-                    ? "Sending..."
-                    : resendCooldown > 0
-                      ? `Resend in ${resendCooldown}s`
-                      : "Resend OTP"}
-                </button>
-              </div>
-            </form>
-          )}
+          </div>
         </div>
-      </div>
+
+        {/* RIGHT PANEL: Clean white sign-in form */}
+        <div className="flex flex-col items-center justify-center bg-white px-8 py-12 sm:px-14">
+          <div className="w-full max-w-[400px] space-y-6">
+            {/* Brand */}
+            <div className="flex items-center justify-center gap-2">
+              <img
+                src={Logo}
+                alt="A2V Prints"
+                className="w-15 object-contain"
+              />
+            </div>
+
+            {/* Greeting */}
+            <div className="text-center space-y-1">
+              <h1 className="text-2xl text-slate-900 tracking-tight">
+                {step === "otp" ? (
+                  <span className="font-bold">Verify OTP</span>
+                ) : (
+                  <>
+                    Welcome to <strong className="font-bold">A2V Prints</strong>
+                  </>
+                )}
+              </h1>
+              <p className="text-sm text-slate-500">
+                {step === "otp"
+                  ? `Enter the code sent to ${maskedEmail || "admin email"}.`
+                  : "Sign in to continue to A2V Prints."}
+              </p>
+            </div>
+
+            {/* Alerts */}
+            {error && (
+              <div className="flex items-start gap-2 border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                <FiAlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {infoMsg && (
+              <div className="flex items-start gap-2 border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+                <FiCheckCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{infoMsg}</span>
+              </div>
+            )}
+
+            {/* STEP 1: Credentials */}
+            {step === "credentials" && (
+              <form onSubmit={handleCredentialsSubmit} className="space-y-3.5">
+                <div>
+                  <label htmlFor="login-username" className="sr-only">
+                    Username
+                  </label>
+                  <input
+                    id="login-username"
+                    type="text"
+                    required
+                    autoFocus
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="Username"
+                    className="w-full h-11 px-3.5 text-sm text-slate-900 placeholder:text-slate-700 bg-white border border-slate-300 focus:border-[#255D50] focus:outline-none transition-colors"
+                  />
+                </div>
+
+                <div className="relative">
+                  <label htmlFor="login-password" className="sr-only">
+                    Password
+                  </label>
+                  <input
+                    id="login-password"
+                    type={showPassword ? "text" : "password"}
+                    required
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Password"
+                    className="w-full h-11 pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-700 bg-white border border-slate-300 focus:border-[#255D50] focus:outline-none transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={
+                      showPassword ? "Hide password" : "Show password"
+                    }
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <FiEyeOff className="w-4 h-4" />
+                    ) : (
+                      <FiEye className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-slate-500 pt-0.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rememberMe}
+                    onChange={(e) => setRememberMe(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded-none border-slate-300 accent-[#255D50]"
+                  />
+                  <span>Remember me</span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full h-11 bg-[#1e1e1e] hover:bg-black text-white text-lg font-semibold tracking-wide transition-colors disabled:opacity-60 cursor-pointer mt-1"
+                >
+                  {isSubmitting ? "Sending OTP..." : "Log In"}
+                </button>
+              </form>
+            )}
+
+            {/* STEP 2: OTP */}
+            {step === "otp" && (
+              <form onSubmit={handleOtpSubmit} className="space-y-3.5">
+                <div>
+                  <label htmlFor="login-otp" className="sr-only">
+                    OTP Code
+                  </label>
+                  <input
+                    id="login-otp"
+                    type="text"
+                    required
+                    autoFocus
+                    maxLength={10}
+                    value={otp}
+                    onChange={(e) =>
+                      setOtp(e.target.value.replace(/[^0-9a-zA-Z]/g, ""))
+                    }
+                    placeholder="Enter 6-digit OTP"
+                    className="w-full h-11 px-3.5 text-center font-mono text-base font-semibold tracking-[0.25em] text-slate-900 placeholder:text-slate-400 placeholder:tracking-normal placeholder:font-sans placeholder:text-xs bg-white border border-slate-300 focus:border-[#255D50] focus:outline-none transition-colors"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting || !otp.trim()}
+                  className="w-full h-11 bg-[#1e1e1e] hover:bg-black text-white text-xs font-semibold tracking-wide transition-colors disabled:opacity-60 cursor-pointer"
+                >
+                  {isSubmitting ? "Verifying..." : "Verify & Log In"}
+                </button>
+
+                <div className="flex items-center justify-between pt-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStep("credentials");
+                      setOtp("");
+                      setError("");
+                      setInfoMsg("");
+                    }}
+                    className="inline-flex items-center gap-1 text-slate-500 hover:text-slate-900 cursor-pointer"
+                  >
+                    <FiArrowLeft className="w-3.5 h-3.5" />
+                    Back
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={resendCooldown > 0 || isSubmitting || isResending}
+                    onClick={handleResendOtp}
+                    className={
+                      resendCooldown > 0 || isResending
+                        ? "text-slate-400 cursor-not-allowed"
+                        : "text-[#255D50] font-semibold hover:underline cursor-pointer"
+                    }
+                  >
+                    {isResending
+                      ? "Sending..."
+                      : resendCooldown > 0
+                        ? `Resend in ${resendCooldown}s`
+                        : "Resend OTP"}
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Review badges */}
+            <div className="pt-5 border-t border-slate-100 grid grid-cols-3 items-center gap-4">
+              {[
+                { src: "/images/badges/google.webp", alt: "Google Reviews" },
+                {
+                  src: "/images/badges/facebook.webp",
+                  alt: "Facebook Reviews",
+                },
+                { src: "/images/badges/clutch.webp", alt: "Clutch Reviews" },
+              ].map((badge) => (
+                <img
+                  key={badge.alt}
+                  src={badge.src}
+                  alt={badge.alt}
+                  className="h-10 w-full object-contain opacity-95 hover:opacity-100 transition-opacity"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

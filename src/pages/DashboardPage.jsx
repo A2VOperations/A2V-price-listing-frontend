@@ -274,7 +274,7 @@ export default function DashboardPage() {
             key={service.id}
             to={`/service/${service.slug}`}
             aria-label={config.ariaSummary}
-            className={`group flex flex-col overflow-hidden rounded-2xl border border-white/60 bg-white/80 backdrop-blur-xl shadow-[0_14px_40px_rgba(0,0,0,0.24),inset_0_1px_0_rgba(255,255,255,0.85)] transition-all duration-200 hover:bg-white/90 hover:shadow-[0_20px_50px_rgba(0,0,0,0.32),inset_0_1px_0_rgba(255,255,255,0.95)] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 ${config.hoverBorder}`}
+            className="group flex flex-col overflow-hidden rounded-sm border border-slate-200 bg-white transition-colors duration-200 hover:border-[#255D50] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#255D50]"
           >
             {/* Visual Product Collage */}
             <div className="relative">
@@ -292,11 +292,9 @@ export default function DashboardPage() {
             </div>
 
             {/* Minimal, crisp footer */}
-            <div className="flex items-center justify-between gap-4 px-5 py-4 bg-white/55 backdrop-blur-md">
+            <div className="flex items-center justify-between gap-4 p-5">
               <div className="min-w-0 space-y-2">
-                <h2
-                  className={`font-['Poppins',sans-serif] text-xl font-bold text-slate-900 transition-colors ${config.hoverText}`}
-                >
+                <h2 className="text-2xl font-bold text-[#1e1e1e] transition-colors group-hover:text-[#255D50]">
                   {service.name}
                 </h2>
                 <div className="flex flex-wrap gap-1.5">
