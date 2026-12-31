@@ -1761,7 +1761,7 @@ export default function StickerCalculator({ product }) {
                           fallbackIcon={Icon}
                           heightClass="aspect-[4/3]"
                         >
-                          <p className="text-sm font-semibold text-slate-900 leading-snug">
+                          <p className="text-md font-semibold text-slate-900 leading-snug">
                             {ind.label}
                           </p>
                           <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">

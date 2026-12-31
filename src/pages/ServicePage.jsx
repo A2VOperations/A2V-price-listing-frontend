@@ -330,9 +330,7 @@ export default function ServicePage() {
                   <h3 className="text-lg font-bold text-slate-900 group-hover:text-orange-700 transition-colors">
                     {calc.name}
                   </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    {calc.description}
-                  </p>
+            
 
                   {calc.highlights?.length > 0 && (
                     <div className="mt-4 flex flex-wrap gap-1.5">
