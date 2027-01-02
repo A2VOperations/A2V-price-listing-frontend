@@ -112,7 +112,7 @@ function Card({ step, title, hint, right, children }) {
       <div className="flex items-center justify-between gap-4 pb-2 border-b border-neutral-100">
         <div className="flex items-center gap-2 min-w-0">
           {step != null && (
-            <span className="w-6 h-6 rounded-full bg-amber-600 text-white flex items-center justify-center text-xs font-medium shrink-0">
+            <span className="w-6 h-6 rounded-full bg-teal-600 text-white flex items-center justify-center text-xs font-medium shrink-0">
               {step}
             </span>
           )}
@@ -163,7 +163,7 @@ function DecimalField({ label, value, onChange, onBlur, suffix, valid = true, er
  aria-invalid={!valid}
  className={`w-full h-11 ${prefix ? "pl-8" : "pl-2"} ${suffix ? "pr-14" : "pr-2"} rounded-xl border text-sm font-medium text-neutral-900 font-mono outline-hidden focus:ring-2 ${
  valid
-              ? "border-neutral-300 focus:border-amber-500 focus:ring-amber-100"
+              ? "border-neutral-300 focus:border-teal-500 focus:ring-teal-100"
  : "border-red-400 focus:ring-red-100"
           }`}
         />
@@ -189,7 +189,7 @@ function Row({ label, value, custom }) {
       <span>
         {label}
         {custom && (
-          <span className="ml-2 text-xs font-medium text-amber-800 bg-amber-100 px-2 py-1 rounded">
+          <span className="ml-2 text-xs font-medium text-teal-800 bg-teal-100 px-2 py-1 rounded">
  Custom
           </span>
         )}
@@ -208,18 +208,18 @@ function AddButton({ added, disabled, total, onClick, compact }) {
  className={`w-full ${compact ? "h-12" : "py-4"} px-4 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed ${
  added
           ? "bg-emerald-600 text-white"
- : "bg-amber-600 hover:bg-amber-700 text-white active:scale-[0.99]"
+ : "bg-teal-700 hover:bg-teal-800 text-white active:scale-[0.99]"
       }`}
     >
       {added ? (
         <>
           <FiCheckCircle className="w-5 h-5" />
- Added to quote
+ Added to My Quote
         </>
       ) : (
         <>
           <FiShoppingBag className="w-5 h-5" />
-          {compact ? "Add to quote" : `Add to quote (${inr(total)})`}
+          {compact ? "Add to My Quote" : `Add to My Quote (${inr(total)})`}
         </>
       )}
     </button>
@@ -235,7 +235,7 @@ function PdfButton({ loading, disabled, onClick }) {
  className="w-full py-4 px-4 rounded-xl font-medium text-sm bg-neutral-900 hover:bg-neutral-800 text-white flex items-center justify-center gap-2 shadow-xs transition-all disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <FiDownload className="w-4 h-4" />
-      {loading ? "Creating PDF…" : "Download quotation PDF"}
+      {loading ? "Creating PDF…" : "Download quote PDF"}
     </button>
   );
 }
@@ -529,7 +529,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
         <section className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium font-mono">
+              <span className="px-2 py-1 rounded-md bg-teal-50 text-teal-800 border border-teal-200 text-xs font-medium font-mono">
                 #{product?.code || "STD-003"}
               </span>
               <span className="inline-flex items-center gap-2 px-2 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">
@@ -569,7 +569,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onClick={() => handlePresetSelect(p)}
  className={`p-4 rounded-xl border text-left transition-all ${
  selected
-                        ? "border-amber-600 bg-amber-50/60 ring-2 ring-amber-500/20"
+                        ? "border-teal-600 bg-teal-50/60 ring-2 ring-teal-500/20"
  : "border-neutral-200 hover:border-neutral-300 bg-white"
                     }`}
                   >
@@ -643,16 +643,16 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-sm space-y-1">
+          <div className="p-4 rounded-xl bg-teal-50/70 border border-teal-200 text-sm space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="flex items-center gap-2 text-neutral-700">
-                <FiMaximize2 className="w-4 h-4 text-amber-700 shrink-0" />
+                <FiMaximize2 className="w-4 h-4 text-teal-700 shrink-0" />
  Flex per side
                 <span className="font-mono font-medium text-neutral-900">
                   {flexWidth} × {flexHeight} ft
                 </span>
               </span>
-              <span className="font-medium text-amber-800 font-mono bg-white px-2 py-1 rounded border border-amber-200">
+              <span className="font-medium text-teal-800 font-mono bg-white px-2 py-1 rounded border border-teal-200">
                 {singleSideFlexArea} sq.ft.
               </span>
             </div>
@@ -664,7 +664,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
 
         {/* 2. Frame */}
         <Card step={2} title="Frame material" right={
-          <span className="text-sm font-medium text-amber-700 font-mono">{inr(frameCostTotal)}</span>
+          <span className="text-sm font-medium text-teal-700 font-mono">{inr(frameCostTotal)}</span>
         }>
           <div role="radiogroup" aria-label="Frame material" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {Object.values(FRAME_OPTIONS).map((opt) => {
@@ -678,7 +678,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onClick={() => handleFrameChange(opt.id)}
  className={`text-left p-4 rounded-xl border-2 transition-all flex flex-col justify-between ${
  selected
-                      ? "border-amber-600 bg-amber-50/50 ring-2 ring-amber-500/20"
+                      ? "border-teal-600 bg-teal-50/50 ring-2 ring-teal-500/20"
  : "border-neutral-200 hover:border-neutral-300 bg-white"
                   }`}
                 >
@@ -688,7 +688,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
                         {opt.badge}
                       </span>
                       {selected && (
-                        <span className="w-4 h-4 rounded-full bg-amber-600 text-white flex items-center justify-center">
+                        <span className="w-4 h-4 rounded-full bg-teal-600 text-white flex items-center justify-center">
                           <FiCheck className="w-3 h-3" />
                         </span>
                       )}
@@ -698,7 +698,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
                   </div>
                   <div className="mt-2 pt-2 border-t border-neutral-100 flex items-center justify-between text-xs">
                     <span className="text-neutral-500">Rate</span>
-                    <span className="font-medium text-amber-700 font-mono">
+                    <span className="font-medium text-teal-700 font-mono">
                       ₹{opt.defaultRate} / running ft
                     </span>
                   </div>
@@ -715,7 +715,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
 
         {/* 3. Banner */}
         <Card step={3} title="Banner printing" right={
-          <span className="text-sm font-medium text-amber-700 font-mono">{inr(flexCostTotal)}</span>
+          <span className="text-sm font-medium text-teal-700 font-mono">{inr(flexCostTotal)}</span>
         }>
           <div role="radiogroup" aria-label="Printed sides" className="grid grid-cols-2 gap-2 bg-neutral-100 p-2 rounded-xl border border-neutral-200">
             {[
@@ -730,7 +730,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onClick={() => setIsDoubleSided(o.v)}
  className={`py-2 px-4 rounded-lg text-sm font-medium text-center transition-all ${
  isDoubleSided === o.v
-                    ? "bg-white text-amber-800 shadow-sm border border-neutral-200"
+                    ? "bg-white text-teal-800 shadow-sm border border-neutral-200"
  : "text-neutral-600 hover:text-neutral-900"
                 }`}
               >
@@ -754,7 +754,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onClick={() => handleMediaChange(id)}
  className={`text-left p-4 rounded-xl border-2 transition-all ${
  selected
-                        ? "border-amber-600 bg-amber-50/50 ring-2 ring-amber-500/20"
+                        ? "border-teal-600 bg-teal-50/50 ring-2 ring-teal-500/20"
  : "border-neutral-200 hover:border-neutral-300 bg-white"
                     }`}
                   >
@@ -767,21 +767,21 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
                     <p className="text-xs text-neutral-500 mt-1">{m.description}</p>
                     <div className="mt-2 pt-2 border-t border-neutral-100 flex items-center justify-between text-xs">
                       <span className="text-neutral-500">Rate</span>
-                      <span className="font-medium text-amber-700 font-mono">₹{m.defaultRate} / sq.ft.</span>
+                      <span className="font-medium text-teal-700 font-mono">₹{m.defaultRate} / sq.ft.</span>
                     </div>
                   </button>
                 );
               })}
             </div>
           ) : (
-            <div className="p-4 rounded-xl border-2 border-amber-500 bg-amber-50/40 flex items-center justify-between gap-4">
+            <div className="p-4 rounded-xl border-2 border-teal-500 bg-teal-50/40 flex items-center justify-between gap-4">
               <div>
                 <span className="text-sm font-medium text-neutral-900 block">{activeMedia.name}</span>
                 <p className="text-xs text-neutral-500 mt-1">
  Iron frames always use Star Flex. Choose the wooden frame to use Normal Flex.
                 </p>
               </div>
-              <span className="text-xs font-medium text-amber-800 font-mono shrink-0">
+              <span className="text-xs font-medium text-teal-800 font-mono shrink-0">
                 ₹{activeMedia.defaultRate} / sq.ft.
               </span>
             </div>
@@ -795,7 +795,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
 
         {/* 4. Hinges */}
         <Card step={4} title="Top hinges" right={
-          <span className="text-sm font-medium text-amber-700 font-mono">{inr(hingesCostTotal)}</span>
+          <span className="text-sm font-medium text-teal-700 font-mono">{inr(hingesCostTotal)}</span>
         }>
           <p className="text-xs text-neutral-500">
  The standard hut uses 2 hinges. Add more for wider or heavier setups.
@@ -811,7 +811,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onClick={() => setHingesInput(String(c.count))}
  className={`py-2 px-4 rounded-xl border text-left transition-all ${
  selected
-                      ? "border-amber-600 bg-amber-50 ring-2 ring-amber-500/20"
+                      ? "border-teal-600 bg-teal-50 ring-2 ring-teal-500/20"
  : "border-neutral-200 hover:border-neutral-300 bg-white"
                   }`}
                 >
@@ -838,7 +838,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onChange={(e) => /^\d{0,2}$/.test(e.target.value) && setHingesInput(e.target.value)}
  onBlur={() => setHingesInput(String(validHingesCount))}
  aria-label="Number of hinges"
- className="w-20 h-11 text-center rounded-xl border border-neutral-300 font-medium text-neutral-900 text-lg font-mono outline-hidden focus:border-amber-500"
+ className="w-20 h-11 text-center rounded-xl border border-neutral-300 font-medium text-neutral-900 text-lg font-mono outline-hidden focus:border-teal-500"
             />
             <StepperButton
  label="Add one hinge"
@@ -857,18 +857,18 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  type="button"
  onClick={() => setShowAdjust((s) => !s)}
  aria-expanded={showAdjust}
- className="text-sm font-medium text-amber-700 hover:text-amber-900"
+ className="text-sm font-medium text-teal-700 hover:text-teal-900"
           >
             {showAdjust ? "Hide rate editor" : "Change rates for this customer"}
             {anyCustom && (
-              <span className="ml-2 text-xs font-medium text-amber-800 bg-amber-100 px-2 py-1 rounded">
+              <span className="ml-2 text-xs font-medium text-teal-800 bg-teal-100 px-2 py-1 rounded">
  Custom values in use
               </span>
             )}
           </button>
 
           {showAdjust && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-amber-50/60 border border-amber-200">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-xl bg-teal-50/60 border border-teal-200">
               <AdjustField
  label="Frame rate (₹ / running ft)"
  value={frameRateOverridden ? frameRateOverride : String(activeFrame.defaultRate)}
@@ -926,7 +926,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onChange={(e) => /^\d{0,4}$/.test(e.target.value) && setQuantityInput(e.target.value)}
  onBlur={() => setQuantityInput(String(quantity))}
  aria-label="Quantity"
- className="flex-1 min-w-0 h-11 px-4 rounded-xl border border-neutral-300 font-medium text-neutral-900 text-center text-lg font-mono outline-hidden focus:border-amber-500"
+ className="flex-1 min-w-0 h-11 px-4 rounded-xl border border-neutral-300 font-medium text-neutral-900 text-center text-lg font-mono outline-hidden focus:border-teal-500"
                 />
                 <StepperButton label="Increase quantity" onClick={() => setQuantityInput(String(quantity + 1))}>
                   <FiPlus className="w-4 h-4" />
@@ -967,7 +967,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  onChange={(e) => DECIMAL_RE.test(e.target.value) && setDiscountInput(e.target.value)}
  placeholder={discountType === "percent" ? "e.g. 10" : "e.g. 500"}
  aria-label="Discount"
- className="w-full h-11 px-4 rounded-xl border border-neutral-300 font-medium text-neutral-900 text-lg font-mono outline-hidden focus:border-amber-500"
+ className="w-full h-11 px-4 rounded-xl border border-neutral-300 font-medium text-neutral-900 text-lg font-mono outline-hidden focus:border-teal-500"
               />
               {discountTooHigh ? (
                 <p className="mt-1 text-xs text-amber-700 font-medium">
@@ -993,7 +993,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  value={clientName}
  onChange={(e) => setClientName(e.target.value)}
  placeholder="Walk-in client"
- className="mt-1 w-full h-11 px-4 rounded-xl border border-neutral-300 text-sm font-medium text-neutral-900 outline-hidden focus:border-amber-500"
+ className="mt-1 w-full h-11 px-4 rounded-xl border border-neutral-300 text-sm font-medium text-neutral-900 outline-hidden focus:border-teal-500"
               />
             </label>
             <label className="block text-xs font-medium text-neutral-600">
@@ -1004,7 +1004,7 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
  value={clientPhone}
  onChange={(e) => setClientPhone(e.target.value)}
  placeholder="e.g. 98765 43210"
- className="mt-1 w-full h-11 px-4 rounded-xl border border-neutral-300 text-sm font-medium text-neutral-900 outline-hidden focus:border-amber-500"
+ className="mt-1 w-full h-11 px-4 rounded-xl border border-neutral-300 text-sm font-medium text-neutral-900 outline-hidden focus:border-teal-500"
               />
             </label>
           </div>
@@ -1085,12 +1085,12 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
             <div>
               <span className="text-xs text-neutral-300 block font-medium">Total payable</span>
               {quantity > 1 && (
-                <span className="text-xs text-amber-200">
+                <span className="text-xs text-teal-200">
                   {inr(netAmountPayable / quantity)} each
                 </span>
               )}
             </div>
-            <span className="text-2xl font-medium text-amber-400 font-mono">{inr(netAmountPayable)}</span>
+            <span className="text-2xl font-semibold text-white tabular-nums">{inr(netAmountPayable)}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
@@ -1135,12 +1135,12 @@ export default function StandieHutOrderForm({ product, onVariantSelect }) {
             <AddButton compact added={addedSuccess} disabled={!formReady} total={netAmountPayable} onClick={handleAddToQuote} />
             <button
  type="button"
- aria-label="Download quotation PDF"
+ aria-label="Download quote PDF"
  disabled={!formReady || isGeneratingPdf}
  onClick={handleDownloadPdf}
  className="w-12 h-12 rounded-xl border-2 border-neutral-300 bg-white flex items-center justify-center disabled:opacity-50"
             >
-              <FiDownload className="w-5 h-5 text-amber-700" />
+              <FiDownload className="w-5 h-5 text-teal-700" />
             </button>
           </div>
         </div>
@@ -1161,12 +1161,12 @@ function AdjustField({ label, value, onChange, note, overridden, onReset }) {
  value={value}
  onFocus={selectAll}
  onChange={(e) => DECIMAL_RE.test(e.target.value) && onChange(e.target.value)}
- className="mt-1 w-full h-10 px-4 rounded-lg border border-neutral-300 font-mono font-medium text-neutral-900 outline-hidden focus:border-amber-500"
+ className="mt-1 w-full h-10 px-4 rounded-lg border border-neutral-300 font-mono font-medium text-neutral-900 outline-hidden focus:border-teal-500"
       />
       <span className="block mt-1 font-normal text-neutral-500">
         {note}
         {overridden && (
-          <button type="button" onClick={onReset} className="ml-2 font-medium text-amber-700">
+          <button type="button" onClick={onReset} className="ml-2 font-medium text-teal-700">
  Reset
           </button>
         )}

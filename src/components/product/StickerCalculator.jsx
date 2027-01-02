@@ -1,3 +1,4 @@
+import { CalculatorHeader, MobileQuoteBar, QuoteSteps } from "./CalculatorLayout";
 import React, { useState, useMemo, useEffect } from "react";
 import {
  FiPlus,
@@ -389,17 +390,18 @@ function VisualOptionCard({
  * Displays Client Price by default.
  * Reveals internal A2V vendor cost on hover ONLY for Admins.
  */
-function HoverA2VPrice({ clientDisplay, a2vDisplay, isAdmin, className = "" }) {
+function HoverA2VPrice({ clientDisplay, a2vDisplay, isAdmin, align = "right", className = "" }) {
  if (!isAdmin) {
  return <span className={className}>{clientDisplay}</span>;
   }
  return (
     <span
+ tabIndex={0}
  className={`group relative inline-flex items-center gap-2 cursor-help ${className}`}
     >
       <span>{clientDisplay}</span>
       <span
- className="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute left-1/2 -translate-x-1/2 bottom-full mb-2 z-40 whitespace-nowrap rounded-md bg-neutral-900 px-2 py-1 text-xs font-medium text-amber-300 shadow-xs border border-neutral-700"
+ className={`pointer-events-none opacity-0 group-hover:opacity-100 group-focus:opacity-100 transition-opacity duration-150 absolute ${align === "left" ? "left-0" : "right-0"} bottom-full mb-2 z-40 w-max max-w-[min(14rem,65vw)] whitespace-normal text-left rounded-md bg-neutral-900 px-2 py-1 text-xs font-medium text-amber-300 shadow-xs border border-neutral-700`}
  role="tooltip"
       >
         <span className="inline-flex items-center gap-1">
@@ -1480,22 +1482,10 @@ export default function StickerCalculator({ product }) {
  const showPriceNow = !isGuided || priceRevealed;
 
  return (
-    <div className="space-y-6 pb-24 lg:pb-0">
+    <div className="print-calculator space-y-5 pb-24 lg:pb-0">
       {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4 rounded-sm bg-white border border-neutral-200 p-6">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-medium tracking-tight text-neutral-900">
-            {isGuided
-              ? "Digital Printing — Guided Quote Builder"
- : "Stickers, Labels & Card Sheet Calculator"}
-          </h2>
-          <p className="mt-1 text-sm text-neutral-600">
-            {isGuided
-              ? "Just enter the client's requirement step by step — the best material and sheet size are selected automatically."
- : "Admin technical view: pick a category, sheet type & size, dimensions, bleed, plotter & lamination."}
-          </p>
-        </div>
-
+      <CalculatorHeader title="Sticker and label pricing"
+        hint={isGuided ? "Choose the product and finish, then enter the size and quantity." : "Choose the sheet, material, cutting and lamination settings."}>
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <div className="inline-flex rounded-lg border border-neutral-300 bg-neutral-100 p-1">
@@ -1508,7 +1498,7 @@ export default function StickerCalculator({ product }) {
  : "text-neutral-600 hover:text-neutral-900"
                 }`}
               >
- Guided Wizard
+ Guided
               </button>
               <button
  type="button"
@@ -1534,84 +1524,17 @@ export default function StickerCalculator({ product }) {
  Start over
           </button>
         </div>
-      </header>
+      </CalculatorHeader>
 
       {/* Guided Step Indicator Bar */}
       {isGuided && (
-        <nav
- aria-label="Quote steps"
- className="flex items-center gap-2 overflow-x-auto rounded-xl border border-neutral-200 bg-white p-2"
-        >
-          {wizardSteps.map((s, idx) => {
- const unlocked = s.num <= maxUnlockedStep;
- const active = currentStep === s.num;
- return (
-              <React.Fragment key={s.id}>
-                <button
- type="button"
- disabled={!unlocked}
- onClick={() => goToStep(s.num)}
- className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-md font-medium transition-all ${ring} ${
- active
-                      ? "bg-teal-700 text-white shadow-sm cursor-pointer"
- : s.done
-                        ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
- : unlocked
-                          ? "text-neutral-700 hover:bg-teal-50 hover:text-teal-800 cursor-pointer"
- : "text-neutral-500 opacity-55 cursor-not-allowed"
-                  }`}
-                >
-                  <span
- className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-medium ${
- active
-                        ? "bg-white/20 text-white"
- : s.done
-                          ? "bg-emerald-600 text-white"
- : "bg-neutral-200 text-neutral-600"
-                    }`}
-                  >
-                    {s.done && !active ? <FiCheck className="h-3 w-3" /> : s.num}
-                  </span>
-                  {s.label}
-                </button>
-                {idx < wizardSteps.length - 1 && (
-                  <span
- className={`h-0.5 w-4 shrink-0 rounded-full ${
- s.done ? "bg-emerald-400" : "bg-neutral-200"
-                    }`}
- aria-hidden="true"
-                  />
-                )}
-              </React.Fragment>
-            );
-          })}
-
-          <span
- className={`h-0.5 w-4 shrink-0 rounded-full ${
- priceRevealed ? "bg-emerald-400" : "bg-neutral-200"
-            }`}
- aria-hidden="true"
-          />
-          <button
- type="button"
- disabled={!priceRevealed}
- onClick={() => goToStep(6)}
- className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all ${ring} ${
- currentStep === 6 && priceRevealed
-                ? "bg-neutral-900 text-white shadow-sm cursor-pointer"
- : priceRevealed
-                  ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
- : "border border-neutral-200 bg-neutral-50 text-neutral-600 cursor-not-allowed"
-            }`}
-          >
-            {priceRevealed ? (
-              <FiCheckCircle className="h-4 w-4" />
-            ) : (
-              <FiLock className="h-4 w-4" />
-            )}
- Quote Price
-          </button>
-        </nav>
+        <QuoteSteps
+          steps={[...wizardSteps, { num: 6, label: "Quote", final: true }]}
+          current={currentStep}
+          maxStep={maxUnlockedStep}
+          priceReady={priceRevealed}
+          onSelect={goToStep}
+        />
       )}
 
       {/* Technical Mode: Top 3 Categories */}
@@ -2865,7 +2788,7 @@ export default function StickerCalculator({ product }) {
  disabled={doesNotFit}
  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 py-4 text-sm font-medium text-white shadow-sm hover:bg-teal-800 disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-500 transition-colors cursor-pointer ${ring}`}
               >
-                {isGuided ? "Show Quote Price" : "Show / Update Quote Price"}
+                {isGuided ? "Review quote" : "Update quote"}
                 <FiArrowRight className="h-4 w-4" />
               </button>
             </div>
@@ -2917,7 +2840,7 @@ export default function StickerCalculator({ product }) {
             }`}
           >
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium text-neutral-900">Quote Summary</h3>
+              <h3 className="text-sm font-medium text-neutral-900">Quote summary</h3>
               {isAdmin && (
                 <span className="text-xs text-neutral-500">
  Hover price for A2V cost
@@ -2937,6 +2860,7 @@ export default function StickerCalculator({ product }) {
                   {priceReady ? (
                     <HoverA2VPrice
  isAdmin={isAdmin}
+ align="left"
  clientDisplay={rupee(calculation.totalAmount)}
  a2vDisplay={`A2V Cost: ${rupee(calculation.a2vTotalCost)} (${rupee(calculation.a2vCostPerSheet)}/sheet)`}
                     />
@@ -3205,12 +3129,12 @@ export default function StickerCalculator({ product }) {
                 {addedSuccess ? (
                   <>
                     <FiCheckCircle className="h-4 w-4" />
- Added to quote
+ Added to My Quote
                   </>
                 ) : (
                   <>
                     <FiPlus className="h-4 w-4" />
- Add to quote
+ Add to My Quote
                     {priceReady ? ` · ${rupee(calculation.totalAmount)}` : ""}
                   </>
                 )}
@@ -3230,7 +3154,7 @@ export default function StickerCalculator({ product }) {
                   ) : (
                     <>
                       <FiCopy className="h-4 w-4" />
- Copy WhatsApp
+ Copy for WhatsApp
                     </>
                   )}
                 </button>
@@ -3253,7 +3177,7 @@ export default function StickerCalculator({ product }) {
                   ) : (
                     <>
                       <FiDownload className="h-4 w-4" />
- Download PDF
+ Download quote PDF
                     </>
                   )}
                 </button>
@@ -3267,25 +3191,14 @@ export default function StickerCalculator({ product }) {
 
       {/* Mobile Sticky Bar (only when price is revealed) */}
       {showPriceNow && (
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-neutral-200 bg-white px-4 py-2 lg:hidden">
-        <div>
-          <p className="text-lg font-medium tabular-nums text-neutral-900">
-            {priceReady ? rupee(calculation.totalAmount) : "—"}
-          </p>
+      <MobileQuoteBar target="#quote-summary" total={priceReady ? rupee(calculation.totalAmount) : "—"}>
           {priceReady && (
             <p className="text-xs text-neutral-500">
               ₹{calculation.pricePerPiece} per piece ·{" "}
               {calculation.sheetsNeeded} sheets
             </p>
           )}
-        </div>
-        <a
- href="#quote-summary"
- className={`rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 ${ring}`}
-        >
- Review quote
-        </a>
-      </div>
+        </MobileQuoteBar>
       )}
     </div>
   );

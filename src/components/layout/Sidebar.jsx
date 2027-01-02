@@ -22,6 +22,9 @@ import { fetchUnreadSubmittedQuotesCountApi } from "@/services/api";
 export default function Sidebar({ isOpen, onClose }) {
  const location = useLocation();
  const pathname = location.pathname;
+ const calculator = pathname.match(/^\/calculators?(?:\/([^/]+))?\/?$/);
+ const section = calculator && (calculator[1] || new URLSearchParams(location.search).get("tab") || "standee");
+ const activeCalculator = section === "sales-bill-books" ? "sales-bill-book" : section;
  const navigate = useNavigate();
  const { user, token, isAuthenticated, isAdmin, isManagerOrAdmin, logout } = useAuth();
  const [unreadQuotesCount, setUnreadQuotesCount] = useState(0);
@@ -73,7 +76,7 @@ export default function Sidebar({ isOpen, onClose }) {
   ];
 
  const sidebarContent = (
-    <div className="flex flex-col h-full bg-neutral-900 text-white/90 border-r border-white/10 w-full lg:w-64 select-none overflow-y-auto overscroll-contain">
+    <div className="illustrated-sidebar flex flex-col h-full text-white/90 border-r border-white/10 w-full lg:w-64 select-none overflow-y-auto overscroll-contain">
       {/* Mobile Drawer Header */}
       <div className="lg:hidden flex items-center justify-between p-4 border-b border-neutral-800">
         <span className="text-sm font-medium text-white  tracking-wider">Navigation</span>
@@ -93,11 +96,12 @@ export default function Sidebar({ isOpen, onClose }) {
         </div>
         {mainNavItems.map((item) => {
  const Icon = item.icon;
- const isActive = pathname === item.href;
+ const isActive = pathname === item.href || (item.href === "/admin" && pathname.startsWith("/admin/"));
  return (
             <Link
  key={item.href}
  to={item.href}
+ aria-current={isActive ? "page" : undefined}
  onClick={onClose}
  className={`flex items-center justify-between min-h-11 px-4 py-2 rounded-sm text-sm font-medium transition-colors ${
  isActive
@@ -127,6 +131,22 @@ export default function Sidebar({ isOpen, onClose }) {
           );
         })}
       </div>
+
+      <nav className="px-4 pt-2" aria-label="Price calculators">
+        <h2 className="px-4 py-2 text-xs font-semibold tracking-wider text-white/75">Price calculators</h2>
+        {[
+          ["stickers", "Stickers", FiTag],
+          ["sales-bill-book", "Bill books", FiBookOpen],
+          ["flex-board", "Flex boards", FiMaximize2],
+          ["standee", "Standees", FiLayers],
+        ].map(([slug, label, Icon]) => (
+          <Link key={slug} to={`/calculators/${slug}`} onClick={onClose}
+            aria-current={activeCalculator === slug ? "page" : undefined}
+            className="flex items-center gap-2 rounded-sm min-h-11 px-4 text-sm text-white hover:bg-white/10 focus-visible:outline-white">
+            <Icon aria-hidden="true" />{label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Sidebar Footer with User Profile */}
       <div className="mt-auto p-4 border-t border-white/10">

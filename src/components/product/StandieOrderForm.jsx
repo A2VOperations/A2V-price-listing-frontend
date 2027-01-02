@@ -155,7 +155,7 @@ export default function StandieOrderForm({ product, onVariantSelect }) {
  setTimeout(() => setAddedSuccess(false), 3000);
   };
 
-  // Download PDF
+  // Download quote PDF
  const handleDownloadPdf = async () => {
  setIsGeneratingPdf(true);
  try {
@@ -222,7 +222,7 @@ export default function StandieOrderForm({ product, onVariantSelect }) {
         </div>
 
         {/* Live Total Rate Badge */}
-        <div className="text-right bg-gradient-to-br from-teal-50 to-amber-50 p-4 rounded-xl border border-teal-200 shrink-0">
+        <div className="text-right bg-teal-50 p-4 rounded-xl border border-teal-200 shrink-0">
           <div className="text-xs font-medium  tracking-wider text-teal-700">
  Total Price
           </div>
@@ -839,12 +839,12 @@ export default function StandieOrderForm({ product, onVariantSelect }) {
                 {addedSuccess ? (
                   <>
                     <FiCheckCircle className="w-4 h-4" />
- Added to Quote Cart!
+ Added to My Quote
                   </>
                 ) : (
                   <>
                     <FiShoppingBag className="w-4 h-4" />
- Add Standee to Quote (₹{netAmountPayable.toLocaleString()})
+ Add to My Quote (₹{netAmountPayable.toLocaleString()})
                   </>
                 )}
               </button>
@@ -858,7 +858,7 @@ export default function StandieOrderForm({ product, onVariantSelect }) {
                 <FiDownload className="w-4 h-4 text-teal-400" />
                 {isGeneratingPdf
                   ? "Generating PDF..."
- : "Download Official Quotation PDF"}
+ : "Download quote PDF"}
               </button>
             </div>
           </div>

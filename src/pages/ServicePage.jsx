@@ -6,59 +6,21 @@ import {
  FiAlertTriangle,
  FiRefreshCw,
  FiArrowRight,
- FiArrowUpRight,
 } from "react-icons/fi";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import ProductImage from "@/components/common/ProductImage";
-import CategoryGrid from "@/components/category/CategoryGrid";
-import CategoryCard, {
- getCategoryDisplayImage,
-} from "@/components/category/CategoryCard";
+import { getCategoryDisplayImage } from "@/components/category/CategoryCard";
 import {
  PRINTING_SERVICES,
  VALID_SERVICE_IDS,
  getServiceById,
  filterCategoriesForService,
 } from "@/constants/printingServices";
-import offsetBg from "@/assets/images/services/offset-printing.jpg";
-import digitalBg from "@/assets/images/services/digital-printing.jpg";
 
 const billBookImg = "/images/mini-offset/bill-book.jpg";
 
-const SERVICE_HEADER_THEME = {
- offset: {
- image: offsetBg,
- accent: "#C89B7B",
- tintBg: "rgba(200, 155, 123, 0.12)",
- badgeBg: "bg-[#C89B7B]/20 text-[#6F4B32]",
- meta: ["2–3 Days", "Bulk Orders", "Vendor Work"],
-  },
- digital: {
- image: digitalBg,
- accent: "#5D9E9B",
- tintBg: "rgba(93, 158, 155, 0.12)",
- badgeBg: "bg-[#5D9E9B]/20 text-[#235452]",
- meta: ["1–2 Days", "12×18 & 13×19", "Stickers & Labels"],
-  },
-  "mini-offset": {
- image: billBookImg,
- accent: "#B5658D",
- tintBg: "rgba(181, 101, 141, 0.12)",
- badgeBg: "bg-[#B5658D]/18 text-[#69324E]",
- meta: ["1–2 Days", "Bill Books", "Books Only"],
-  },
- flex: {
- image: "/images/flex/star-flex.webp",
- accent: "#C4A265",
- tintBg: "rgba(196, 162, 101, 0.12)",
- badgeBg: "bg-[#C4A265]/20 text-[#695023]",
- meta: ["Flex Boards", "Standees", "With Frames"],
-  },
-};
-
-// Change this if your service route is different.
 const servicePath = (id) => `/services/${id}`;
 
 // Preferred display order for Offset Printing categories.
@@ -99,15 +61,11 @@ function getCalculators(serviceId, isManagerOrAdmin) {
  return [
         {
  id: "stickers-labels",
- slug: "stickers-labels",
  destination: "/calculators/stickers",
- name: "Custom Stickers & Labels",
+ name: "Stickers & labels",
  image: "/images/digital/products/logo-sticker.jpg",
- badge: "Guided Wizard",
  description:
-            "Print on 12×18 or 13×19 sheets. Pick paper, finish, and cutting shape in seconds.",
- highlights: ["12×18 & 13×19", "Labels & Seals", "Card Sheets"],
- cta: "Start quote",
+            "Choose the sheet size, material, finish and cut.",
         },
       ];
 
@@ -115,29 +73,21 @@ function getCalculators(serviceId, isManagerOrAdmin) {
  const items = [
         {
  id: "sales-bill-book",
- slug: "sales-bill-book",
  destination: "/calculators/sales-bill-book",
- name: "Bill Book (Sales Counter)",
+ name: "Sales bill books",
  image: billBookImg,
- badge: "Sales",
  description:
-            "Quick quotes for A4, A5, 4.5×11 and Legal bill books with sheet rules and rates applied automatically.",
- highlights: ["A4 & A5", "4.5×11 & Legal", "Auto Pricing"],
- cta: "Start quote",
+            "Choose A4, A5, 4.5 x 11 or Legal, then enter the quantity.",
         },
       ];
  if (isManagerOrAdmin) {
  items.push({
  id: "bill-books",
- slug: "bill-books",
  destination: "/calculators/bill-books",
- name: "Bill Book (Commercial)",
+ name: "Commercial bill books",
  image: billBookImg,
- badge: "Manager & Admin",
  description:
-            "Bill books, receipt books and challans in single or multi-ply, costed for Mini Offset or Digital.",
- highlights: ["Single & Multi-Ply", "Offset / Digital", "Full Costing"],
- cta: "Open calculator",
+            "Price single or multi-ply receipt books, bill books and challans.",
         });
       }
  return items;
@@ -147,28 +97,20 @@ function getCalculators(serviceId, isManagerOrAdmin) {
  return [
         {
  id: "flex-board",
- slug: "flex-board",
  destination: "/calculators/flex-board",
- name: "Flex Board",
+ name: "Flex boards",
  image: "/images/flex/star-flex.webp",
- badge: "Per sq.ft",
  description:
-            "Guided flex board quoting for indoor banners, outdoor shop boards, iron or wooden frames, support rods and fitting.",
- highlights: ["4 Flex Types", "Iron & Wood Frame", "Fitting & Extras"],
- cta: "Start flex quote",
+            "Enter the board size and choose a frame and fittings.",
         },
         {
  id: "standie",
- slug: "standie",
  destination: "/calculators/standee",
  name: "Standees",
  image: "/images/standee/rollup-standee.jpg",
  imageFit: "contain",
- badge: "3 Models",
  description:
-            "Step-by-step standee builder covering portable Roll-Up stands, welded Iron Frame standees and double-sided A-Frame huts.",
- highlights: ["Roll-Up", "Iron Frame", "A-Frame Hut"],
- cta: "Start standee quote",
+            "Choose a roll-up, iron frame or double-sided A-frame standee.",
         },
       ];
 
@@ -176,42 +118,6 @@ function getCalculators(serviceId, isManagerOrAdmin) {
  return [];
   }
 }
-
-// Muted, earthy accent palette cycling across offset showcase cards (no bright/neon colors)
-const SHOWCASE_ACCENTS = [
-  {
- circle: "#C89B7B", // Warm terracotta
- tags: ["bg-[#C89B7B]/20 text-[#6F4B32]", "bg-[#5D9E9B]/20 text-[#235452]"],
-  },
-  {
- circle: "#5D9E9B", // Muted teal
- tags: ["bg-[#5D9E9B]/20 text-[#235452]", "bg-[#6C8EAD]/20 text-[#2E4863]"],
-  },
-  {
- circle: "#B5658D", // Dusty plum
- tags: ["bg-[#B5658D]/18 text-[#69324E]", "bg-[#C4A265]/20 text-[#695023]"],
-  },
-  {
- circle: "#6C8EAD", // Slate blue
- tags: ["bg-[#6C8EAD]/20 text-[#2E4863]", "bg-[#7D9B76]/20 text-[#384F32]"],
-  },
-  {
- circle: "#7D9B76", // Sage olive
- tags: ["bg-[#7D9B76]/20 text-[#384F32]", "bg-[#C89B7B]/20 text-[#6F4B32]"],
-  },
-  {
- circle: "#C4A265", // Warm ochre
- tags: ["bg-[#C4A265]/20 text-[#695023]", "bg-[#8E7CA6]/20 text-[#493A5C]"],
-  },
-  {
- circle: "#8E7CA6", // Muted lavender
- tags: ["bg-[#8E7CA6]/20 text-[#493A5C]", "bg-[#B97A73]/20 text-[#683A35]"],
-  },
-  {
- circle: "#B97A73", // Soft clay
- tags: ["bg-[#B97A73]/20 text-[#683A35]", "bg-[#5D9E9B]/20 text-[#235452]"],
-  },
-];
 
 function getCategoryDestination(category) {
  if (category.slug === "flex-board" || category.id === "flex-board") {
@@ -235,92 +141,6 @@ function getCategoryDestination(category) {
  return category.destination || `/category/${category.slug}`;
 }
 
-function getOffsetTags(category) {
- if (Array.isArray(category.tags) && category.tags.length > 0) {
- return category.tags.slice(0, 3);
-  }
- return ["Offset", "Bulk Order"];
-}
-
-function OffsetShowcaseGrid({ categories }) {
- return (
-    <div className="grid catalog-grid gap-6">
-      {categories.map((category, idx) => {
- const accent = SHOWCASE_ACCENTS[idx % SHOWCASE_ACCENTS.length];
- const tags = getOffsetTags(category);
- const destination = getCategoryDestination(category);
- const description =
- category.description ||
-          "Fixed-size offset printing for bulk orders. Ready in 2–3 days.";
-
- return (
-          <Link
- key={category.id || category.slug}
- to={destination}
- className="group flex flex-col rounded-3xl bg-neutral-100 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
-          >
-            {/* Rounded Image with Inverted-Corner Circular Cutout */}
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-t-2xl rounded-bl-2xl bg-neutral-200">
-              <ProductImage
- src={getCategoryDisplayImage(category)}
- alt={category.name}
- categoryName={category.name}
- className="h-full w-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
-              />
-
-              {/* Seamless #F5F5F7 Cutout Notch */}
-              <div
- className="pointer-events-none absolute -bottom-[1px] -right-[1px] h-[68px] w-[68px] rounded-tl-[36px] bg-neutral-100"
- aria-hidden="true"
-              >
-                <span
- className="absolute -top-6 right-0 h-6 w-6 rounded-br-[24px] bg-transparent"
- style={{ boxShadow: "8px 8px 0 8px #f5f5f5" }}
-                />
-                <span
- className="absolute bottom-0 -left-6 h-6 w-6 rounded-br-[24px] bg-transparent"
- style={{ boxShadow: "8px 8px 0 8px #f5f5f5" }}
-                />
-              </div>
-
-              {/* Floating Circular Arrow Button */}
-              <span
- className="absolute bottom-1 right-1 flex h-[52px] w-[52px] items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:scale-105"
- style={{ backgroundColor: accent.circle }}
- aria-hidden="true"
-              >
-                <FiArrowUpRight className="h-5 w-5 stroke-[2.25] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </span>
-            </div>
-
-            {/* Title, Short Description & Tinted Tags */}
-            <div className="flex flex-1 flex-col pt-4 pb-2">
-              <h3 className="text-lg font-medium text-neutral-900 tracking-tight">
-                {category.name}
-              </h3>
-              <p className="mt-1 text-sm text-neutral-500 line-clamp-2 flex-1">
-                {description}
-              </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {tags.map((tag, tagIdx) => (
-                  <span
- key={tag}
- className={`rounded-md px-2 py-1 text-xs font-medium  tracking-wide ${
- accent.tags[tagIdx % accent.tags.length]
-                    }`}
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </Link>
-        );
-      })}
-    </div>
-  );
-}
-
 function PageSkeleton() {
  return (
     <div className="space-y-6" role="status" aria-live="polite">
@@ -341,7 +161,7 @@ export default function ServicePage() {
  const isValid = VALID_SERVICE_IDS.includes(cleanType);
 
   // Hooks must run on every render, so the redirect comes after them.
- const { categories, loading, error, refreshData } = useData();
+ const { categories, getProductsByCategory, loading, error, refreshData } = useData();
  const { isManagerOrAdmin } = useAuth();
  const [searchTerm, setSearchTerm] = useState("");
  const searchRef = useRef(null);
@@ -371,16 +191,6 @@ export default function ServicePage() {
  [categories, cleanType, isValid]
   );
 
- const filteredCategories = useMemo(() => {
- const q = searchTerm.toLowerCase().trim();
- if (!q) return serviceCategories;
- return serviceCategories.filter(
-      (c) =>
- c.name?.toLowerCase().includes(q) ||
- c.description?.toLowerCase().includes(q)
-    );
-  }, [serviceCategories, searchTerm]);
-
  const calculators = useMemo(
     () => (isValid ? getCalculators(cleanType, isManagerOrAdmin) : []),
  [cleanType, isManagerOrAdmin, isValid]
@@ -389,7 +199,7 @@ export default function ServicePage() {
  if (!isValid) return <Navigate to="/" replace />;
 
  const activeService = getServiceById(cleanType);
- const isFiltering = searchTerm.trim().length > 0;
+ const query = searchTerm.trim().toLowerCase();
 
  if (loading) return <PageSkeleton />;
 
@@ -416,326 +226,152 @@ export default function ServicePage() {
     );
   }
 
- const showCatalog = cleanType === "offset" || serviceCategories.length > 0;
+  const matches = (...fields) =>
+    fields.some(value => String(value ?? "").toLowerCase().includes(query));
 
- const headerTheme =
- SERVICE_HEADER_THEME[cleanType] || SERVICE_HEADER_THEME.offset;
+  const tools = calculators.filter(tool =>
+    matches(tool.name, tool.description, tool.id)
+  );
+  const products = [];
+  const cards = serviceCategories.flatMap(category => {
+    const destination = getCategoryDestination(category);
+    const items = getProductsByCategory(category.id);
+    if (query) {
+      items.forEach(product => {
+        if (product.slug && matches(product.name, product.code)) {
+          products.push(product);
+        }
+      });
+    }
+    if (!matches(category.name, category.description, category.tags)) return [];
+    if (tools.some(tool => tool.destination === destination)) return [];
+    return [{
+      ...category,
+      destination,
+      image: getCategoryDisplayImage(category),
+      count: items.length,
+    }];
+  });
+  const total = products.length + tools.length + cards.length;
+  const clearFilter = () => {
+    setSearchTerm("");
+    searchRef.current?.focus();
+  };
 
- return (
-    <div className="space-y-8">
+  return (
+    <div className="@container py-2 sm:py-3">
       <Breadcrumb items={[{ label: activeService.name }]} />
-
-      {/* Header + quick service switcher */}
-      <header
- className="relative overflow-hidden rounded-3xl border border-neutral-200/80 bg-white p-6"
- style={{
- backgroundImage: `radial-gradient(circle at 100% 0%, ${headerTheme.tintBg} 0%, rgba(255,255,255,0) 55%)`,
-        }}
-      >
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          {/* Left: Service Thumbnail + Info */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4 min-w-0">
-            <div className="h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-100">
-              <img
- src={headerTheme.image}
- alt={activeService.name}
- className="h-full w-full object-cover object-center"
-              />
-            </div>
-
-            <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                {headerTheme.meta.map((item) => (
-                  <span
- key={item}
- className={`rounded-md px-2 py-1 text-xs font-medium  tracking-wide ${headerTheme.badgeBg}`}
-                  >
-                    {item}
-                  </span>
-                ))}
-              </div>
-              <h1 className="text-2xl font-medium tracking-tight text-neutral-900">
-                {activeService.name}
-              </h1>
-              <p className="max-w-2xl text-sm text-neutral-600">
-                {activeService.subtitle}
-              </p>
-            </div>
-          </div>
-
-          {/* Right: Segmented Service Switcher */}
-          <nav
- aria-label="Switch printing service"
- className="inline-flex flex-wrap items-center gap-1 self-start lg:self-center rounded-xl bg-neutral-100 p-1 border border-neutral-200/70 flex-shrink-0"
-          >
-            {PRINTING_SERVICES.map((svc) => {
- const active = svc.id === cleanType;
- const svcAccent = SERVICE_HEADER_THEME[svc.id]?.accent || "#1E1E1E";
- return (
-                <Link
- key={svc.id}
- to={servicePath(svc.id)}
- style={active ? { backgroundColor: svcAccent } : undefined}
- className={`rounded-lg px-4 py-2 text-xs font-medium transition-all ${
- active
-                      ? "text-white shadow-xs"
- : "text-neutral-600 hover:bg-white hover:text-neutral-900"
-                  }`}
-                >
-                  {svc.shortName}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
-
-      {/* Calculators: dedicated rich cards */}
-      {calculators.length > 0 && (
-        <section aria-labelledby="calculators-heading" className="space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-neutral-200">
-            <h2
- id="calculators-heading"
- className="text-lg font-medium text-neutral-900"
+      <div className="flex flex-col gap-4 @min-[42rem]:flex-row @min-[42rem]:items-center @min-[42rem]:justify-between">
+        <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight">
+          {activeService.name}
+        </h1>
+        <nav aria-label="Printing services" className="grid grid-cols-4 border border-neutral-200 bg-white">
+          {PRINTING_SERVICES.map(service => (
+            <Link
+              key={service.id}
+              to={servicePath(service.id)}
+              aria-current={service.id === cleanType ? "page" : undefined}
+              className="flex min-h-11 items-center justify-center px-1 sm:px-3 text-center text-sm font-semibold text-neutral-600 hover:bg-[#edf4f1] aria-[current=page]:bg-[#255d50] aria-[current=page]:text-white"
             >
-              {cleanType === "digital" ? "Sheet Print Products" : "Quote Builders"}
-            </h2>
-            <span className="text-xs font-medium text-neutral-500">
-              {calculators.length}{" "}
-              {calculators.length === 1 ? "tool" : "tools"} available
-            </span>
-          </div>
+              {service.shortName}
+            </Link>
+          ))}
+        </nav>
+      </div>
 
-          {calculators.length > 0 && (cleanType === "digital" || cleanType === "flex") ? (
-            <div className="grid catalog-grid gap-6">
-              {calculators.map((calc, idx) => {
-                const accent = SHOWCASE_ACCENTS[idx % SHOWCASE_ACCENTS.length];
-                return (
-                  <Link
-                    key={calc.id}
-                    to={calc.destination}
-                    className="group flex flex-col rounded-3xl bg-neutral-100 transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
-                  >
-                    <div
-                      className={`relative aspect-[4/3] w-full overflow-hidden rounded-t-2xl rounded-bl-2xl ${
-                        calc.imageFit === "contain"
-                          ? "bg-white p-4 border border-neutral-200/80"
-                          : "bg-neutral-200"
-                      }`}
-                    >
-                      <img
-                        src={calc.image}
-                        alt={calc.name}
-                        className={`h-full w-full transition-transform duration-500 group-hover:scale-105 ${
-                          calc.imageFit === "contain"
-                            ? "object-contain object-center"
-                            : "object-cover object-center"
-                        }`}
-                      />
-
-                      <div
- className="pointer-events-none absolute -bottom-[1px] -right-[1px] h-[68px] w-[68px] rounded-tl-[36px] bg-neutral-100"
- aria-hidden="true"
-                      >
-                        <span
- className="absolute -top-6 right-0 h-6 w-6 rounded-br-[24px] bg-transparent"
- style={{ boxShadow: "8px 8px 0 8px #f5f5f5" }}
-                        />
-                        <span
- className="absolute bottom-0 -left-6 h-6 w-6 rounded-br-[24px] bg-transparent"
- style={{ boxShadow: "8px 8px 0 8px #f5f5f5" }}
-                        />
-                      </div>
-
-                      <span
- className="absolute bottom-1 right-1 flex h-[52px] w-[52px] items-center justify-center rounded-full text-white transition-transform duration-300 group-hover:scale-105"
- style={{ backgroundColor: accent.circle }}
- aria-hidden="true"
-                      >
-                        <FiArrowUpRight className="h-5 w-5 stroke-[2.25] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                      </span>
-                    </div>
-
-                    <div className="flex flex-1 flex-col pt-4 pb-2">
-                      <h3 className="text-lg font-medium text-neutral-900 tracking-tight">
-                        {calc.name}
-                      </h3>
-                      <p className="mt-1 text-sm text-neutral-500 line-clamp-2 flex-1">
-                        {calc.description}
-                      </p>
-                      {calc.highlights?.length > 0 && (
-                        <div className="mt-4 flex flex-wrap gap-2">
-                          {calc.highlights.map((tag, tagIdx) => (
-                            <span
- key={tag}
- className={`rounded-md px-2 py-1 text-xs font-medium  tracking-wide ${
- accent.tags[tagIdx % accent.tags.length]
-                              }`}
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
+      {serviceCategories.length > 0 && (
+        <div className="relative mt-5">
+          <FiSearch aria-hidden="true" className="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-500" />
+          <input
+            ref={searchRef}
+            aria-label={`Find products in ${activeService.name}`}
+            aria-keyshortcuts="/"
+            placeholder="Find a product, code or category"
+            value={searchTerm}
+            onChange={event => setSearchTerm(event.target.value)}
+            onKeyDown={event => { if (event.key === "Escape") clearFilter(); }}
+            className="w-full h-12 px-11 bg-white border border-neutral-300 text-sm focus:outline-[#255d50] placeholder:text-neutral-500"
+          />
+          {searchTerm ? (
+            <button type="button" onClick={clearFilter} aria-label="Clear filter"
+              className="absolute right-0 top-0 grid size-12 place-items-center text-neutral-600">
+              <FiX />
+            </button>
           ) : (
-          <div
- className={`grid grid-cols-1 gap-4 sm:grid-cols-2 min-[900px]:grid-cols-3 ${
- calculators.length >= 3 ? "lg:grid-cols-2 xl:grid-cols-3" : ""
-            }`}
-          >
-            {calculators.map((calc) => (
-              <Link
- key={calc.id}
- to={calc.destination}
- className="group flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition-all hover:border-teal-400 hover:shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-              >
-                <div
- className={`relative aspect-[16/9] w-full overflow-hidden ${
- calc.imageFit === "contain"
-                      ? "bg-white p-4 border-b border-neutral-100"
- : "bg-neutral-100"
-                  }`}
-                >
-                  <img
- src={calc.image}
- alt={calc.name}
- className={`h-full w-full transition-transform duration-300 group-hover:scale-[1.03] ${
- calc.imageFit === "contain"
-                        ? "object-contain object-center"
- : "object-cover object-center"
-                    }`}
-                  />
-                  {calc.badge && (
-                    <span className="absolute right-3 top-3 rounded-full bg-neutral-900/85 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
-                      {calc.badge}
-                    </span>
-                  )}
-                </div>
+            <kbd className="hidden sm:block absolute right-4 top-3 border border-neutral-200 px-2 text-sm text-neutral-500">/</kbd>
+          )}
+        </div>
+      )}
 
-                <div className="flex flex-1 flex-col p-6">
-                  <h3 className="text-lg font-medium text-neutral-900 group-hover:text-teal-700 transition-colors">
-                    {calc.name}
-                  </h3>
-            
-
-                  {calc.highlights?.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {calc.highlights.map((tag) => (
-                        <span
- key={tag}
- className="rounded-md bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-700"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-4 text-sm font-medium text-teal-700">
-                    <span>{calc.cta || "Open calculator"}</span>
-                    <FiArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
-                  </div>
-                </div>
+      <p role="status" className="sr-only">{total} results</p>
+      {products.length > 0 && (
+        <section className="mt-6" aria-label="Matching products">
+          <h2 className="mb-3 text-lg font-semibold">Matching products</h2>
+          <div className="divide-y divide-neutral-200 border border-neutral-200 bg-white">
+            {products.map(product => (
+              <Link key={product.id || product.slug} to={`/product/${product.slug}`}
+                className="flex items-center justify-between gap-3 p-4 text-sm hover:bg-[#edf4f1] focus-visible:outline-[#255d50]">
+                <span className="font-semibold">{product.name}
+                  <span className="block text-xs text-neutral-600">{product.code}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-2 text-[#255d50]">Check price <FiArrowRight /></span>
               </Link>
             ))}
           </div>
-          )}
         </section>
       )}
 
-      {/* Product catalog */}
-      {showCatalog && (
-        <section aria-labelledby="catalog-heading" className="space-y-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-2 border-b border-neutral-200">
-            <div>
-              <h2 id="catalog-heading" className="text-lg font-medium text-neutral-900">
- Products
-              </h2>
-              <p className="text-xs text-neutral-500" aria-live="polite">
-                {isFiltering
-                  ? `${filteredCategories.length} of ${serviceCategories.length} shown`
- : `${serviceCategories.length} categories`}
-              </p>
-            </div>
-
-            {serviceCategories.length > 0 && (
-              <div className="relative w-full sm:max-w-xs">
-                <label htmlFor="category-filter" className="sr-only">
- Filter {activeService.name} products
-                </label>
-                <FiSearch
- className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500"
- aria-hidden="true"
-                />
-                <input
- id="category-filter"
- ref={searchRef}
- type="search"
- placeholder="Filter products (press /)"
- value={searchTerm}
- onChange={(e) => setSearchTerm(e.target.value)}
- className="w-full rounded-md border border-neutral-300 bg-white py-2 pl-8 pr-8 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/30 [&::-webkit-search-cancel-button]:hidden"
-                />
-                {isFiltering && (
-                  <button
- type="button"
- onClick={() => {
- setSearchTerm("");
- searchRef.current?.focus();
-                    }}
- aria-label="Clear filter"
- className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-neutral-500 hover:text-neutral-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                  >
-                    <FiX className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {filteredCategories.length > 0 ? (
-            cleanType === "offset" || cleanType === "digital" || cleanType === "flex" ? (
-              <OffsetShowcaseGrid categories={filteredCategories} />
-            ) : (
-              <CategoryGrid categories={filteredCategories} />
-            )
-          ) : (
-            <div className="rounded-lg border border-dashed border-neutral-300 bg-white px-6 py-12 text-center">
-              {isFiltering ? (
-                <>
-                  <p className="text-sm font-medium text-neutral-900">
- No products match "{searchTerm.trim()}"
-                  </p>
-                  <p className="mt-1 text-sm text-neutral-600">
- Check the spelling or try a shorter word.
-                  </p>
-                  <button
- type="button"
- onClick={() => setSearchTerm("")}
- className="mt-4 rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
-                  >
- Clear filter
-                  </button>
-                </>
-              ) : (
-                <>
-                  <p className="text-sm font-medium text-neutral-900">
- No products in {activeService.name} yet
-                  </p>
-                  <p className="mt-1 text-sm text-neutral-600">
- Add categories from the admin panel and they'll show up here.
-                  </p>
-                </>
-              )}
-            </div>
-          )}
-        </section>
+      {tools.length > 0 && (
+        <ServiceCards title="Price calculators" items={tools} calculators />
+      )}
+      {cards.length > 0 && (
+        <ServiceCards title="Product categories" items={cards} />
+      )}
+      {!total && (
+        <div className="mt-6 bg-white border border-neutral-200 p-6 text-center text-sm">
+          {query ? (
+            <>
+              <p>No matches in {activeService.name}. Try a shorter name or product code.</p>
+              <button type="button" onClick={clearFilter} className="mt-3 min-h-11 px-4 bg-neutral-900 text-white">
+                Clear filter
+              </button>
+            </>
+          ) : <p>No products available in {activeService.name}.</p>}
+        </div>
       )}
     </div>
+  );
+}
+
+function ServiceCards({ title, items, calculators = false }) {
+  const singleTool = calculators && items.length === 1;
+  return (
+    <section className="mt-6" aria-label={title}>
+      <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+      <div className={`grid gap-4 ${singleTool ? "" : "@min-[36rem]:grid-cols-2"} ${calculators ? "" : "@min-[54rem]:grid-cols-3"}`}>
+        {items.map(item => {
+          const calculator = item.destination.startsWith("/calculator");
+          return (
+            <Link key={item.id || item.slug} to={item.destination}
+              className={`group flex ${singleTool ? "" : "@min-[36rem]:flex-col"} border border-neutral-200 bg-white hover:border-[#255d50] focus-visible:outline-[#255d50]`}>
+              <div className={`relative w-[30%] min-h-24 shrink-0 ${singleTool ? "@min-[36rem]:min-h-40" : "@min-[36rem]:w-full @min-[36rem]:h-36"} overflow-hidden bg-white`}>
+                <ProductImage src={item.image} alt="" categoryName={item.name}
+                  className={`absolute inset-0 size-full ${item.imageFit === "contain" ? "object-contain" : "object-cover"}`} />
+              </div>
+              <div className="flex flex-1 flex-col p-3 sm:p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-lg font-semibold leading-tight group-hover:text-[#255d50]">{item.name}</h3>
+                  <FiArrowRight aria-hidden="true" className="size-5 shrink-0 text-[#255d50]" />
+                </div>
+                {calculators && <p className="mt-1 text-sm text-neutral-600">{item.description}</p>}
+                <span className="mt-auto pt-2 text-sm font-semibold text-[#255d50]">
+                  {calculator ? "Check price" : item.count ? `View ${item.count} ${item.count === 1 ? "product" : "products"}` : "View category"}
+                </span>
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
   );
 }

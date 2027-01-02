@@ -209,7 +209,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-dvh w-full flex items-center justify-center bg-white sm:bg-neutral-100 sm:p-4 lg:p-6">
-      <div className="w-full max-w-xl md:max-w-[1200px] md:min-h-[min(670px,85dvh)] bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] grid grid-cols-1 md:grid-cols-2 overflow-hidden">
+      <div className="w-full max-w-xl md:max-w-[1360px] md:min-h-[min(670px,85dvh)] bg-white shadow-[0_20px_60px_rgba(15,23,42,0.08)] grid grid-cols-1 md:grid-cols-2 overflow-hidden">
         {/* LEFT PANEL: Uploaded geometric green background + clean carousel */}
         <div className="relative bg-[#1f4d42] text-white flex flex-col items-center justify-center px-4 py-6 md:p-6 lg:p-10 overflow-hidden select-none">
           <img

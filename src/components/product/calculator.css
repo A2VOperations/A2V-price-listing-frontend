@@ -1,0 +1,47 @@
+.print-calculator {
+  --color-teal-700: #255d50;
+  --color-teal-800: #183f35;
+  --color-teal-600: #306c5d;
+  --color-teal-50: #edf4f1;
+  --color-teal-100: #dcece6;
+  --color-teal-200: #b9d4cb;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.25rem;
+}
+
+.print-calculator :is(section.bg-white, #quote-summary, #bb-quote, #flex-quote, #standee-quote) {
+  border-radius: 0;
+  box-shadow: none;
+  scroll-margin-top: 5rem;
+}
+
+.print-calculator .calculator-header button {
+  min-height: 2.75rem;
+  border-radius: 0.25rem;
+}
+
+.print-calculator :is(section, [id$="-quote"], #quote-summary) h3 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 600;
+}
+
+.print-calculator :is(#quote-summary, #bb-quote, #flex-quote, #standee-quote) .text-2xl.tabular-nums {
+  color: #255d50;
+  font-weight: 700;
+}
+
+.print-calculator :is(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid #255d50;
+  outline-offset: 2px;
+}
+
+.print-calculator select {
+  min-height: 2.75rem;
+}
+
+@media (max-width: 639px) {
+  .print-calculator .calculator-header {
+    gap: 0.625rem;
+  }
+}

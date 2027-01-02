@@ -7,17 +7,18 @@ import { openWhatsAppQuote } from "@/utils/whatsappQuote";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import QuoteItem from "@/components/quote/QuoteItem";
 import QuoteSummary from "@/components/quote/QuoteSummary";
-import EmptyState from "@/components/common/EmptyState";
+import { QuoteHeading, QuoteStatus } from "@/components/quote/QuoteLayout";
+import { formatCurrency } from "@/utils/formatters";
 import {
  FiPlus,
  FiCheckCircle,
- FiClock,
+ FiFileText,
  FiX,
  FiMessageCircle,
 } from "react-icons/fi";
 
 export default function QuotesPage() {
- const { quoteItems, removeFromQuote, itemCount, clientInfo } = useQuote();
+ const { quoteItems, removeFromQuote, itemCount, clientInfo, totalQuoteAmount } = useQuote();
  const { token, isAuthenticated } = useAuth();
 
  const [sentBanner, setSentBanner] = useState(null);
@@ -52,7 +53,7 @@ export default function QuotesPage() {
   };
 
  return (
-    <div className="space-y-6">
+    <div className="space-y-5 py-2 sm:py-3">
       <Breadcrumb items={[{ label: "Quote Builder" }]} />
 
       {/* Success Banner after sending quote to Manager */}
@@ -139,43 +140,30 @@ export default function QuotesPage() {
         )}
       </div>
 
-      {/* Page Header */}
-      <div className="bg-white rounded-xl border border-neutral-200 px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
-        <div>
-          <h1 className="text-lg font-medium text-neutral-900 tracking-tight">
- Client Quotation
-            {itemCount > 0 && (
-              <span className="ml-2 text-sm font-medium text-neutral-500 tabular-nums">
-                ({itemCount} {itemCount === 1 ? "item" : "items"})
-              </span>
-            )}
-          </h1>
-          <p className="text-xs text-neutral-500 mt-1">
- Review configured items, add client details, and send to the manager.
-          </p>
-        </div>
-
-        <Link
- to="/"
- className="inline-flex items-center justify-center px-4 h-9 text-xs font-medium text-white bg-teal-700 hover:bg-teal-800 rounded-lg transition-colors flex-shrink-0"
-        >
-          <FiPlus className="w-4 h-4 mr-2" />
- Add Product
-        </Link>
-      </div>
+      <QuoteHeading title="Quote Builder" description={itemCount
+        ? "Review the products and client details before sending your quote."
+        : "Choose a product and check its price to start a quote."}>
+        {itemCount > 0 && (
+          <Link to="/" className="inline-flex min-h-11 items-center gap-2 bg-neutral-900 px-4 text-sm font-semibold text-white hover:bg-[#255d50]">
+            <FiPlus /> Add product
+          </Link>
+        )}
+      </QuoteHeading>
 
       {/* Main Content Grid */}
       {itemCount > 0 ? (
-        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           {/* Left: Configured Line Items */}
           <div className="xl:col-span-7 space-y-4">
-            <div className="flex items-center justify-between no-print">
-              <h2 className="text-xs font-medium text-neutral-500  tracking-wider">
- Line Items
-              </h2>
-              <span className="text-xs text-neutral-500 tabular-nums">
-                {itemCount} configured
-              </span>
+            <div className="no-print flex flex-wrap items-center justify-between gap-3 border border-neutral-200 bg-white p-4">
+              <h2 className="text-lg font-semibold">Products ({itemCount})</h2>
+              <div className="text-right">
+                <p className="text-xs text-neutral-600">Quote total</p>
+                <p className="text-2xl font-semibold text-[#255d50] tabular-nums">{formatCurrency(totalQuoteAmount)}</p>
+              </div>
+              <a href="#client-details" className="w-full border-t border-neutral-200 pt-3 text-sm font-semibold text-[#255d50] xl:hidden">
+                Go to client details and summary
+              </a>
             </div>
             {quoteItems.map((item, idx) => (
               <QuoteItem
@@ -187,28 +175,30 @@ export default function QuotesPage() {
             ))}
           </div>
 
-          {/* Right: Sticky Client Details & Summary */}
+          {/* Client details and summary */}
           <div className="xl:col-span-5">
             <QuoteSummary onQuoteSent={handleQuoteSent} />
           </div>
         </div>
       ) : (
-        <EmptyState
- title="Your Quote Cart is Empty"
- message="You haven't added any configured products to the active client quote yet. Browse categories to add your first item."
- actionText="Browse Categories"
- actionHref="/"
-        />
+        <section className="border border-neutral-200 bg-white px-4 py-10 text-center">
+          <FiFileText className="mx-auto size-8 text-[#255d50]" aria-hidden="true" />
+          <h2 className="mt-3 text-lg font-semibold">No products in this quote</h2>
+          <p className="mt-1 text-sm text-neutral-600">Select <strong>Add to My Quote</strong> on a product or calculator page.</p>
+          <Link to="/" className="mt-5 inline-flex min-h-11 items-center gap-2 bg-[#255d50] px-4 text-sm font-semibold text-white hover:bg-[#183f35]">
+            <FiPlus /> Browse printing services
+          </Link>
+        </section>
       )}
 
-      {/* Recently Sent Quotes */}
+      {/* Recently sent quotes */}
       {sentQuotes.length > 0 && (
-        <section className="bg-white rounded-xl border border-neutral-200 overflow-hidden no-print">
+        <section className="bg-white border border-neutral-200 overflow-hidden no-print">
           <div className="px-6 py-4 border-b border-neutral-100 flex items-center justify-between">
-            <h2 className="text-sm font-medium text-neutral-900">
- Recently Sent Quotes
+            <h2 className="text-lg font-semibold text-neutral-900">
+ Recently sent quotes
               <span className="ml-2 text-xs font-medium text-neutral-500 tabular-nums">
-                ({sentQuotes.length})
+                ({sentQuotes.length > 8 ? "8 of " : ""}{sentQuotes.length})
               </span>
             </h2>
             {loadingSent && (
@@ -233,30 +223,27 @@ export default function QuotesPage() {
                       <span className="text-neutral-600 tabular-nums">
                         {q.itemCount} {q.itemCount === 1 ? "item" : "items"}
                       </span>
-                      {q.customer?.clientName && (
+                      {(q.customer?.clientName || q.customer?.companyName) && (
                         <>
                           <span className="text-neutral-500">·</span>
                           <span className="text-neutral-700 font-medium">
-                            {q.customer.clientName}
-                            {q.customer.companyName
-                              ? ` (${q.customer.companyName})`
- : ""}
+                            {[q.customer.clientName, q.customer.companyName].filter(Boolean).join(" / ")}
                           </span>
                         </>
                       )}
                     </div>
-                    <p className="text-xs text-neutral-500 truncate">
+                    <p className="text-sm text-neutral-600 line-clamp-2">
                       {(q.items || []).map((it) => it.productName).join(", ")}
                     </p>
                     {isRead && q.readBy?.name && (
                       <p className="text-xs text-emerald-700">
- Approved by <strong>{q.readBy.name}</strong>
+ Read by <strong>{q.readBy.name}</strong>
                         {q.managerNote ? ` — "${q.managerNote}"` : ""}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex items-center gap-4 flex-shrink-0">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className="font-medium text-neutral-900 text-sm tabular-nums">
                       ₹{Number(q.totalAmount || 0).toLocaleString()}
                     </span>
@@ -271,30 +258,12 @@ export default function QuotesPage() {
  totalAmount: q.totalAmount,
                         })
                       }
- className="p-2 rounded-lg border border-neutral-200 text-neutral-500 hover:text-emerald-700 hover:border-emerald-200 hover:bg-emerald-50 transition-colors cursor-pointer"
+ className="p-3 border border-neutral-200 text-neutral-500 hover:text-emerald-700 hover:border-emerald-200 hover:bg-emerald-50 transition-colors cursor-pointer"
  title="Send quote on WhatsApp"
                     >
                       <FiMessageCircle className="w-4 h-4" />
                     </button>
-                    <span
- className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
- isRead
-                          ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
- : "bg-amber-50 text-amber-700 border border-amber-200"
-                      }`}
-                    >
-                      {isRead ? (
-                        <>
-                          <FiCheckCircle className="w-3 h-3" />
- Okay / Read
-                        </>
-                      ) : (
-                        <>
-                          <FiClock className="w-3 h-3" />
- Pending
-                        </>
-                      )}
-                    </span>
+                    <QuoteStatus isRead={isRead} />
                   </div>
                 </div>
               );

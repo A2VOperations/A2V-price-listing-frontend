@@ -127,18 +127,8 @@ export default function ProductPage() {
 
  if (isSticker) {
  return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <Breadcrumb items={breadcrumbItems} />
-          <Link
- to="/calculators/stickers"
- className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition-colors self-start sm:self-auto"
-          >
-            <TbCalculator className="w-3.5 h-3.5" />
-            <span>Open in Dedicated Calculators Section</span>
-            <FiArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+      <div className="py-2 sm:py-3 space-y-5">
+        <ProductHeading product={product} items={breadcrumbItems} calculator="/calculators/stickers" />
         <StickerCalculator product={product} />
         <ProductInfo product={product} />
       </div>
@@ -176,18 +166,8 @@ export default function ProductPage() {
     };
 
  return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <Breadcrumb items={breadcrumbItems} />
-          <Link
- to="/calculators/standee"
- className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition-colors self-start sm:self-auto"
-          >
-            <TbCalculator className="w-3.5 h-3.5" />
-            <span>View in Standee Calculators Hub</span>
-            <FiArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+      <div className="py-2 sm:py-3 space-y-5">
+        <ProductHeading product={product} items={breadcrumbItems} calculator="/calculators/standee" />
 
         <StandeeGuidedWizard
  initialModel={currentStandeeType}
@@ -208,18 +188,8 @@ export default function ProductPage() {
 
  if (isFlexBoard) {
  return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <Breadcrumb items={breadcrumbItems} />
-          <Link
- to="/calculators/flex-board"
- className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition-colors self-start sm:self-auto"
-          >
-            <TbCalculator className="w-3.5 h-3.5" />
-            <span>Open in Price Calculators Section</span>
-            <FiArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+      <div className="py-2 sm:py-3 space-y-5">
+        <ProductHeading product={product} items={breadcrumbItems} calculator="/calculators/flex-board" />
 
         <FlexBoardOrderForm product={product} />
         <ProductInfo product={product} />
@@ -228,56 +198,44 @@ export default function ProductPage() {
   }
 
  return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <Breadcrumb items={breadcrumbItems} />
-        {isFlexBoard && (
-          <Link
- to="/calculators/flex-board"
- className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 transition-colors self-start sm:self-auto"
-          >
-            <TbCalculator className="w-3.5 h-3.5" />
-            <span>Open in Price Calculators Section</span>
-            <FiArrowRight className="w-3.5 h-3.5" />
+    <div className="py-2 sm:py-3">
+      <ProductHeading product={product} items={breadcrumbItems} />
+      <div className="mt-5 grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        <div className="xl:col-span-7 min-w-0">
+          <ProductOrderForm product={product} onVariantSelect={setSelectedVariantName} />
+        </div>
+        <section id="product-details" aria-label="Product details" className="xl:col-span-5 space-y-4 min-w-0 scroll-mt-20">
+          <ProductGallery product={product} />
+          <ProductInfo product={product} />
+          <a href="#product-options" className="inline-flex items-center min-h-11 text-sm font-semibold text-[#255d50] xl:hidden">
+            Back to pricing
+          </a>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function ProductHeading({ product, items, calculator }) {
+  return (
+    <div>
+      <Breadcrumb items={items} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight">{product.name}</h1>
+          {product.code && <p className="mt-1 text-sm font-semibold text-[#255d50]">Product code {product.code}</p>}
+        </div>
+        {calculator ? (
+          <Link to={calculator} className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold text-[#255d50]">
+            <TbCalculator /> Open calculator <FiArrowRight />
           </Link>
+        ) : (
+          <a href="#product-details" className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm font-semibold text-[#255d50] xl:hidden">
+            Photos and specifications <FiArrowRight />
+          </a>
         )}
       </div>
-
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 lg:gap-8 items-start">
-        {/* Left Column: Interactive Form */}
-        <div className="xl:col-span-7 space-y-6 min-w-0">
-          <ProductOrderForm
- product={product}
- onVariantSelect={(variantName) =>
- setSelectedVariantName(variantName)
-            }
-          />
-        </div>
-
-        {/* Right Column: Complete Screenshot-Matching Order Form */}
-        <div className="xl:col-span-5 space-y-6 min-w-0">
-          <ProductGallery product={product} />
-
-          {/* Product Code & Basic Overview Card */}
-          <div className="bg-white rounded-xl border border-neutral-200 p-6 space-y-4 shadow-xs">
-            <div className="flex items-center space-x-2">
-              <span className="text-xs font-medium text-teal-700 bg-teal-50 px-2 py-1 rounded border border-teal-100  tracking-wide">
- Code: #{product.code}
-              </span>
-            </div>
-
-            <h1 className="text-lg font-medium text-neutral-900 leading-tight">
-              {product.name}
-            </h1>
-
-            <p className="text-xs text-neutral-500 leading-relaxed">
-              {product.description}
-            </p>
-          </div>
-
-          <ProductInfo product={product} />
-        </div>
-      </div>
+      {product.description && <p className="mt-2 max-w-3xl text-sm leading-relaxed text-neutral-600">{product.description}</p>}
     </div>
   );
 }

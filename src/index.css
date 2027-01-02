@@ -207,3 +207,74 @@
     min-height: 2.5rem;
   }
 }
+
+/* Keep the poster's illustrated edges clear of the navigation labels. */
+.illustrated-sidebar {
+  --sidebar-art: url("/images/sidebar-print-studio.png");
+  background-color: #115544;
+  background-image: linear-gradient(#ffffff0d 1px, transparent 1px),
+                    linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
+  background-size: 38px 38px;
+}
+.illustrated-sidebar > nav::after {
+  content: "";
+  display: block;
+  margin-inline: -1rem;
+  margin-top: auto;
+  aspect-ratio: 3 / 1;
+  background: var(--sidebar-art) center bottom / 100% auto no-repeat;
+  mask-image: linear-gradient(transparent, black 12%);
+}
+.illustrated-sidebar > nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+@media (min-height: 760px) and (min-width: 1024px) {
+  .illustrated-sidebar::before {
+    content: "";
+    flex: none;
+    aspect-ratio: 3.2 / 1;
+    background: var(--sidebar-art) center top / 100% auto no-repeat;
+    mask-image: linear-gradient(black 88%, transparent);
+  }
+}
+.illustrated-sidebar :is(.text-neutral-500, .text-neutral-300) {
+  color: #e0eee8;
+}
+.illustrated-sidebar a[aria-current="page"] {
+  background: white;
+  color: #1f4d42;
+}
+.illustrated-sidebar a[aria-current="page"] svg {
+  color: inherit;
+}
+.app-header button {
+  color: #25483e;
+}
+.app-header button:hover {
+  background: #edf4f1;
+}
+.app-header .product-search {
+  min-height: 44px;
+  background-color: #f8faf9;
+  border-color: #d3dcd8;
+  font-size: .875rem;
+}
+.app-header .product-search:hover {
+  border-color: #255d50;
+}
+.app-header kbd {
+  background: white;
+  color: #41534d;
+  border-color: #d3dcd8;
+}
+@media (max-width: 359px) {
+  .app-header a[href="/"] .tracking-tight {
+    font-size: .875rem;
+  }
+}
+
+.illustrated-sidebar > .mt-auto {
+  background-color: #123e35e6;
+}

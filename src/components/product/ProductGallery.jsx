@@ -38,7 +38,7 @@ export default function ProductGallery({ product }) {
  return (
     <div className="space-y-4">
       {/* Main Image Display */}
-      <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs h-72 sm:h-96 w-full flex items-center justify-center p-4 relative group">
+      <div className="bg-white border border-neutral-200 overflow-hidden h-60 sm:h-80 w-full flex items-center justify-center p-4 relative group">
         <ProductImage
  src={currentImage}
  alt={product?.name || "Product Image"}
@@ -46,26 +46,19 @@ export default function ProductGallery({ product }) {
  className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-105"
         />
 
-        {/* Product Code Badge */}
-        {product?.code && (
-          <div className="absolute bottom-3 left-3 bg-neutral-900/80 backdrop-blur-xs text-white text-xs font-medium px-2 py-1 rounded">
- Product Code: {product.code}
-          </div>
-        )}
-
         {/* Prev / Next Navigation buttons on hover when multiple images exist */}
         {thumbnails.length > 1 && (
           <>
             <button
  onClick={handlePrev}
- className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 shadow-xs text-neutral-700 hover:text-teal-700 hover:bg-white transition-all opacity-0 group-hover:opacity-100"
+ className="absolute left-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 shadow-xs text-neutral-700 hover:text-teal-700 hover:bg-white transition-all focus-visible:ring-2 focus-visible:ring-[#255d50]"
  title="Previous image"
             >
               <FiChevronLeft className="w-4 h-4" />
             </button>
             <button
  onClick={handleNext}
- className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 shadow-xs text-neutral-700 hover:text-teal-700 hover:bg-white transition-all opacity-0 group-hover:opacity-100"
+ className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-full bg-white/90 shadow-xs text-neutral-700 hover:text-teal-700 hover:bg-white transition-all focus-visible:ring-2 focus-visible:ring-[#255d50]"
  title="Next image"
             >
               <FiChevronRight className="w-4 h-4" />
@@ -85,7 +78,7 @@ export default function ProductGallery({ product }) {
  key={idx}
  type="button"
  onClick={() => setActiveImage(thumbSrc)}
- className={`w-16 h-16 rounded-xl border-2 overflow-hidden bg-neutral-50 transition-all shrink-0 cursor-pointer ${
+ className={`w-16 h-16 border-2 overflow-hidden bg-neutral-50 transition-all shrink-0 cursor-pointer ${
  isSelected
                     ? "border-teal-600 ring-2 ring-teal-600/30 scale-105 shadow-xs"
  : "border-neutral-200 hover:border-neutral-400 opacity-70 hover:opacity-100"

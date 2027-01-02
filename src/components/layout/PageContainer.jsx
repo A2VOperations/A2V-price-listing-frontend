@@ -29,7 +29,7 @@ export default function PageContainer({ children }) {
         />
 
         <main className="app-content flex-1 min-w-0 max-w-full p-3 sm:p-4 xl:p-6">
-          {children}
+          <div className="mx-auto max-w-[1360px] sm:px-2">{children}</div>
         </main>
       </div>
     </div>

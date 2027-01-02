@@ -21,10 +21,7 @@ export default function SearchModal({ isOpen, onClose }) {
  useEffect(() => {
  const handleKeyDown = (e) => {
  if (e.key === "Escape") onClose();
- if ((e.metaKey || e.ctrlKey) && e.key === "k") {
- e.preventDefault();
- isOpen ? onClose() : null;
-      }
+
     };
  window.addEventListener("keydown", handleKeyDown);
  return () => window.removeEventListener("keydown", handleKeyDown);
@@ -67,7 +64,7 @@ export default function SearchModal({ isOpen, onClose }) {
           {query.trim() === "" ? (
             <div className="py-8 text-center text-neutral-500 text-xs">
               <FiBox className="w-8 h-8 mx-auto mb-2 opacity-50" />
- Start typing to search products across all 14 categories...
+ Enter a product name or code to check its price.
             </div>
           ) : results.length === 0 ? (
             <div className="py-8 text-center text-neutral-500 text-sm">

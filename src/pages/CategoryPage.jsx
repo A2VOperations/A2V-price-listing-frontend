@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
 import { useData } from "@/context/DataContext";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import ProductCard from "@/components/product/ProductCard";
@@ -7,13 +7,11 @@ import EmptyState from "@/components/common/EmptyState";
 import StickerCalculator from "@/components/product/StickerCalculator";
 import {
  FiSearch,
- FiLayers,
+ FiX,
  FiGrid,
  FiList,
- FiMaximize2,
- FiTv,
 } from "react-icons/fi";
-import { TbCalculator } from "react-icons/tb";
+import { getServiceById, normalizeCategoryServiceType } from "@/constants/printingServices";
 
 export default function CategoryPage() {
  const { slug } = useParams();
@@ -29,13 +27,17 @@ export default function CategoryPage() {
  return <Navigate to="/calculators/stickers" replace />;
   }
 
- const { getCategoryBySlug, getProductsByCategory, loading } = useData();
- const category = getCategoryBySlug(slug);
-
   // Redirect singular visiting-card to plural visiting-cards
  if (slug === "visiting-card") {
  return <Navigate to="/category/visiting-cards" replace />;
   }
+
+ return <CategoryCatalog key={slug} slug={slug} />;
+}
+
+function CategoryCatalog({ slug }) {
+ const { getCategoryBySlug, getProductsByCategory, loading } = useData();
+ const category = getCategoryBySlug(slug);
 
   // Retrieve products
  let allProducts = [];
@@ -76,16 +78,16 @@ export default function CategoryPage() {
     );
   }
 
- const filteredProducts = allProducts.filter(
-    (product) =>
- product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
- product.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (product.subCategory &&
- product.subCategory
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase())) ||
- product.description.toLowerCase().includes(searchQuery.toLowerCase()),
-  );
+ const service = getServiceById(normalizeCategoryServiceType(category));
+ const query = searchQuery.trim().toLowerCase();
+ const filteredProducts = allProducts.filter(product =>
+   [product.name, product.code, product.subCategory, product.description, product.cardDisplay?.headerTitle]
+     .some(value => String(value ?? "").toLowerCase().includes(query))
+ );
+ function updateSearch(value) {
+   setSearchQuery(value);
+   setSelectedSubCategory("all");
+ }
 
   // Group products by subCategory if any exist
  const groupedProducts = {};
@@ -119,41 +121,39 @@ export default function CategoryPage() {
  groupedProducts[subCat].push(product);
   });
 
+ const visibleCount = selectedSubCategory === "all" ? filteredProducts.length : groupedProducts[selectedSubCategory]?.length ?? 0;
  const subCategoryKeys = Object.keys(groupedProducts);
  const hasSubCategories = subCategoryKeys.some(
     (key) => key !== "General Products",
   );
 
  return (
-    <div className="space-y-8">
-      <Breadcrumb items={[{ label: category.name }]} />
-
-      {/* Category Header */}
-      <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="p-2 rounded-lg bg-teal-50 text-teal-700 font-medium">
-              <FiLayers className="w-5 h-5" />
-            </span>
-            <h1 className="text-lg font-medium text-neutral-900">
-              {category.name}
-            </h1>
-          </div>
-          <p className="text-xs text-neutral-500 mt-1 max-w-2xl leading-relaxed">
-            {category.description ||
-              "Browse all available specifications, sheet layouts, GSM grades, and custom finishing options."}
-          </p>
+    <div className="py-2 sm:py-3">
+      <Breadcrumb items={[{ label: service.name, href: "/service/" + service.slug }, { label: category.name }]} />
+      <div className="mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-2xl sm:text-[28px] font-semibold tracking-tight">{category.name}</h1>
+          <span role="status" className="text-sm text-neutral-600">
+            {visibleCount} {visibleCount === 1 ? "product" : "products"}
+          </span>
         </div>
-
-        <div className="relative max-w-xs w-full">
+        {category.description && <p className="mt-1 text-sm text-neutral-600">{category.description}</p>}
+        <div className="relative mt-5">
+          <FiSearch aria-hidden="true" className="absolute left-4 top-4 text-neutral-500" />
           <input
- type="text"
- placeholder={`Search in ${category.name}...`}
- value={searchQuery}
- onChange={(e) => setSearchQuery(e.target.value)}
- className="w-full pl-8 pr-2 py-2 text-xs bg-neutral-50 border border-neutral-300 rounded-lg text-neutral-800 focus:ring-2 focus:ring-teal-500 focus:bg-white focus:outline-none"
+            aria-label={"Search in " + category.name}
+            placeholder="Find a product or code"
+            value={searchQuery}
+            onChange={e => updateSearch(e.target.value)}
+            onKeyDown={e => { if (e.key === "Escape") updateSearch(""); }}
+            className="w-full h-12 px-11 bg-white border border-neutral-300 text-sm focus:outline-[#255d50] placeholder:text-neutral-500"
           />
-          <FiSearch className="w-4 h-4 text-neutral-500 absolute left-3 top-2.5" />
+          {searchQuery && (
+            <button type="button" aria-label="Clear search" onClick={() => updateSearch("")}
+              className="absolute right-0 top-0 grid size-12 place-items-center text-neutral-600">
+              <FiX />
+            </button>
+          )}
         </div>
       </div>
 
@@ -190,38 +190,41 @@ export default function CategoryPage() {
       {isStickerCategory && activeTab === "calculator" ? (
         <StickerCalculator product={allProducts[0]} />
       ) : filteredProducts.length === 0 ? (
-        <EmptyState
- title="No Products Found in Category"
- message={`No product matches "${searchQuery}" under ${category.name}.`}
- actionText="Clear Filter"
- actionHref={`/category/${slug}`}
-        />
+        <div className="bg-white border border-neutral-200 p-6 text-center text-sm">
+          {query ? (
+            <>
+              <p>No matches in {category.name}. Try a shorter name or product code.</p>
+              <button type="button" onClick={() => updateSearch("")} className="mt-3 min-h-11 px-4 bg-neutral-900 text-white">Clear search</button>
+            </>
+          ) : <p>No products available in this category.</p>}
+        </div>
       ) : hasSubCategories ? (
-        // Grouped Subcategories Layout matching Image 2 reference design
-        <div className="space-y-10">
+        <div className="space-y-6">
           {/* Subcategory Pills Navigation Filter */}
           {subCategoryKeys.length > 1 && (
             <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-neutral-200">
               <button
  type="button"
+ aria-pressed={selectedSubCategory === "all"}
  onClick={() => setSelectedSubCategory("all")}
- className={`px-4 py-2 rounded-lg text-xs font-medium transition-all ${
+ className={`min-h-11 px-3 py-2 text-sm font-medium transition-colors ${
  selectedSubCategory === "all"
-                    ? "bg-neutral-900 text-white shadow-xs"
- : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                    ? "bg-[#255d50] text-white"
+ : "bg-white text-neutral-700 hover:bg-[#edf4f1]"
                 }`}
               >
- All Displays &amp; Products ({filteredProducts.length})
+ All ({filteredProducts.length})
               </button>
               {subCategoryKeys.map((subName) => (
                 <button
  key={subName}
  type="button"
+ aria-pressed={selectedSubCategory === subName}
  onClick={() => setSelectedSubCategory(subName)}
- className={`px-4 py-2 rounded-lg text-xs font-medium transition-all flex items-center gap-2 ${
+ className={`min-h-11 px-3 py-2 text-sm font-medium transition-colors flex items-center gap-2 ${
  selectedSubCategory === subName
-                      ? "bg-teal-700 text-white shadow-xs"
- : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                      ? "bg-[#255d50] text-white"
+ : "bg-white text-neutral-700 hover:bg-[#edf4f1]"
                   }`}
                 >
                   <span>{subName}</span>
@@ -278,22 +281,20 @@ export default function CategoryPage() {
 
  return entries.map(([subCategoryName, prods]) => {
  return (
-                <div key={subCategoryName} className="space-y-6">
-                  {/* Subcategory Header matching Image 2 */}
-                  <div className="border-b-2 border-[#C2410C] pb-2 flex items-center justify-between gap-2">
+                <div key={subCategoryName} className="space-y-3">
+                  <div className="border-b border-neutral-200 pb-2 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg sm:text-lg font-medium tracking-tight text-[#C2410C]  flex items-center gap-2">
+                      <h2 className="text-lg font-semibold tracking-tight text-neutral-900  flex items-center gap-2">
                         {subCategoryName}
                       </h2>
-                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-900">
+                      <span className="px-2 py-1 rounded-full text-xs font-medium bg-[#e5efeb] text-[#255d50] shrink-0">
                         {prods.length}{" "}
                         {prods.length === 1 ? "Product" : "Products"}
                       </span>
                     </div>
                   </div>
 
-                  {/* Products Grid matching Image 2 card sizing */}
-                  <div className="grid catalog-grid gap-6 pt-1">
+                  <div className="grid catalog-grid gap-4 pt-1">
                     {prods.map((product) => (
                       <ProductCard key={product.id} product={product} />
                     ))}
@@ -305,7 +306,7 @@ export default function CategoryPage() {
         </div>
       ) : (
         // Standard Grid Layout
-        <div className="grid catalog-grid gap-6">
+        <div className="grid catalog-grid gap-4">
           {filteredProducts.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}

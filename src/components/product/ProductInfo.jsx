@@ -8,25 +8,26 @@ export default function ProductInfo({ product }) {
 
  const tabs = [
     { id: "specifications", label: "Specifications", icon: FiList },
-    { id: "description", label: "Description & Features", icon: FiFileText },
-    { id: "notes", label: "Important Notes", icon: FiAlertCircle },
-    { id: "fileRequirements", label: "Artwork Guidelines", icon: FiUploadCloud }
+    { id: "description", label: "Features", icon: FiFileText },
+    { id: "notes", label: "Notes", icon: FiAlertCircle },
+    { id: "fileRequirements", label: "Artwork", icon: FiUploadCloud }
   ];
 
  return (
-    <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-xs">
+    <div className="bg-white border border-neutral-200">
       {/* Tab Navigation Header */}
-      <div className="flex border-b border-neutral-200 bg-neutral-50 overflow-x-auto">
+      <div className="grid grid-cols-2 border-b border-neutral-200">
         {tabs.map((tab) => {
  const Icon = tab.icon;
  const isActive = activeTab === tab.id;
  return (
             <button
  key={tab.id}
+ aria-pressed={isActive}
  onClick={() => setActiveTab(tab.id)}
- className={`flex items-center space-x-2 px-4 py-2 text-xs font-medium border-b-2 transition-all whitespace-nowrap ${
+ className={`flex items-center justify-center gap-1 min-h-11 px-1 py-2 text-sm font-medium transition-colors ${
  isActive
-                  ? "border-teal-600 text-teal-700 bg-white"
+                  ? "bg-[#255d50] text-white"
  : "border-transparent text-neutral-500 hover:text-neutral-800 hover:bg-neutral-100/60"
               }`}
             >
@@ -38,14 +39,14 @@ export default function ProductInfo({ product }) {
       </div>
 
       {/* Tab Content Panels */}
-      <div className="p-6 text-xs text-neutral-700 leading-relaxed">
+      <div className="p-4 text-sm text-neutral-700 leading-relaxed">
         {/* Specifications Tab */}
         {activeTab === "specifications" && (
           <div>
             <h4 className="font-medium text-neutral-900 mb-2 text-sm flex items-center gap-2">
  Technical Specifications
             </h4>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-1 gap-4">
               {product.specifications &&
  Object.entries(product.specifications)
                   .filter(
@@ -56,12 +57,12 @@ export default function ProductInfo({ product }) {
                   .map(([key, val]) => (
                     <div
  key={key}
- className="flex justify-between items-center p-2 bg-neutral-50 rounded-lg border border-neutral-100 gap-2"
+ className="grid sm:grid-cols-2 items-center p-3 bg-neutral-50 border border-neutral-100 gap-1 sm:gap-3"
                     >
-                      <span className="capitalize text-neutral-500 font-medium shrink-0">
+                      <span className="capitalize text-neutral-600 font-medium">
                         {key.includes(" ") ? key : key.replace(/([A-Z])/g, " $1").trim()}
                       </span>
-                      <span className="font-medium text-neutral-900 text-right">{val}</span>
+                      <span className="font-medium text-neutral-900 sm:text-right">{val}</span>
                     </div>
                   ))}
               {!product.specifications && (

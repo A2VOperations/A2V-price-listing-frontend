@@ -19,7 +19,7 @@ import { openWhatsAppQuote } from "@/utils/whatsappQuote";
 import { formatCurrency } from "@/utils/formatters";
 
 const INPUT_CLASS =
-  "w-full h-10 pl-8 pr-2 border border-neutral-200 rounded-lg bg-neutral-50/60 text-sm text-neutral-900 placeholder:text-neutral-500 focus:bg-white focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/5 focus:outline-none transition-colors";
+  "w-full h-11 pl-10 pr-2 border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-500 focus:bg-white focus:border-[#255d50] focus:ring-2 focus:ring-neutral-900/5 focus:outline-none transition-colors";
 
 export default function QuoteSummary({ onQuoteSent }) {
  const {
@@ -80,25 +80,25 @@ export default function QuoteSummary({ onQuoteSent }) {
   };
 
  return (
-    <div className="xl:sticky xl:top-20 space-y-6">
+    <div className="space-y-4 scroll-mt-20" id="client-details">
       {/* Client Information Card */}
-      <div className="bg-white rounded-xl border border-neutral-200 p-6 space-y-4">
+      <div className="bg-white border border-neutral-200 p-4 sm:p-5 space-y-4">
         <div className="border-b border-neutral-100 pb-2">
-          <h3 className="text-sm font-medium text-neutral-900">
- Client Details
+          <h3 className="text-lg font-semibold text-neutral-900">
+ Client details
           </h3>
           <p className="text-xs text-neutral-500 mt-1">
- Optional contact info included with the manager quote.
+ Optional. These details go to the manager with the quote.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-2">
- Contact Name
+            <label htmlFor="quote-name" className="block text-sm font-medium text-neutral-700 mb-1">
+ Contact name
             </label>
             <div className="relative">
-              <input
+              <input id="quote-name"
  type="text"
  placeholder="Rajesh Kumar"
  value={clientInfo.clientName}
@@ -110,11 +110,11 @@ export default function QuoteSummary({ onQuoteSent }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-2">
+            <label htmlFor="quote-company" className="block text-sm font-medium text-neutral-700 mb-1">
  Company
             </label>
             <div className="relative">
-              <input
+              <input id="quote-company"
  type="text"
  placeholder="Apex Enterprises"
  value={clientInfo.companyName}
@@ -126,12 +126,12 @@ export default function QuoteSummary({ onQuoteSent }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-2">
+            <label htmlFor="quote-phone" className="block text-sm font-medium text-neutral-700 mb-1">
  Phone
             </label>
             <div className="relative">
-              <input
- type="text"
+              <input id="quote-phone"
+ type="tel"
  placeholder="+91 98765 43210"
  value={clientInfo.phone}
  onChange={(e) => updateClientInfo({ phone: e.target.value })}
@@ -142,11 +142,11 @@ export default function QuoteSummary({ onQuoteSent }) {
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-neutral-600 mb-2">
+            <label htmlFor="quote-email" className="block text-sm font-medium text-neutral-700 mb-1">
  Email
             </label>
             <div className="relative">
-              <input
+              <input id="quote-email"
  type="email"
  placeholder="client@company.com"
  value={clientInfo.email}
@@ -158,31 +158,31 @@ export default function QuoteSummary({ onQuoteSent }) {
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-medium text-neutral-600 mb-2">
- Notes / Instructions
+            <label htmlFor="quote-notes" className="block text-sm font-medium text-neutral-700 mb-1">
+ Notes
             </label>
-            <textarea
+            <textarea id="quote-notes"
  rows={2}
  placeholder="Delivery timeline, advance terms, or special instructions"
  value={clientInfo.notes}
  onChange={(e) => updateClientInfo({ notes: e.target.value })}
- className="w-full px-4 py-2 border border-neutral-200 rounded-lg bg-neutral-50/60 text-sm text-neutral-900 placeholder:text-neutral-500 focus:bg-white focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/5 focus:outline-none resize-none transition-colors"
+ className="w-full px-4 py-2 border border-neutral-300 bg-white text-sm text-neutral-900 placeholder:text-neutral-500 focus:bg-white focus:border-[#255d50] focus:ring-2 focus:ring-neutral-900/5 focus:outline-none resize-y transition-colors"
             />
           </div>
         </div>
       </div>
 
       {/* Summary & Actions Card */}
-      <div className="bg-white rounded-xl border border-neutral-200 p-6 space-y-6">
+      <div className="bg-white border border-neutral-200 p-4 sm:p-5 space-y-6">
         <div className="border-b border-neutral-100 pb-2">
-          <h3 className="text-sm font-medium text-neutral-900">
- Quotation Summary
+          <h3 className="text-lg font-semibold text-neutral-900">
+ Quote summary
           </h3>
         </div>
 
         <div className="space-y-2 text-sm">
           <div className="flex justify-between items-center text-neutral-600">
-            <span>Line Items</span>
+            <span>Products</span>
             <span className="font-medium text-neutral-900 tabular-nums">
               {itemCount} {itemCount === 1 ? "item" : "items"}
             </span>
@@ -195,21 +195,21 @@ export default function QuoteSummary({ onQuoteSent }) {
             </span>
           </div>
 
-          <div className="pt-4 mt-1 border-t border-neutral-200 flex justify-between items-baseline">
+          <div className="p-3 bg-[#edf4f1] flex flex-wrap gap-2 justify-between items-center">
             <div>
-              <div className="text-sm font-medium text-neutral-900">Total Payable</div>
+              <div className="text-sm font-medium text-neutral-900">Total payable</div>
               <div className="text-xs text-neutral-500">
  Includes all selected option fees
               </div>
             </div>
-            <div className="text-2xl font-medium text-neutral-900 tabular-nums">
+            <div className="text-2xl font-semibold text-[#255d50] tabular-nums">
               {formatCurrency(totalQuoteAmount)}
             </div>
           </div>
         </div>
 
         {sendError && (
-          <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
+          <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700">
             <FiAlertCircle className="w-4 h-4 flex-shrink-0 mt-1" />
             <span>{sendError}</span>
           </div>
@@ -221,7 +221,7 @@ export default function QuoteSummary({ onQuoteSent }) {
  type="button"
  onClick={handleSendToManager}
  disabled={itemCount === 0 || sending}
- className="w-full h-11 px-4 rounded-lg font-medium text-sm bg-neutral-900 text-white hover:bg-black disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+ className="w-full min-h-12 px-4 font-semibold text-sm bg-[#255d50] text-white hover:bg-[#183f35] disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             {sending ? (
               <>
@@ -231,7 +231,7 @@ export default function QuoteSummary({ onQuoteSent }) {
             ) : (
               <>
                 <FiSend className="w-4 h-4" />
-                <span>Send to Manager</span>
+                <span>Send to manager</span>
               </>
             )}
           </button>
@@ -241,7 +241,7 @@ export default function QuoteSummary({ onQuoteSent }) {
  type="button"
  onClick={handleShareWhatsApp}
  disabled={itemCount === 0}
- className="h-10 px-4 rounded-lg font-medium text-xs border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+ className="min-h-11 px-2 font-medium text-sm border border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:bg-emerald-100 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <FiMessageCircle className="w-4 h-4" />
               <span>WhatsApp</span>
@@ -251,10 +251,10 @@ export default function QuoteSummary({ onQuoteSent }) {
  type="button"
  onClick={handlePrint}
  disabled={itemCount === 0}
- className="h-10 px-4 rounded-lg font-medium text-xs border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+ className="min-h-11 px-2 font-medium text-sm border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
             >
               <FiPrinter className="w-4 h-4" />
-              <span>Print Quote</span>
+              <span>Print quote</span>
             </button>
           </div>
 
@@ -262,7 +262,7 @@ export default function QuoteSummary({ onQuoteSent }) {
  type="button"
  onClick={clearQuote}
  disabled={itemCount === 0 || sending}
- className="w-full pt-1 text-xs font-medium text-neutral-500 hover:text-rose-600 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+ className="w-full min-h-11 text-sm font-medium text-neutral-500 hover:text-rose-600 disabled:opacity-40 transition-colors flex items-center justify-center gap-2 cursor-pointer"
           >
             <FiTrash2 className="w-3.5 h-3.5" />
             <span>Clear quote</span>

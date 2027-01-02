@@ -2,30 +2,34 @@ import React from "react";
 import { useParams, useSearchParams, Link } from "react-router-dom";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
+import { getServiceById } from "@/constants/printingServices";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import FlexBoardOrderForm from "@/components/product/FlexBoardOrderForm";
-import StandieOrderForm from "@/components/product/StandieOrderForm";
-import RollUpStandieOrderForm from "@/components/product/RollUpStandieOrderForm";
-import StandieHutOrderForm from "@/components/product/StandieHutOrderForm";
 import StandeeGuidedWizard from "@/components/product/StandeeGuidedWizard";
 import StickerCalculator from "@/components/product/StickerCalculator";
 import CommercialPrintCalculator from "@/components/product/CommercialPrintCalculator";
 import SalesBillBookCalculator from "@/components/product/SalesBillBookCalculator";
 import {
- FiMaximize2,
- FiTv,
- FiTag,
- FiBox,
- FiLayers,
- FiCheck,
- FiBookOpen,
  FiShield,
  FiArrowLeft,
 } from "react-icons/fi";
 
+function CalculatorPage({ service, label, children }) {
+  const printing = getServiceById(service);
+  return (
+    <div className="py-2 sm:py-3">
+      <Breadcrumb items={[
+        { label: printing.name, href: "/service/" + printing.slug },
+        { label },
+      ]} />
+      {children}
+    </div>
+  );
+}
+
 export default function CalculatorsPage() {
  const { type } = useParams();
- const [searchParams, setSearchParams] = useSearchParams();
+ const [searchParams] = useSearchParams();
  const { getProductBySlug, loading } = useData();
  const { isManagerOrAdmin } = useAuth();
 
@@ -43,13 +47,6 @@ export default function CalculatorsPage() {
  type && validSections.includes(type.toLowerCase())
       ? type.toLowerCase()
  : searchParams.get("tab") || "standee";
-
-  // Standee model filter: 'rollup' | 'iron-frame' | 'hut'
- const currentStandeeModel = searchParams.get("model") || "rollup";
-
- const handleSelectStandeeModel = (modelId) => {
- setSearchParams({ model: modelId });
-  };
 
  if (loading) {
  return (
@@ -132,49 +129,6 @@ export default function CalculatorsPage() {
         "Smart Commercial Printing calculator for Bill Books, Receipt Books, Challans, Single/Multi-Ply with Mini Offset & Digital costing.",
     };
 
-  // 3 Standee categories / models definition
- const standeeCategories = [
-    {
- id: "rollup",
- code: "STD-001",
- name: "Roll-Up Standee",
- subtitle: "Aluminium Cassette Base",
- tag: "2.5 & 3 Ft Width",
- description:
-        "Portable aluminium cassette with spring roller mechanism, Star Flex banner, and padded carry bag.",
- icon: FiTv,
- badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
- activeClasses:
-        "border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20 text-teal-900 shadow-sm",
-    },
-    {
- id: "iron-frame",
- code: "STD-002",
- name: "Iron Frame Standee",
- subtitle: "Heavy-Duty Welded MS Pipe",
- tag: "Custom Height & Width",
- description:
-        "Welded square MS iron pipe frame with angle leg base, support rods, and double-sided Star Flex display.",
- icon: FiBox,
- badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
- activeClasses:
-        "border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20 text-teal-900 shadow-sm",
-    },
-    {
- id: "hut",
- code: "STD-003",
- name: "Standee Hut (A-Frame)",
- subtitle: "Dual-Sided Tent / Easel Display",
- tag: "Iron 3kg / 5kg / Wood",
- description:
-        "Triangular A-board tent structure with top hinges, high wind resistance, and dual-sided branding for pavements.",
- icon: FiLayers,
- badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
- activeClasses:
-        "border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20 text-teal-900 shadow-sm",
-    },
-  ];
-
   // =========================================================================
   // VIEW -1: SALESPERSON BILL BOOK CALCULATOR (OPEN TO SALESPERSON, MANAGER, ADMIN)
   // =========================================================================
@@ -183,14 +137,9 @@ export default function CalculatorsPage() {
  currentSection === "sales-bill-books"
   ) {
  return (
-      <div className="space-y-6">
-        <Breadcrumb
- items={[{ label: "Bill Book & Cash Memo Calculator (Sales)" }]}
-        />
-
-        {/* Dedicated Salesperson Bill Book Calculator Component */}
+      <CalculatorPage service="mini-offset" label="Sales bill books">
         <SalesBillBookCalculator />
-      </div>
+      </CalculatorPage>
     );
   }
 
@@ -228,14 +177,9 @@ export default function CalculatorsPage() {
     }
 
  return (
-      <div className="space-y-6">
-        <Breadcrumb
- items={[{ label: "Bill Book & Commercial Printing Calculator" }]}
-        />
-
-        {/* Dedicated Commercial Print Calculator Component */}
+      <CalculatorPage service="mini-offset" label="Commercial bill books">
         <CommercialPrintCalculator product={billBookProduct} />
-      </div>
+      </CalculatorPage>
     );
   }
 
@@ -244,12 +188,9 @@ export default function CalculatorsPage() {
   // =========================================================================
  if (currentSection === "flex-board") {
  return (
-      <div className="space-y-6">
-        <Breadcrumb items={[{ label: "Flex Board Calculator" }]} />
-
-        {/* Dedicated Flex Board Calculator Form */}
+      <CalculatorPage service="flex" label="Flex boards">
         <FlexBoardOrderForm product={flexProduct} />
-      </div>
+      </CalculatorPage>
     );
   }
 
@@ -258,54 +199,22 @@ export default function CalculatorsPage() {
   // =========================================================================
  if (currentSection === "stickers") {
  return (
-      <div className="space-y-6">
-        <Breadcrumb items={[{ label: "Sticker Sheet Calculator" }]} />
-        {/* Dedicated Sticker Calculator Form */}
+      <CalculatorPage service="digital" label="Stickers and labels">
         <StickerCalculator product={stickerProduct} />
-      </div>
+      </CalculatorPage>
     );
   }
 
   // =========================================================================
   // VIEW 3: STANDEE DISPLAYS & DEDICATED CALCULATOR SYSTEM
-  // Shows the 3 Standee categories FIRST, then opens the selected calculator!
   // =========================================================================
- const activeModelDetails =
- standeeCategories.find((m) => m.id === currentStandeeModel) ||
- standeeCategories[0];
-
  return (
-    <div className="space-y-6">
-      <Breadcrumb
- items={[
-          { label: "Standee Displays", href: "/calculators/standee" },
-          { label: activeModelDetails.name },
-        ]}
-      />
-
-      {/* Standee Hub Header */}
-      <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-teal-700 text-white shadow-xs">
-              <FiTv className="w-5 h-5" />
-            </span>
-            <h1 className="text-lg sm:text-2xl font-medium text-neutral-900 tracking-tight">
- Standee Displays &amp; Hardware
-            </h1>
-          </div>
-          <p className="text-xs sm:text-sm text-neutral-500 max-w-2xl leading-relaxed">
- Configure dimensions, hardware specifications, and print media for
- Roll-Up, Heavy-Duty MS Iron, and A-Frame models.
-          </p>
-        </div>
-      </div>
-
+    <CalculatorPage service="flex" label="Standees">
       <StandeeGuidedWizard
- rollupProduct={rollupProduct}
- ironStandieProduct={ironStandieProduct}
- hutStandieProduct={hutStandieProduct}
+        rollupProduct={rollupProduct}
+        ironStandieProduct={ironStandieProduct}
+        hutStandieProduct={hutStandieProduct}
       />
-    </div>
+    </CalculatorPage>
   );
 }

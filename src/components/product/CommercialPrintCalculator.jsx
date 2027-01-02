@@ -1,6 +1,6 @@
+import { CalculatorHeader } from "./CalculatorLayout";
 import React, { useState, useMemo, useEffect } from "react";
 import {
- FiBookOpen,
  FiLayers,
  FiTag,
  FiGrid,
@@ -1774,12 +1774,12 @@ export default function CommercialPrintCalculator({
         {addedSuccess ? (
           <>
             <FiCheckCircle className="w-5 h-5" />
- Added to quote
+ Added to My Quote
           </>
         ) : (
           <>
             <FiShoppingBag className="w-5 h-5" />
-            {compact ? "Add to quote" : `Add to quote (${inr(calculation.grandTotal)})`}
+            {compact ? "Add to My Quote" : `Add to My Quote (${inr(calculation.grandTotal)})`}
           </>
         )}
       </button>
@@ -1787,42 +1787,27 @@ export default function CommercialPrintCalculator({
  type="button"
  onClick={handleDownloadPdf}
  disabled={!canSubmit || isGeneratingPdf}
- aria-label="Download quotation PDF"
+ aria-label="Download quote PDF"
  className={`${compact ? "w-12 h-12" : "w-full py-4 px-4"} rounded-xl font-medium text-sm border-2 border-teal-300 hover:border-teal-600 bg-white text-teal-800 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed`}
       >
         <FiDownload className="w-5 h-5" />
-        {!compact && (isGeneratingPdf ? "Creating PDF…" : "Download quotation PDF")}
+        {!compact && (isGeneratingPdf ? "Creating PDF…" : "Download quote PDF")}
       </button>
     </>
   );
 
  return (
-    <div className="space-y-6 pb-28 lg:pb-0">
-      {/* HEADER */}
-      <div className="rounded-2xl p-6 sm:p-6 shadow-sm bg-linear-to-r from-teal-600 to-amber-500 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <span className="p-2 rounded-xl bg-white/20">
-            <FiBookOpen className="w-6 h-6" />
-          </span>
-          <div>
-            <h1 className="text-lg sm:text-2xl font-medium tracking-tight">
- Bill Book, Receipt Book &amp; Pad Quote
-            </h1>
-            <p className="text-sm text-teal-50 mt-1 max-w-xl">
- Answer the five steps below. The price on the right updates as
- you go.
-            </p>
-          </div>
-        </div>
+    <div className="print-calculator space-y-5 pb-28 lg:pb-0">
+      <CalculatorHeader title="Commercial bill book pricing" hint="Set the print and binding details to price books, receipts and pads.">
         <button
  type="button"
  onClick={handleReset}
- className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-xl bg-white/15 hover:bg-white/25 text-sm font-medium self-start sm:self-auto"
+ className="inline-flex items-center justify-center gap-2 px-4 min-h-11 border border-neutral-300 bg-white hover:bg-neutral-50 text-sm font-medium self-start sm:self-auto"
         >
           <FiRotateCcw className="w-4 h-4" />
  Start over
         </button>
-      </div>
+      </CalculatorHeader>
 
       {/* Loading / rates notice */}
       {isLoadingPapers && (
@@ -2533,7 +2518,7 @@ export default function CommercialPrintCalculator({
         <div className="xl:col-span-4 space-y-6 xl:sticky xl:top-20">
           {/* Price card */}
           <section className="bg-white rounded-2xl border border-teal-200 shadow-sm overflow-hidden">
-            <div className="p-6 bg-linear-to-br from-teal-600 to-teal-500 text-white">
+            <div className="p-6 bg-[#255d50] text-white">
               <span className="text-xs font-medium  tracking-wider text-teal-100">
  Quotation total
               </span>

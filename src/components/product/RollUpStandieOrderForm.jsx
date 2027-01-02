@@ -895,7 +895,7 @@ export default function RollUpStandieOrderForm({ product, onVariantSelect }) {
                 {quantity > 1 && ` · ${inr(netAmountPayable / quantity)} each`}
               </span>
             </div>
-            <span className="text-2xl font-medium text-amber-400 font-mono">
+            <span className="text-2xl font-semibold text-white tabular-nums">
               {inr(netAmountPayable)}
             </span>
           </div>
@@ -951,7 +951,7 @@ export default function RollUpStandieOrderForm({ product, onVariantSelect }) {
             />
             <button
  type="button"
- aria-label="Download quotation PDF"
+ aria-label="Download quote PDF"
  disabled={!formReady || isGeneratingPdf}
  onClick={handleDownloadPdf}
  className="w-12 h-12 rounded-xl border-2 border-neutral-300 bg-white flex items-center justify-center disabled:opacity-50"
@@ -1007,12 +1007,12 @@ function AddButton({ added, disabled, total, onClick, compact }) {
       {added ? (
         <>
           <FiCheckCircle className="w-5 h-5" />
- Added to quote
+ Added to My Quote
         </>
       ) : (
         <>
           <FiShoppingBag className="w-5 h-5" />
-          {compact ? "Add to quote" : `Add to quote (${inr(total)})`}
+          {compact ? "Add to My Quote" : `Add to My Quote (${inr(total)})`}
         </>
       )}
     </button>
@@ -1028,7 +1028,7 @@ function PdfButton({ loading, disabled, onClick }) {
  className="w-full py-2 px-4 rounded-xl font-medium text-sm border-2 border-neutral-300 hover:border-neutral-800 text-neutral-800 bg-white hover:bg-neutral-50 flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
     >
       <FiDownload className="w-5 h-5 text-teal-700" />
-      {loading ? "Creating PDF…" : "Download quotation PDF"}
+      {loading ? "Creating PDF…" : "Download quote PDF"}
     </button>
   );
 }

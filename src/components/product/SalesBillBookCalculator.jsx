@@ -1,3 +1,4 @@
+import { CalculatorHeader, MobileQuoteBar, QuoteSteps } from "./CalculatorLayout";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import {
  FiCheck,
@@ -14,7 +15,6 @@ import {
  FiRefreshCw,
  FiArrowRight,
  FiArrowLeft,
- FiLock,
 } from "react-icons/fi";
 import { useQuote } from "@/context/QuoteContext";
 import { useAuth } from "@/context/AuthContext";
@@ -717,7 +717,7 @@ export default function SalesBillBookCalculator() {
     { num: 2, label: "Qty & Copies" },
     { num: 3, label: "Paper & Print" },
     { num: 4, label: "Binding" },
-    { num: 5, label: "Quote Price" },
+    { num: 5, label: "Quote" },
   ];
 
  const goToStep = (target) => {
@@ -1012,18 +1012,9 @@ _A2V Commercial Printing & Design Hub_`;
   // RENDER
   // ---------------------------------------------------------------------------
  return (
-    <div className="space-y-6 pb-24 lg:pb-0">
-      <header className="flex flex-wrap items-start justify-between gap-4 rounded-sm bg-white border border-neutral-200 p-6">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-medium tracking-tight text-neutral-900">
-            {wizardMode ? "Bill Book — Guided Quote Builder" : "Bill book quote calculator"}
-          </h2>
-          <p className="mt-1 text-sm text-neutral-600">
-            {wizardMode
-              ? "Enter the client's requirement step by step — sheet size, cutting and rates are calculated automatically."
- : "For invoices, receipts, challans and pads. Pick the size, copies and paper. Sheet size and cutting are worked out for you from the live admin rates."}
-          </p>
-        </div>
+    <div className="print-calculator space-y-5 pb-24 lg:pb-0">
+      <CalculatorHeader title="Bill book pricing"
+        hint={wizardMode ? "Choose the size, quantity, copies, paper and binding." : "Set the specifications for invoices, receipts, challans or pads."}>
         <div className="flex flex-wrap items-center gap-2">
           {isManagerOrAdmin && (
             <div className="inline-flex rounded-lg border border-neutral-300 bg-white p-1 text-xs font-medium">
@@ -1034,7 +1025,7 @@ _A2V Commercial Printing & Design Hub_`;
  wizardMode ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900"
                 }`}
               >
- Guided Wizard
+ Guided
               </button>
               <button
  type="button"
@@ -1043,7 +1034,7 @@ _A2V Commercial Printing & Design Hub_`;
                   !wizardMode ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900"
                 }`}
               >
- Quick Edit
+ Quick edit
               </button>
             </div>
           )}
@@ -1056,53 +1047,15 @@ _A2V Commercial Printing & Design Hub_`;
  Start over
           </button>
         </div>
-      </header>
+      </CalculatorHeader>
 
       {wizardMode && (
-        <nav
- aria-label="Bill book quote steps"
- className="rounded-xl border border-neutral-200 bg-white px-4 py-2 sm:px-6"
-        >
-          <ol className="flex flex-wrap items-center gap-2 sm:gap-4">
-            {WIZARD_STEPS.map((s, idx) => {
- const isCurrent = step === s.num;
- const isDone = step > s.num || (s.num < step && maxStep >= s.num);
- const unlocked = s.num <= maxStep;
- return (
-                <React.Fragment key={s.num}>
-                  <li>
-                    <button
- type="button"
- disabled={!unlocked}
- onClick={() => unlocked && setStep(s.num)}
- className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-colors ${ring} ${
- isCurrent
-                          ? "bg-teal-700 text-white shadow-sm"
- : isDone
-                            ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
- : "bg-neutral-100 text-neutral-500"
-                      } disabled:cursor-not-allowed`}
-                    >
-                      {isDone && !isCurrent ? (
-                        <FiCheck className="h-3.5 w-3.5" />
-                      ) : s.num === 5 && !unlocked ? (
-                        <FiLock className="h-3 w-3" />
-                      ) : (
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-xs">
-                          {s.num}
-                        </span>
-                      )}
-                      {s.label}
-                    </button>
-                  </li>
-                  {idx < WIZARD_STEPS.length - 1 && (
-                    <span aria-hidden="true" className="hidden h-px w-4 bg-neutral-200 sm:block" />
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </ol>
-        </nav>
+        <QuoteSteps
+          steps={WIZARD_STEPS.map(item => ({ ...item, done: item.num < step }))}
+          current={step}
+          maxStep={maxStep}
+          onSelect={setStep}
+        />
       )}
 
       {loadingMasters && (
@@ -1550,7 +1503,7 @@ _A2V Commercial Printing & Design Hub_`;
  onClick={() => goToStep(5)}
  className={`inline-flex items-center gap-2 rounded-lg bg-teal-700 px-6 py-2 text-sm font-medium text-white shadow-sm hover:bg-teal-800 ${ring}`}
                 >
- Show Quote Price
+ Review quote
                   <FiArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -1720,12 +1673,12 @@ _A2V Commercial Printing & Design Hub_`;
                 {cartSuccess ? (
                   <>
                     <FiCheckCircle className="h-4 w-4" />
- Added to quote
+ Added to My Quote
                   </>
                 ) : (
                   <>
                     <FiPlus className="h-4 w-4" />
- Add to quote · {rupee(displayTotal)}
+ Add to My Quote · {rupee(displayTotal)}
                   </>
                 )}
               </button>
@@ -1754,7 +1707,7 @@ _A2V Commercial Printing & Design Hub_`;
  className={`inline-flex items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-900 transition-colors hover:border-neutral-400 hover:bg-neutral-50 ${ring}`}
                 >
                   <FiDownload className="h-4 w-4" />
- Download PDF
+ Download quote PDF
                 </button>
               </div>
 
@@ -1764,7 +1717,7 @@ _A2V Commercial Printing & Design Hub_`;
                 </p>
               )}
               <p role="status" aria-live="polite" className="sr-only">
-                {cartSuccess ? "Added to quote." : ""}
+                {cartSuccess ? "Added to My Quote." : ""}
                 {copyState === "ok" ? "Quotation copied to clipboard." : ""}
               </p>
             </div>
@@ -1856,20 +1809,11 @@ _A2V Commercial Printing & Design Hub_`;
 
       {/* Phone / tablet: keep the total in view */}
       {(!wizardMode || step === 5) && (
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-neutral-200 bg-white px-4 py-2 lg:hidden">
-        <div>
-          <p className="text-lg font-medium tabular-nums text-neutral-900">{rupee(displayTotal)}</p>
+      <MobileQuoteBar target="#bb-quote" total={rupee(displayTotal)}>
           <p className="text-xs text-neutral-500">
             ₹{quote.pricePerBook.toFixed(2)} per book · {quote.numBooks} books
           </p>
-        </div>
-        <a
- href="#bb-quote"
- className={`rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 ${ring}`}
-        >
- Review quote
-        </a>
-      </div>
+        </MobileQuoteBar>
       )}
     </div>
   );

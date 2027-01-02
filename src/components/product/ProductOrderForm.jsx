@@ -383,7 +383,7 @@ export default function ProductOrderForm({
     }
   };
 
- const variantsList = product.variantCombinations || [product.name];
+ const variantsList = product.variantCombinations?.length ? product.variantCombinations : [product.name];
 
  const formatLabel = (str) => {
  if (!str) return "";
@@ -394,22 +394,23 @@ export default function ProductOrderForm({
   };
 
  return (
-    <form onSubmit={handleAddOrder} className="space-y-6 text-neutral-800">
+    <form onSubmit={handleAddOrder} id="product-options" className="scroll-mt-20 space-y-4 text-neutral-800">
       {/* 1. SELECT PRODUCT DROPDOWN */}
-      <div className="space-y-2">
-        <label className="block text-xs font-medium text-neutral-900  tracking-wider">
- SELECT PRODUCT
+      <div className="space-y-2 bg-white border border-neutral-200 p-4">
+        <label htmlFor="product-variant" className="block text-lg font-semibold text-neutral-900">
+ Product variant
         </label>
         <select
+ id="product-variant"
  value={selectedVariant}
  onChange={(e) => {
  const val = e.target.value;
  setSelectedVariant(val);
  if (onVariantSelect) onVariantSelect(val);
           }}
- className="w-full px-4 py-2 text-xs bg-white border border-neutral-300 rounded-lg text-neutral-900 font-medium focus:ring-2 focus:ring-teal-600 focus:outline-none cursor-pointer"
+ className="w-full px-3 min-h-11 py-2 text-sm bg-white border border-neutral-300 text-neutral-900 font-medium focus:ring-2 focus:ring-teal-600 focus:outline-none cursor-pointer"
         >
-          <option value="">--Select Product--</option>
+          <option value="">Choose a product</option>
           {variantsList.map((v, idx) => (
             <option key={idx} value={v}>
               {v}
@@ -428,27 +429,28 @@ export default function ProductOrderForm({
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-neutral-300 overflow-hidden shadow-xs divide-y">
+        <div className="bg-white border border-neutral-200 divide-y divide-neutral-200">
           {/* SELECT DETAIL Header */}
-          <div className="px-4 py-2 bg-neutral-50 font-medium text-xs  tracking-wider text-neutral-900">
- SELECT DETAIL
+          <div className="px-4 py-3 text-lg font-semibold text-neutral-900">
+ Print options
           </div>
 
           {/* Quantity Row */}
-          <div className="p-4 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+          <div className="p-4 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
             <div className="flex items-center space-x-2 font-medium text-teal-950">
               <FiTag className="w-4 h-4 text-teal-700 shrink-0" />
-              <span>Qty.</span>
+              <span>Quantity</span>
             </div>
 
             {isSelectQty ? (
               <div className="w-full sm:w-72">
                 <select
+ aria-label="Order quantity"
  value={quantity}
  onChange={(e) =>
  setQuantity(e.target.value ? Number(e.target.value) : "")
                   }
- className="w-full px-4 py-2 text-xs bg-white border border-neutral-300 rounded-lg text-neutral-900 font-medium focus:ring-2 focus:ring-teal-600 focus:outline-none cursor-pointer"
+ className="w-full px-3 min-h-11 py-2 text-sm bg-white border border-neutral-300 text-neutral-900 font-medium focus:ring-2 focus:ring-teal-600 focus:outline-none cursor-pointer"
                 >
                   <option value="">--Select--</option>
                   {currentProduct.fixedQuantities.map((item, idx) => (
@@ -459,8 +461,8 @@ export default function ProductOrderForm({
                 </select>
               </div>
             ) : (
-              <div className="flex items-center space-x-4">
-                <div className="flex items-center border border-neutral-300 rounded-lg overflow-hidden bg-white shadow-2xs">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex shrink-0 items-center border border-neutral-300 rounded-lg overflow-hidden bg-white shadow-2xs">
                   <button
  type="button"
  onClick={() =>
@@ -478,6 +480,7 @@ export default function ProductOrderForm({
                   </button>
                   <input
  type="number"
+ aria-label="Order quantity"
  min={minQty}
  step={currentProduct.quantityStep || 100}
  value={quantity}
@@ -518,16 +521,17 @@ export default function ProductOrderForm({
  return (
               <div
  key={key}
- className="p-4 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+ className="p-4 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
               >
                 <div className="flex items-center space-x-2 font-medium text-teal-950">
                   <FiLayers className="w-4 h-4 text-teal-700 flex-shrink-0" />
                   <span>{group.name || group.id}</span>
                 </div>
                 <select
+ aria-label={group.name || group.id}
  value={currentVal}
  onChange={(e) => handleOptionChange(key, e.target.value)}
- className="w-full sm:w-72 px-4 py-2 text-xs bg-neutral-50 border border-neutral-300 rounded text-neutral-800 focus:ring-2 focus:ring-teal-600 focus:outline-none font-medium cursor-pointer"
+ className="w-full sm:w-72 px-3 min-h-11 py-2 text-sm bg-white border border-neutral-300 text-neutral-800 focus:ring-2 focus:ring-teal-600 focus:outline-none font-medium cursor-pointer"
                 >
                   {(group.required === false || !currentVal) && (
                     <option value="">--Select--</option>
@@ -544,7 +548,7 @@ export default function ProductOrderForm({
 
           {/* CONGRATULATIONS FREE DELIVERY BANNER */}
           <div className="px-4 py-2 bg-neutral-50 font-medium text-xs text-center text-neutral-900  tracking-wide">
- CONGRATULATIONS! ORDER&apos;S ELIGIBLE FOR FREE DELIVERY
+ This order qualifies for free delivery.
           </div>
 
           {/* SPECIFIC DISCOUNT AS PER PRICE */}
@@ -553,10 +557,10 @@ export default function ProductOrderForm({
               <div>
                 <span className="font-medium text-neutral-900 text-xs flex items-center gap-2">
                   <FiTag className="w-3.5 h-3.5 text-teal-700" />
- Special Discount as per Price
+ Discount
                 </span>
                 <span className="text-xs text-neutral-500">
- Apply flat rupee (₹) or percentage (%) discount on total price
+ Enter an amount (₹) or percentage (%).
                 </span>
               </div>
 
@@ -654,16 +658,16 @@ export default function ProductOrderForm({
           </div>
 
           {/* PRICE BREAKDOWN TABLE */}
-          <div className="divide-y divide-neutral-200 text-xs">
+          <div className="divide-y divide-neutral-200 text-sm">
             <div className="p-4 sm:px-4 flex justify-between items-center group relative hover:bg-amber-50/25 transition-colors cursor-default select-none">
               <div className="flex items-center gap-2">
                 <span className="font-medium text-neutral-700">
- Applicable Price
+ Price before discount
                 </span>
               </div>
               <div className="flex items-center gap-2 relative">
                 <span className="font-medium text-neutral-900">
- Rs. {applicableCost.toLocaleString()}/-
+ {isFormValid ? "Rs. " + applicableCost.toLocaleString() : "Pending"}
                 </span>
                 {currentLastPrice !== null && currentLastPrice > 0 && (
                   <div className="absolute right-0 bottom-full mb-2 z-30 px-2 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium shadow-xs border border-neutral-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
@@ -685,10 +689,10 @@ export default function ProductOrderForm({
               </div>
             )}
 
-            <div className="p-4 sm:px-4 flex justify-between items-center bg-neutral-50/60 group relative">
+            <div className="p-4 flex flex-wrap gap-2 justify-between items-center bg-[#edf4f1] group relative">
               <div>
                 <span className="font-medium text-neutral-900 block">
- Amount Payable
+ Amount payable
                 </span>
                 {validDiscount > 0 && (
                   <span className="text-xs text-emerald-700 font-medium block">
@@ -697,8 +701,8 @@ export default function ProductOrderForm({
                 )}
               </div>
               <div className="relative">
-                <span className="font-medium text-teal-700 text-sm cursor-default">
- Rs. {amountPayable.toLocaleString()}/-
+                <span role="status" className="font-semibold text-[#255d50] text-2xl tabular-nums">
+                  {isFormValid ? "Rs. " + amountPayable.toLocaleString() : <span className="text-sm">Select quantity and required options</span>}
                 </span>
                 {currentLastPrice !== null && currentLastPrice > 0 && (
                   <div className="absolute right-0 bottom-full mb-2 z-30 px-2 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium shadow-xs border border-neutral-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
@@ -714,33 +718,33 @@ export default function ProductOrderForm({
             <div className="flex items-center justify-between">
               <span className="text-xs font-medium  tracking-wider text-neutral-700 flex items-center gap-2">
                 <FiUser className="w-3.5 h-3.5 text-teal-700" />
- Client Details (For Quotation PDF):
+ Client details for PDF
               </span>
-              <span className="text-xs text-neutral-500 font-medium">
- PDF Header Info
-              </span>
+
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="relative">
-                <FiUser className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-2.5" />
+                <FiUser className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
  type="text"
- placeholder="Client / Company Name"
+ aria-label="Client or company name"
+ placeholder="Client or company name"
  value={clientName}
  onChange={(e) => setClientName(e.target.value)}
- className="w-full pl-8 pr-2 py-2 text-xs bg-white border border-neutral-300 rounded-lg font-medium text-neutral-900 placeholder:text-neutral-500 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+ className="w-full pl-8 pr-2 min-h-11 py-2 text-sm bg-white border border-neutral-300 font-medium text-neutral-900 placeholder:text-neutral-500 focus:ring-2 focus:ring-teal-600 focus:outline-none"
                 />
               </div>
 
               <div className="relative">
-                <FiPhone className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-2.5" />
+                <FiPhone className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
  type="tel"
- placeholder="Client Phone Number"
+ aria-label="Client phone number"
+ placeholder="Client phone number"
  value={clientPhone}
  onChange={(e) => setClientPhone(e.target.value)}
- className="w-full pl-8 pr-2 py-2 text-xs bg-white border border-neutral-300 rounded-lg font-medium text-neutral-900 placeholder:text-neutral-500 focus:ring-2 focus:ring-teal-600 focus:outline-none"
+ className="w-full pl-8 pr-2 min-h-11 py-2 text-sm bg-white border border-neutral-300 font-medium text-neutral-900 placeholder:text-neutral-500 focus:ring-2 focus:ring-teal-600 focus:outline-none"
                 />
               </div>
             </div>
@@ -756,7 +760,7 @@ export default function ProductOrderForm({
  type="button"
  onClick={handleDownloadPdf}
  disabled={!isFormValid || isGeneratingPdf}
- className={`w-full py-4 px-4 rounded-xl font-medium text-xs shadow-xs transition-all flex items-center justify-center space-x-2 border cursor-pointer ${
+ className={`w-full py-3 px-4 min-h-12 font-semibold text-sm transition-colors flex items-center justify-center space-x-2 border cursor-pointer ${
               !isFormValid
                 ? "bg-neutral-100 text-neutral-500 border-neutral-200 cursor-not-allowed"
  : pdfSuccess
@@ -767,7 +771,7 @@ export default function ProductOrderForm({
             {pdfSuccess ? (
               <>
                 <FiCheckCircle className="w-4 h-4 text-emerald-400" />
-                <span className="font-medium text-emerald-200">
+                <span className="font-medium text-emerald-800">
  Quotation Downloaded!
                 </span>
               </>
@@ -779,7 +783,7 @@ export default function ProductOrderForm({
             ) : (
               <>
                 <FiDownload className="w-4 h-4 text-teal-400" />
-                <span>Download Quotation (PDF)</span>
+                <span>Download quote PDF</span>
               </>
             )}
           </button>
@@ -788,32 +792,31 @@ export default function ProductOrderForm({
           <button
  type="submit"
  disabled={!isFormValid}
- className={`w-full py-4 px-4 rounded-xl font-medium text-xs shadow-xs transition-all flex items-center justify-center space-x-2 cursor-pointer ${
+ className={`w-full py-3 px-4 min-h-12 font-semibold text-sm transition-colors flex items-center justify-center space-x-2 cursor-pointer ${
               !isFormValid
                 ? "bg-neutral-300 text-neutral-500 cursor-not-allowed"
  : addedSuccess
                   ? "bg-emerald-600 text-white"
- : "bg-teal-700 text-white hover:bg-teal-800 active:scale-[0.99]"
+ : "bg-[#255d50] text-white hover:bg-[#183f35] active:scale-[0.99]"
             }`}
           >
             {addedSuccess ? (
               <>
                 <FiCheck className="w-5 h-5" />
-                <span>Order Added to Cart</span>
+                <span>Added to My Quote</span>
               </>
             ) : isSelectQty && !quantity ? (
               <span>Select Quantity to Continue</span>
             ) : (
               <>
                 <FiPackage className="w-4 h-4" />
-                <span>Add Order (Pay From Wallet)</span>
+                <span>Add to My Quote</span>
               </>
             )}
           </button>
         </div>
         <p className="text-xs text-center text-neutral-500">
- Official quotation PDF includes full option specifications, discount
- deduction, and client contact info.
+ The PDF includes print options, discount and client details.
         </p>
       </div>
     </form>

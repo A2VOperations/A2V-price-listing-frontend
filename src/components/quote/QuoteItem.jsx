@@ -35,7 +35,7 @@ export default function QuoteItem({ item, index, onRemove }) {
  const hasValidImage = Boolean(item.productImage) && !imgError;
 
  return (
-    <article className="bg-white rounded-xl border border-neutral-200 p-6 hover:border-neutral-300 transition-colors">
+    <article className="bg-white border border-neutral-200 p-4 sm:p-5 hover:border-neutral-300 transition-colors">
       <div className="flex flex-col sm:flex-row gap-4 items-start">
         {/* Product Thumbnail or Clean Fallback Tile */}
         <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-lg bg-neutral-50 border border-neutral-200 overflow-hidden flex-shrink-0 flex items-center justify-center">
@@ -62,11 +62,11 @@ export default function QuoteItem({ item, index, onRemove }) {
                     #{item.productCode}
                   </span>
                 )}
-                <h4 className="text-sm font-medium text-neutral-900 leading-snug">
+                <h4 className="text-lg font-semibold text-neutral-900 leading-snug">
                   {item.productName}
                 </h4>
               </div>
-              <p className="text-xs text-neutral-500 mt-1">
+              <p className="text-sm text-neutral-600 mt-1">
  Quantity:{" "}
                 <span className="font-medium text-neutral-800 tabular-nums">
                   {item.quantity} {item.unitName}
@@ -75,7 +75,7 @@ export default function QuoteItem({ item, index, onRemove }) {
             </div>
 
             <div className="sm:text-right sm:flex-shrink-0">
-              <div className="text-lg font-medium text-neutral-900 tabular-nums leading-tight">
+              <div className="text-lg font-semibold text-[#255d50] tabular-nums leading-tight">
                 ₹{calc?.totalAmount?.toLocaleString()}
               </div>
               {calc?.perUnitFinal !== undefined && (
@@ -92,7 +92,7 @@ export default function QuoteItem({ item, index, onRemove }) {
               {activeSpecs.map(([optKey, optVal]) => (
                 <div
  key={optKey}
- className="inline-flex items-baseline gap-2 text-xs bg-neutral-50 border border-neutral-200/80 rounded-md px-2 py-1"
+ className="inline-flex items-baseline gap-2 text-sm bg-neutral-50 border border-neutral-200/80 px-2 py-1"
                 >
                   <span className="text-neutral-500 capitalize">
                     {formatSpecLabel(optKey)}:
@@ -108,6 +108,7 @@ export default function QuoteItem({ item, index, onRemove }) {
             <div className="mt-2">
               <button
  type="button"
+ aria-expanded={showDefaults}
  onClick={() => setShowDefaults((prev) => !prev)}
  className="inline-flex items-center gap-1 text-xs font-medium text-neutral-500 hover:text-neutral-600 transition-colors cursor-pointer"
               >
@@ -136,18 +137,18 @@ export default function QuoteItem({ item, index, onRemove }) {
           )}
 
           {/* Footer Action Row */}
-          <div className="flex items-center justify-between flex-wrap sm:justify-start gap-3 sm:gap-6 mt-4 pt-2 border-t border-neutral-100 text-xs">
+          <div className="flex items-center justify-between flex-wrap sm:justify-start gap-3 sm:gap-6 mt-4 pt-1 border-t border-neutral-100 text-sm no-print">
             <Link
  to={`/product/${item.productSlug}`}
- className="inline-flex items-center gap-2 font-medium text-neutral-700 hover:text-teal-700 transition-colors"
+ className="inline-flex min-h-11 items-center gap-2 font-medium text-neutral-700 hover:text-teal-700 transition-colors"
             >
               <FiEdit3 className="w-3.5 h-3.5" />
- Edit Specs
+ View product
             </Link>
             <button
  type="button"
  onClick={() => onRemove(index)}
- className="inline-flex items-center gap-2 font-medium text-neutral-500 hover:text-rose-600 transition-colors cursor-pointer"
+ className="inline-flex min-h-11 items-center gap-2 font-medium text-neutral-500 hover:text-rose-600 transition-colors cursor-pointer"
             >
               <FiTrash2 className="w-3.5 h-3.5" />
  Remove

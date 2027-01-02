@@ -1,3 +1,4 @@
+import { CalculatorHeader, MobileQuoteBar, QuoteSteps } from "./CalculatorLayout";
 import React, { useState, useMemo, useEffect } from "react";
 import {
  FiPlus,
@@ -8,7 +9,6 @@ import {
  FiRotateCcw,
  FiArrowRight,
  FiArrowLeft,
- FiLock,
  FiCopy,
  FiSliders,
  FiMessageSquare,
@@ -321,7 +321,7 @@ export default function StandeeGuidedWizard({
  const { addToQuote, clientInfo, updateClientInfo } = useQuote();
  const { isAdmin } = useAuth();
 
-  // Admin toggle between Guided Wizard and full technical forms
+  // Admin toggle between Guided and full technical forms
  const [viewMode, setViewMode] = useState("guided"); // "guided" | "quick"
  const isGuided = !isAdmin || viewMode === "guided";
 
@@ -734,23 +734,15 @@ export default function StandeeGuidedWizard({
  if (!isGuided) {
  const activeQuick = modelId || initialModel || "rollup";
  return (
-      <div className="space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-medium tracking-tight text-neutral-900">
- Standee Calculators (Admin Quick Edit)
-            </h2>
-            <p className="mt-1 text-sm text-neutral-600">
- Direct access to full hardware rates and specs.
-            </p>
-          </div>
+      <div className="print-calculator space-y-5">
+        <CalculatorHeader title="Standee pricing" hint="Choose a model to edit hardware and print specifications.">
           <div className="inline-flex rounded-lg border border-neutral-300 bg-neutral-100 p-1">
             <button
  type="button"
  onClick={() => setViewMode("guided")}
  className="rounded-md px-4 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
             >
- Guided Wizard
+ Guided
             </button>
             <button
  type="button"
@@ -758,10 +750,10 @@ export default function StandeeGuidedWizard({
  className="inline-flex items-center gap-1 rounded-md bg-white px-4 py-2 text-xs font-medium text-neutral-900 shadow-sm cursor-pointer"
             >
               <FiSliders className="h-3 w-3" />
- Quick Edit
+ Quick edit
             </button>
           </div>
-        </header>
+        </CalculatorHeader>
 
         <div className="flex flex-wrap gap-2">
           {STANDEE_MODELS.map((m) => (
@@ -796,18 +788,10 @@ export default function StandeeGuidedWizard({
   ];
 
  return (
-    <div className="space-y-6 pb-24 lg:pb-0">
+    <div className="print-calculator space-y-5 pb-24 lg:pb-0">
       {/* Header */}
-      <header className="flex flex-wrap items-start justify-between gap-4 rounded-sm bg-white border border-neutral-200 p-6">
-        <div className="max-w-2xl">
-          <h2 className="text-2xl font-medium tracking-tight text-neutral-900">
- Standee — Guided Quote Builder
-          </h2>
-          <p className="mt-1 text-sm text-neutral-600">
- Pick where the standee will be used — the best standee type and final price are built step by step.
-          </p>
-        </div>
-
+      <CalculatorHeader title="Standee pricing"
+        hint="Choose where the standee will be used, then confirm the model, size and quantity.">
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
             <div className="inline-flex rounded-lg border border-neutral-300 bg-neutral-100 p-1">
@@ -816,7 +800,7 @@ export default function StandeeGuidedWizard({
  onClick={() => setViewMode("guided")}
  className="rounded-md bg-white px-4 py-2 text-xs font-medium text-neutral-900 shadow-sm cursor-pointer"
               >
- Guided Wizard
+ Guided
               </button>
               <button
  type="button"
@@ -824,7 +808,7 @@ export default function StandeeGuidedWizard({
  className="inline-flex items-center gap-1 rounded-md px-4 py-2 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer"
               >
                 <FiSliders className="h-3 w-3" />
- Quick Edit
+ Quick edit
               </button>
             </div>
           )}
@@ -838,83 +822,16 @@ export default function StandeeGuidedWizard({
  Start over
           </button>
         </div>
-      </header>
+      </CalculatorHeader>
 
       {/* Step Bar */}
-      <nav
- aria-label="Standee quote steps"
- className="flex items-center gap-2 overflow-x-auto rounded-xl border border-neutral-200 bg-white p-2"
-      >
-        {wizardSteps.map((s, idx) => {
- const unlocked = s.num <= maxUnlockedStep;
- const active = currentStep === s.num;
- return (
-            <React.Fragment key={s.num}>
-              <button
- type="button"
- disabled={!unlocked}
- onClick={() => goToStep(s.num)}
- className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-4 py-2 text-xs font-medium transition-colors ${ring} ${
- active
-                    ? "bg-teal-700 text-white cursor-pointer"
- : s.done
-                      ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
- : unlocked
-                        ? "text-neutral-700 hover:bg-neutral-100 cursor-pointer"
- : "text-neutral-500 opacity-55 cursor-not-allowed"
-                }`}
-              >
-                <span
- className={`flex h-5 w-5 items-center justify-center rounded-full text-xs font-medium ${
- active
-                      ? "bg-white/20 text-white"
- : s.done
-                        ? "bg-emerald-600 text-white"
- : "bg-neutral-200 text-neutral-600"
-                  }`}
-                >
-                  {s.done && !active ? <FiCheck className="h-3 w-3" /> : s.num}
-                </span>
-                {s.label}
-              </button>
-              {idx < wizardSteps.length - 1 && (
-                <span
- className={`h-0.5 w-4 shrink-0 rounded-full ${
- s.done ? "bg-emerald-400" : "bg-neutral-200"
-                  }`}
- aria-hidden="true"
-                />
-              )}
-            </React.Fragment>
-          );
-        })}
-
-        <span
- className={`h-0.5 w-4 shrink-0 rounded-full ${
- priceRevealed ? "bg-emerald-400" : "bg-neutral-200"
-          }`}
- aria-hidden="true"
+      <QuoteSteps
+          steps={[...wizardSteps, { num: 5, label: "Quote", final: true }]}
+          current={currentStep}
+          maxStep={maxUnlockedStep}
+          priceReady={priceRevealed}
+          onSelect={goToStep}
         />
-        <button
- type="button"
- disabled={!priceRevealed}
- onClick={() => goToStep(5)}
- className={`inline-flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors ${ring} ${
- currentStep === 5 && priceRevealed
-              ? "bg-neutral-900 text-white cursor-pointer"
- : priceRevealed
-                ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer"
- : "border border-neutral-200 bg-neutral-50 text-neutral-600 cursor-not-allowed"
-          }`}
-        >
-          {priceRevealed ? (
-            <FiCheckCircle className="h-4 w-4" />
-          ) : (
-            <FiLock className="h-4 w-4" />
-          )}
- Quote Price
-        </button>
-      </nav>
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12 xl:gap-8">
         {/* Left Column */}
@@ -1374,7 +1291,7 @@ export default function StandeeGuidedWizard({
  onClick={handleRevealPrice}
  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-teal-700 px-6 py-4 text-sm font-medium text-white hover:bg-teal-800 transition-colors cursor-pointer ${ring}`}
                 >
- Show Quote Price
+ Review quote
                   <FiArrowRight className="h-4 w-4" />
                 </button>
               </div>
@@ -1477,7 +1394,7 @@ export default function StandeeGuidedWizard({
  className="rounded-xl border border-neutral-200 bg-white p-6 sm:p-6"
               >
                 <h3 className="text-sm font-medium text-neutral-900">
- Quote Summary
+ Quote summary
                 </h3>
 
                 <div className="mt-2 flex items-end justify-between gap-4">
@@ -1574,12 +1491,12 @@ export default function StandeeGuidedWizard({
                     {addedSuccess ? (
                       <>
                         <FiCheckCircle className="h-4 w-4" />
- Added to quote
+ Added to My Quote
                       </>
                     ) : (
                       <>
                         <FiPlus className="h-4 w-4" />
- Add to quote · {rupee(totalAmount)}
+ Add to My Quote · {rupee(totalAmount)}
                       </>
                     )}
                   </button>
@@ -1598,7 +1515,7 @@ export default function StandeeGuidedWizard({
                       ) : (
                         <>
                           <FiCopy className="h-4 w-4" />
- Copy WhatsApp
+ Copy for WhatsApp
                         </>
                       )}
                     </button>
@@ -1616,7 +1533,7 @@ export default function StandeeGuidedWizard({
                       ) : (
                         <>
                           <FiDownload className="h-4 w-4" />
- Download PDF
+ Download quote PDF
                         </>
                       )}
                     </button>
@@ -1627,6 +1544,11 @@ export default function StandeeGuidedWizard({
           </div>
         )}
       </div>
+      {priceRevealed && currentStep === 5 && modelId && (
+        <MobileQuoteBar target="#standee-quote" total={rupee(totalAmount)}>
+          <p className="text-xs text-neutral-500">{qty} {qty === 1 ? "standee" : "standees"}</p>
+        </MobileQuoteBar>
+      )}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { QuoteHeading, QuoteStatus } from "@/components/quote/QuoteLayout";
 import Breadcrumb from "@/components/common/Breadcrumb";
 import { useAuth } from "@/context/AuthContext";
 import {
@@ -9,17 +10,14 @@ import {
 import {
  FiInbox,
  FiCheckCircle,
- FiClock,
  FiSearch,
  FiChevronDown,
  FiChevronUp,
  FiUser,
  FiPhone,
  FiMail,
- FiBriefcase,
  FiTrash2,
  FiRefreshCw,
- FiPackage,
  FiAlertCircle,
  FiRotateCcw,
 } from "react-icons/fi";
@@ -166,121 +164,49 @@ export default function SubmittedQuotesManager() {
   };
 
  return (
-    <div className="space-y-6">
+    <div className="space-y-5 py-2 sm:py-3">
       <Breadcrumb items={[{ label: "Incoming Quotes" }]} />
 
-      {/* Page Header */}
-      <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="w-11 h-11 rounded-xl bg-teal-700 text-white flex items-center justify-center flex-shrink-0 shadow-xs">
-            <FiInbox className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-lg font-medium text-neutral-900">
- Incoming Quotes
-            </h1>
-            <p className="text-xs text-neutral-500 mt-1">
- Quotes sent by salespeople from the Quote Builder — review details
- and mark as Okay / Read.
-            </p>
-          </div>
+      <QuoteHeading title="Incoming Quotes" description="Review client details and products, then mark the quote as read.">
+        <div className="sm:text-right">
+          <p className="text-xs text-neutral-600">Value of all quotes</p>
+          <p className="text-2xl font-semibold text-[#255d50] tabular-nums">₹{totalValue.toLocaleString()}</p>
         </div>
-        {counts.pending > 0 && (
-          <span className="inline-flex items-center gap-2 self-start sm:self-center rounded-full bg-teal-100 text-teal-800 border border-teal-200 px-4 py-1 text-xs font-medium">
-            <FiClock className="w-3.5 h-3.5" />
-            {counts.pending} Pending Review
-          </span>
-        )}
-      </div>
+      </QuoteHeading>
 
-      {/* KPI Strip */}
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-          <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-xs">
-            <p className="text-xs font-medium  tracking-wider text-neutral-500">
- Total Quotes
-            </p>
-            <p className="text-2xl font-medium text-neutral-900 mt-1">
-              {counts.all}
-            </p>
-          </div>
-          <div className="bg-white p-6 rounded-xl border border-amber-200 shadow-xs">
-            <p className="text-xs font-medium  tracking-wider text-amber-700">
- Pending / New
-            </p>
-            <p className="text-2xl font-medium text-amber-600 mt-1">
-              {counts.pending}
-            </p>
-          </div>
-          <div className="bg-white p-6 rounded-xl border border-emerald-200 shadow-xs">
-            <p className="text-xs font-medium  tracking-wider text-emerald-700">
- Marked Okay / Read
-            </p>
-            <p className="text-2xl font-medium text-emerald-600 mt-1">
-              {counts.read}
-            </p>
-          </div>
-          <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-xs">
-            <p className="text-xs font-medium  tracking-wider text-neutral-500">
- Total Quote Value
-            </p>
-            <p className="text-2xl font-medium text-neutral-900 mt-1">
-              ₹{totalValue.toLocaleString()}
-            </p>
-          </div>
-        </div>
-
-        {/* Toolbar: Filter Tabs + Search + Refresh */}
-        <div className="bg-white rounded-xl border border-neutral-200 p-4 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 flex-wrap">
-            {[
-              { id: "all", label: `All (${counts.all})` },
-              { id: "pending", label: `Pending (${counts.pending})` },
-              { id: "read", label: `Okay / Read (${counts.read})` },
-            ].map((tab) => (
-              <button
- key={tab.id}
- type="button"
- onClick={() => setStatusFilter(tab.id)}
- className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
- statusFilter === tab.id
-                    ? "bg-neutral-900 text-white"
- : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 w-full md:w-auto">
-            <div className="relative flex-1 md:w-72">
-              <FiSearch className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
- type="search"
- placeholder="Search salesperson, client, ref, product..."
- value={searchTerm}
- onChange={(e) => setSearchTerm(e.target.value)}
- className="w-full pl-8 pr-2 py-2 text-xs rounded-lg border border-neutral-300 focus:ring-2 focus:ring-teal-500 focus:outline-none"
-              />
-            </div>
-
-            <button
- type="button"
- onClick={loadQuotes}
- disabled={loading}
- className="p-2 rounded-lg border border-neutral-300 text-neutral-600 hover:bg-neutral-100 cursor-pointer"
- title="Refresh quotes"
-            >
-              <FiRefreshCw
- className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
-              />
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+        <div role="group" aria-label="Filter by status" className="grid grid-cols-3 border border-neutral-200 bg-white">
+          {[
+            { id: "all", label: "All" },
+            { id: "pending", label: "Pending" },
+            { id: "read", label: "Read" },
+          ].map(tab => (
+            <button key={tab.id} type="button" aria-pressed={statusFilter === tab.id}
+              onClick={() => setStatusFilter(tab.id)}
+              className="min-h-11 px-1 sm:px-4 text-sm font-semibold text-neutral-700 cursor-pointer hover:bg-[#edf4f1] aria-pressed:bg-[#255d50] aria-pressed:text-white">
+              {tab.label} <span className="tabular-nums">({counts[tab.id]})</span>
             </button>
-          </div>
+          ))}
         </div>
+        <div className="flex items-center gap-2 xl:w-[46%]">
+          <div className="relative flex-1">
+            <FiSearch aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-500" />
+            <input type="search" aria-label="Search incoming quotes by reference, client, phone, salesperson or product"
+              placeholder="Find a quote, client or product" value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="h-11 w-full border border-neutral-300 bg-white pl-10 pr-2 text-sm focus:outline-[#255d50]" />
+          </div>
+          <button type="button" onClick={loadQuotes} disabled={loading} title="Refresh quotes" aria-label="Refresh quotes"
+            className="grid size-11 shrink-0 place-items-center border border-neutral-300 bg-white text-[#255d50] hover:bg-[#edf4f1]">
+            <FiRefreshCw className={loading ? "animate-spin" : ""} />
+          </button>
+        </div>
+      </div>
+      <p role="status" className="sr-only">{loading ? "Loading quotes" : filteredQuotes.length + " results"}</p>
 
         {/* Error */}
         {error && (
-          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex items-center gap-2">
+          <div role="alert" className="border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex items-center gap-2">
             <FiAlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
@@ -288,23 +214,29 @@ export default function SubmittedQuotesManager() {
 
         {/* Loading */}
         {loading ? (
-          <div className="bg-white rounded-xl border border-neutral-200 p-12 text-center">
+          <div className="bg-white border border-neutral-200 p-12 text-center">
             <div className="w-8 h-8 border-4 border-teal-600 border-t-transparent rounded-full animate-spin mx-auto" />
             <p className="text-xs text-neutral-500 mt-2">
  Loading incoming quotes...
             </p>
           </div>
         ) : filteredQuotes.length === 0 ? (
-          <div className="bg-white rounded-xl border border-dashed border-neutral-300 p-12 text-center space-y-2">
-            <FiInbox className="w-8 h-8 text-neutral-500 mx-auto" />
-            <h3 className="text-sm font-medium text-neutral-800">
+          <div className="bg-white border border-neutral-200 px-4 py-10 text-center space-y-2">
+            <FiInbox className="w-8 h-8 text-[#255d50] mx-auto" />
+            <h3 className="text-lg font-semibold text-neutral-900">
  No quotes found
             </h3>
-            <p className="text-xs text-neutral-500">
+            <p className="text-sm text-neutral-600">
               {quotes.length === 0
-                ? "When a salesperson clicks 'Send to Manager' on the Quote Builder, it will appear here."
- : "Try changing the filter tab or search text."}
+                ? "Quotes sent by your sales team will appear here."
+ : "Try a different status or search term."}
             </p>
+            {(searchTerm || statusFilter !== "all") && (
+              <button type="button" onClick={() => { setSearchTerm(""); setStatusFilter("all"); }}
+                className="min-h-11 px-4 text-sm font-semibold text-[#255d50] hover:underline">
+                Clear filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
@@ -320,73 +252,25 @@ export default function SubmittedQuotesManager() {
  return (
                 <article
  key={quote._id}
- className={`bg-white rounded-xl border transition-all overflow-hidden ${
- isRead
-                      ? "border-neutral-200"
- : "border-teal-300 ring-1 ring-teal-200/70 shadow-xs"
-                  }`}
+ className={`border border-neutral-200 bg-white ${!isRead ? "border-l-[3px] border-l-[#255d50]" : ""}`}
                 >
-                  {/* Summary Row */}
-                  <div className="p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-2 min-w-0">
-                      <div className="flex items-center flex-wrap gap-2">
-                        <span
- className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
- isRead
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
- : "bg-teal-100 text-teal-800 border border-teal-200"
-                          }`}
-                        >
-                          {isRead ? (
-                            <>
-                              <FiCheckCircle className="w-3 h-3" />
- Okay / Read
-                            </>
-                          ) : (
-                            <>
-                              <FiClock className="w-3 h-3" />
- New Quote
-                            </>
-                          )}
-                        </span>
-
-                        <span className="text-sm font-medium text-neutral-900">
-                          {quote.quoteRef}
-                        </span>
-
-                        <span className="text-xs text-neutral-500">
-                          {formatDateTime(quote.createdAt)}
-                        </span>
+                  <div className="flex flex-col gap-4 p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+                    <div className="min-w-0 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+                        <QuoteStatus isRead={isRead} />
+                        <span className="font-semibold text-neutral-900">{quote.quoteRef}</span>
+                        <span>{formatDateTime(quote.createdAt)}</span>
                       </div>
-
-                      <div className="flex items-center flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-700">
-                        <span className="inline-flex items-center gap-1 font-medium text-neutral-900">
-                          <FiUser className="w-3.5 h-3.5 text-teal-700" />
- Sent by: {quote.salespersonName}
-                        </span>
-                        <span className="inline-flex items-center gap-1 font-medium text-teal-700">
-                          <FiPackage className="w-3.5 h-3.5" />
-                          {quote.itemCount}{" "}
-                          {quote.itemCount === 1 ? "Product" : "Products"}
-                        </span>
-                        {(quote.customer?.clientName ||
- quote.customer?.companyName) && (
-                          <span className="inline-flex items-center gap-1 text-neutral-600">
-                            <FiBriefcase className="w-3.5 h-3.5 text-neutral-500" />
-                            {quote.customer.clientName || "—"}
-                            {quote.customer.companyName
-                              ? ` (${quote.customer.companyName})`
- : ""}
-                          </span>
-                        )}
-                      </div>
-
-                      {productPreview && (
-                        <p className="text-xs text-neutral-500 truncate">
-                          {productPreview}
-                        </p>
-                      )}
-
+                      <h2 className="text-lg font-semibold leading-tight">
+                        {[quote.customer?.clientName, quote.customer?.companyName].filter(Boolean).join(" / ") || "Client not provided"}
+                      </h2>
+                      <p className="text-sm text-neutral-600">
+                        Sent by {quote.salespersonName}
+                      </p>
+                      <p className="line-clamp-2 text-sm text-neutral-700">
+                        <span className="font-semibold">{quote.itemCount} {quote.itemCount === 1 ? "product" : "products"}</span>
+                        {productPreview && " · " + productPreview}
+                      </p>
                       {isRead && quote.readBy?.name && (
                         <p className="text-xs font-medium text-emerald-700">
  Acknowledged by <strong>{quote.readBy.name}</strong>
@@ -401,12 +285,12 @@ export default function SubmittedQuotesManager() {
                     </div>
 
                     {/* Right Side: Total + Quick Actions */}
-                    <div className="flex items-center flex-wrap gap-2 flex-shrink-0">
-                      <div className="text-right mr-2">
+                    <div className="flex flex-wrap items-center gap-2 xl:w-96 xl:shrink-0 xl:justify-end">
+                      <div className="w-full xl:text-right">
                         <p className="text-xs font-medium  tracking-wider text-neutral-500">
- Quote Total
+ Quote total
                         </p>
-                        <p className="text-lg font-medium text-neutral-900">
+                        <p className="text-xl font-semibold tabular-nums text-[#255d50]">
                           ₹{Number(quote.totalAmount || 0).toLocaleString()}
                         </p>
                       </div>
@@ -416,29 +300,30 @@ export default function SubmittedQuotesManager() {
  type="button"
  disabled={isBusy}
  onClick={() => handleToggleStatus(quote, "read")}
- className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
+ className="inline-flex items-center gap-1 min-h-11 bg-[#255d50] hover:bg-[#183f35] px-2 sm:px-3 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <FiCheckCircle className="w-3.5 h-3.5" />
- Mark as Read / Okay
+ Mark as read
                         </button>
                       ) : (
                         <button
  type="button"
  disabled={isBusy}
  onClick={() => handleToggleStatus(quote, "pending")}
- className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 px-4 py-2 text-xs font-medium text-neutral-700 transition-colors disabled:opacity-50 cursor-pointer"
+ className="inline-flex items-center gap-1 min-h-11 border border-neutral-300 bg-white hover:bg-neutral-50 px-2 sm:px-3 py-2 text-sm font-medium text-neutral-700 transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <FiRotateCcw className="w-3.5 h-3.5" />
- Mark Pending
+ Mark pending
                         </button>
                       )}
 
                       <button
  type="button"
+ aria-expanded={isExpanded}
  onClick={() =>
  setExpandedId(isExpanded ? null : quote._id)
                         }
- className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-50 hover:bg-neutral-100 px-4 py-2 text-xs font-medium text-neutral-700 cursor-pointer"
+ className="inline-flex items-center gap-1 min-h-11 border border-neutral-200 bg-white hover:bg-neutral-100 px-2 sm:px-3 py-2 text-sm font-medium text-neutral-700 cursor-pointer"
                       >
                         {isExpanded ? (
                           <>
@@ -455,8 +340,9 @@ export default function SubmittedQuotesManager() {
  type="button"
  disabled={isBusy}
  onClick={() => handleDelete(quote)}
- className="p-2 rounded-lg text-neutral-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+ className="inline-flex items-center justify-center size-11 text-neutral-500 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
  title="Delete quote"
+ aria-label={`Delete quote ${quote.quoteRef}`}
                       >
                         <FiTrash2 className="w-4 h-4" />
                       </button>
@@ -467,7 +353,7 @@ export default function SubmittedQuotesManager() {
                   {isExpanded && (
                     <div className="border-t border-neutral-100 bg-neutral-50/70 p-4 sm:p-6 space-y-4">
                       {/* Client Details */}
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs bg-white p-4 rounded-lg border border-neutral-200">
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm bg-white p-4 rounded-lg border border-neutral-200">
                         <div className="flex items-center gap-2 text-neutral-700">
                           <FiUser className="w-3.5 h-3.5 text-neutral-500" />
                           <span>
@@ -500,7 +386,7 @@ export default function SubmittedQuotesManager() {
                       {/* Itemized Products */}
                       <div className="space-y-2">
                         <h4 className="text-xs font-medium  tracking-wider text-neutral-600">
- Products in this Quote ({quote.itemCount})
+ Products ({quote.itemCount})
                         </h4>
 
                         {(quote.items || []).map((it, idx) => {
@@ -510,7 +396,7 @@ export default function SubmittedQuotesManager() {
  return (
                             <div
  key={it.id || idx}
- className="bg-white rounded-lg border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
+ className="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-4"
                             >
                               <div className="space-y-2 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
@@ -562,10 +448,11 @@ export default function SubmittedQuotesManager() {
                       </div>
 
                       {/* Optional Manager / Admin Note + Acknowledge */}
-                      <div className="bg-white rounded-lg border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="bg-white border border-neutral-200 p-4 flex flex-col sm:flex-row sm:items-center gap-4">
                         <input
  type="text"
- placeholder="Optional note (e.g. Okay, proceed with order)"
+ aria-label="Manager note"
+ placeholder="Add a manager note (optional)"
  value={
  noteDrafts[quote._id] !== undefined
                               ? noteDrafts[quote._id]
@@ -577,16 +464,16 @@ export default function SubmittedQuotesManager() {
  [quote._id]: e.target.value,
                             }))
                           }
- className="flex-1 px-4 py-2 text-xs rounded-lg border border-neutral-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+ className="flex-1 min-h-11 px-3 py-2 text-sm border border-neutral-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                         />
                         <button
  type="button"
  disabled={isBusy}
  onClick={() => handleToggleStatus(quote, "read")}
- className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-4 py-2 text-xs font-medium text-white whitespace-nowrap disabled:opacity-50 cursor-pointer"
+ className="inline-flex items-center justify-center gap-2 min-h-11 bg-[#255d50] hover:bg-[#183f35] px-3 py-2 text-sm font-medium text-white whitespace-nowrap disabled:opacity-50 cursor-pointer"
                         >
                           <FiCheckCircle className="w-4 h-4" />
-                          {isRead ? "Update Note" : "Okay / Mark as Read"}
+                          {isRead ? "Save note" : "Mark as read"}
                         </button>
                       </div>
                     </div>
