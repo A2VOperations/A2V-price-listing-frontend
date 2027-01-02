@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import {
-  FiPackage,
-  FiLayers,
-  FiCheck,
-  FiTag,
-  FiDownload,
-  FiUser,
-  FiPhone,
-  FiCheckCircle,
+ FiPackage,
+ FiLayers,
+ FiCheck,
+ FiTag,
+ FiDownload,
+ FiUser,
+ FiPhone,
+ FiCheckCircle,
 } from "react-icons/fi";
 import { useQuote } from "@/context/QuoteContext";
 import { calculateProductPrice } from "@/lib/priceCalculator";
@@ -19,395 +19,395 @@ import StandieHutOrderForm from "./StandieHutOrderForm";
 import StickerCalculator from "./StickerCalculator";
 
 export default function ProductOrderForm({
-  product,
-  customBasePrice,
-  onVariantSelect,
+ product,
+ customBasePrice,
+ onVariantSelect,
 }) {
-  if (
-    product?.isRollUpStandie ||
-    product?.slug?.includes("rollup") ||
+ if (
+ product?.isRollUpStandie ||
+ product?.slug?.includes("rollup") ||
     (product?.id === "STD-001" && !product?.isIronStandie)
   ) {
-    return (
+ return (
       <RollUpStandieOrderForm
-        product={product}
-        onVariantSelect={onVariantSelect}
+ product={product}
+ onVariantSelect={onVariantSelect}
       />
     );
   }
 
-  if (
-    product?.isHutStandie ||
-    product?.id === "STD-003" ||
-    product?.slug?.includes("hut") ||
-    product?.name?.toLowerCase().includes("hut")
+ if (
+ product?.isHutStandie ||
+ product?.id === "STD-003" ||
+ product?.slug?.includes("hut") ||
+ product?.name?.toLowerCase().includes("hut")
   ) {
-    return (
+ return (
       <StandieHutOrderForm
-        product={product}
-        onVariantSelect={onVariantSelect}
+ product={product}
+ onVariantSelect={onVariantSelect}
       />
     );
   }
 
-  if (
-    product?.id === "STD-002" ||
-    product?.isStandie ||
-    product?.subCategory?.toUpperCase().includes("STANDIE") ||
-    product?.slug?.includes("standie")
+ if (
+ product?.id === "STD-002" ||
+ product?.isStandie ||
+ product?.subCategory?.toUpperCase().includes("STANDIE") ||
+ product?.slug?.includes("standie")
   ) {
-    return (
+ return (
       <StandieOrderForm product={product} onVariantSelect={onVariantSelect} />
     );
   }
-  if (product?.isFlexBoard || product?.categoryId === "flex-board") {
-    return (
+ if (product?.isFlexBoard || product?.categoryId === "flex-board") {
+ return (
       <FlexBoardOrderForm product={product} onVariantSelect={onVariantSelect} />
     );
   }
-  if (product?.categoryId === "stickers-labels" || product?.isSticker) {
-    return <StickerCalculator product={product} />;
+ if (product?.categoryId === "stickers-labels" || product?.isSticker) {
+ return <StickerCalculator product={product} />;
   }
-  const { addToQuote, clientInfo, updateClientInfo } = useQuote();
+ const { addToQuote, clientInfo, updateClientInfo } = useQuote();
 
-  const [selectedVariant, setSelectedVariant] = useState("");
-  const [discount, setDiscount] = useState(0);
-  const [discountMode, setDiscountMode] = useState("amount"); // 'amount' | 'percent'
-  const [clientName, setClientName] = useState(clientInfo?.clientName || "");
-  const [clientPhone, setClientPhone] = useState(clientInfo?.phone || "");
-  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-  const [pdfSuccess, setPdfSuccess] = useState(false);
+ const [selectedVariant, setSelectedVariant] = useState("");
+ const [discount, setDiscount] = useState(0);
+ const [discountMode, setDiscountMode] = useState("amount"); // 'amount' | 'percent'
+ const [clientName, setClientName] = useState(clientInfo?.clientName || "");
+ const [clientPhone, setClientPhone] = useState(clientInfo?.phone || "");
+ const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+ const [pdfSuccess, setPdfSuccess] = useState(false);
 
-  useEffect(() => {
-    if (clientInfo?.clientName && !clientName) {
-      setClientName(clientInfo.clientName);
+ useEffect(() => {
+ if (clientInfo?.clientName && !clientName) {
+ setClientName(clientInfo.clientName);
     }
-    if (clientInfo?.phone && !clientPhone) {
-      setClientPhone(clientInfo.phone);
+ if (clientInfo?.phone && !clientPhone) {
+ setClientPhone(clientInfo.phone);
     }
   }, [clientInfo]);
 
-  const activeVariantDetails =
-    product?.variantDetails &&
-    selectedVariant &&
-    product.variantDetails[selectedVariant]
+ const activeVariantDetails =
+ product?.variantDetails &&
+ selectedVariant &&
+ product.variantDetails[selectedVariant]
       ? product.variantDetails[selectedVariant]
-      : null;
+ : null;
 
-  const currentProduct = activeVariantDetails
+ const currentProduct = activeVariantDetails
     ? {
         ...product,
         ...activeVariantDetails,
-        basePrice:
-          activeVariantDetails.basePrice !== undefined
+ basePrice:
+ activeVariantDetails.basePrice !== undefined
             ? activeVariantDetails.basePrice
-            : product.basePrice,
-        quantityPricingTiers:
-          activeVariantDetails.quantityPricingTiers &&
-          activeVariantDetails.quantityPricingTiers.length > 0
+ : product.basePrice,
+ quantityPricingTiers:
+ activeVariantDetails.quantityPricingTiers &&
+ activeVariantDetails.quantityPricingTiers.length > 0
             ? activeVariantDetails.quantityPricingTiers
-            : product.quantityPricingTiers,
-        quantityType:
-          activeVariantDetails.quantityType ||
-          product.quantityType ||
+ : product.quantityPricingTiers,
+ quantityType:
+ activeVariantDetails.quantityType ||
+ product.quantityType ||
           "incremental",
-        fixedQuantities:
-          activeVariantDetails.fixedQuantities &&
-          activeVariantDetails.fixedQuantities.length > 0
+ fixedQuantities:
+ activeVariantDetails.fixedQuantities &&
+ activeVariantDetails.fixedQuantities.length > 0
             ? activeVariantDetails.fixedQuantities
-            : product.fixedQuantities || [],
-        minQuantity: activeVariantDetails.minQuantity || product.minQuantity,
-        quantityStep: activeVariantDetails.quantityStep || product.quantityStep,
-        options: activeVariantDetails.options || product.options,
-        combinationPrices:
-          activeVariantDetails.combinationPrices ||
-          product.combinationPrices ||
-          [],
+ : product.fixedQuantities || [],
+ minQuantity: activeVariantDetails.minQuantity || product.minQuantity,
+ quantityStep: activeVariantDetails.quantityStep || product.quantityStep,
+ options: activeVariantDetails.options || product.options,
+ combinationPrices:
+ activeVariantDetails.combinationPrices ||
+ product.combinationPrices ||
+ [],
       }
-    : product;
+ : product;
 
-  const isSelectQty =
-    currentProduct.quantityType === "select" &&
-    Array.isArray(currentProduct.fixedQuantities) &&
-    currentProduct.fixedQuantities.length > 0;
+ const isSelectQty =
+ currentProduct.quantityType === "select" &&
+ Array.isArray(currentProduct.fixedQuantities) &&
+ currentProduct.fixedQuantities.length > 0;
 
-  const minQty = currentProduct.minQuantity || 500;
-  const [quantity, setQuantity] = useState(isSelectQty ? "" : minQty);
-  const [selectedOptions, setSelectedOptions] = useState({});
-  const [addedSuccess, setAddedSuccess] = useState(false);
+ const minQty = currentProduct.minQuantity || 500;
+ const [quantity, setQuantity] = useState(isSelectQty ? "" : minQty);
+ const [selectedOptions, setSelectedOptions] = useState({});
+ const [addedSuccess, setAddedSuccess] = useState(false);
 
-  const productOptions = (currentProduct?.options || []).filter(Boolean);
+ const productOptions = (currentProduct?.options || []).filter(Boolean);
 
-  useEffect(() => {
-    if (product) {
-      const hasMultipleVariants = Boolean(
-        product.variantCombinations && product.variantCombinations.length > 1,
+ useEffect(() => {
+ if (product) {
+ const hasMultipleVariants = Boolean(
+ product.variantCombinations && product.variantCombinations.length > 1,
       );
-      if (!selectedVariant) {
-        if (!hasMultipleVariants && product.variantCombinations?.[0]) {
-          setSelectedVariant(product.variantCombinations[0]);
+ if (!selectedVariant) {
+ if (!hasMultipleVariants && product.variantCombinations?.[0]) {
+ setSelectedVariant(product.variantCombinations[0]);
         } else if (!hasMultipleVariants) {
-          setSelectedVariant(product.name || "");
+ setSelectedVariant(product.name || "");
         }
       }
     }
   }, [product]);
 
-  useEffect(() => {
-    if (currentProduct) {
-      if (isSelectQty) {
-        setQuantity((prev) => {
-          const exists = currentProduct.fixedQuantities.some(
+ useEffect(() => {
+ if (currentProduct) {
+ if (isSelectQty) {
+ setQuantity((prev) => {
+ const exists = currentProduct.fixedQuantities.some(
             (fq) => Number(fq.qty) === Number(prev),
           );
-          return exists ? prev : "";
+ return exists ? prev : "";
         });
       } else {
-        setQuantity(currentProduct.minQuantity || 500);
+ setQuantity(currentProduct.minQuantity || 500);
       }
 
-      const initialOptions = {};
+ const initialOptions = {};
       (currentProduct.options || []).filter(Boolean).forEach((group) => {
-        const key = group.name || group.id;
-        initialOptions[key] = group.values?.[0]?.label || "";
+ const key = group.name || group.id;
+ initialOptions[key] = group.values?.[0]?.label || "";
       });
-      setSelectedOptions(initialOptions);
+ setSelectedOptions(initialOptions);
     }
   }, [selectedVariant, product]);
 
-  const handleOptionChange = (optionKey, value) => {
-    setSelectedOptions((prev) => ({
+ const handleOptionChange = (optionKey, value) => {
+ setSelectedOptions((prev) => ({
       ...prev,
-      [optionKey]: value,
+ [optionKey]: value,
     }));
   };
 
   // Form is valid if variant selected, quantity selected & all required product options have values
-  const isQuantityValid = isSelectQty
+ const isQuantityValid = isSelectQty
     ? Boolean(quantity && Number(quantity) > 0)
-    : Boolean(quantity && Number(quantity) >= minQty);
+ : Boolean(quantity && Number(quantity) >= minQty);
 
-  const isFormValid = Boolean(
-    selectedVariant &&
-    isQuantityValid &&
-    productOptions.every((group) => {
-      const key = group.name || group.id;
-      return group.required === false || Boolean(selectedOptions[key]);
+ const isFormValid = Boolean(
+ selectedVariant &&
+ isQuantityValid &&
+ productOptions.every((group) => {
+ const key = group.name || group.id;
+ return group.required === false || Boolean(selectedOptions[key]);
     }),
   );
 
-  const calculation = calculateProductPrice({
-    product: currentProduct,
-    selectedOptions,
-    quantity,
-    customBasePrice,
-    gstRate: 0,
+ const calculation = calculateProductPrice({
+ product: currentProduct,
+ selectedOptions,
+ quantity,
+ customBasePrice,
+ gstRate: 0,
   });
 
-  const applicableCost = isFormValid ? calculation?.totalAmount || 0 : 0;
+ const applicableCost = isFormValid ? calculation?.totalAmount || 0 : 0;
 
   // Calculate last price for the current quantity & variant to reveal strictly on hover
-  const currentLastPrice = useMemo(() => {
-    if (!isFormValid) return null;
-    const numQty = Number(quantity);
-    if (!numQty || numQty <= 0) return null;
+ const currentLastPrice = useMemo(() => {
+ if (!isFormValid) return null;
+ const numQty = Number(quantity);
+ if (!numQty || numQty <= 0) return null;
 
-    if (
-      calculation?.finalLastPrice !== undefined &&
-      calculation?.finalLastPrice !== null &&
-      calculation?.finalLastPrice > 0
+ if (
+ calculation?.finalLastPrice !== undefined &&
+ calculation?.finalLastPrice !== null &&
+ calculation?.finalLastPrice > 0
     ) {
-      return Math.round(calculation.finalLastPrice);
+ return Math.round(calculation.finalLastPrice);
     }
 
-    if (calculation?.combinationLastPrice > 0) {
-      return Math.round(calculation.combinationLastPrice);
+ if (calculation?.combinationLastPrice > 0) {
+ return Math.round(calculation.combinationLastPrice);
     }
 
-    if (calculation?.optionsLastPriceTotal > 0) {
-      return Math.round(calculation.optionsLastPriceTotal);
+ if (calculation?.optionsLastPriceTotal > 0) {
+ return Math.round(calculation.optionsLastPriceTotal);
     }
 
-    let baseLastPrice = 0;
-    let hasBaseLastPrice = false;
+ let baseLastPrice = 0;
+ let hasBaseLastPrice = false;
 
-    if (isSelectQty) {
-      const matched = currentProduct.fixedQuantities?.find(
+ if (isSelectQty) {
+ const matched = currentProduct.fixedQuantities?.find(
         (fq) => Number(fq.qty) === numQty,
       );
-      if (
-        matched &&
-        matched.lastPrice !== undefined &&
-        matched.lastPrice !== null &&
-        matched.lastPrice !== "" &&
+ if (
+ matched &&
+ matched.lastPrice !== undefined &&
+ matched.lastPrice !== null &&
+ matched.lastPrice !== "" &&
         !isNaN(Number(matched.lastPrice)) &&
-        Number(matched.lastPrice) > 0
+ Number(matched.lastPrice) > 0
       ) {
-        baseLastPrice = Number(matched.lastPrice);
-        hasBaseLastPrice = true;
+ baseLastPrice = Number(matched.lastPrice);
+ hasBaseLastPrice = true;
       } else if (
-        currentProduct.fixedQuantities &&
-        currentProduct.fixedQuantities.length > 0
+ currentProduct.fixedQuantities &&
+ currentProduct.fixedQuantities.length > 0
       ) {
-        const sorted = [...currentProduct.fixedQuantities].sort(
+ const sorted = [...currentProduct.fixedQuantities].sort(
           (a, b) => Number(a.qty) - Number(b.qty),
         );
-        const exactOrBelow = [...sorted]
+ const exactOrBelow = [...sorted]
           .reverse()
           .find((fq) => numQty >= Number(fq.qty));
-        if (
-          exactOrBelow &&
-          exactOrBelow.lastPrice !== undefined &&
-          exactOrBelow.lastPrice !== "" &&
+ if (
+ exactOrBelow &&
+ exactOrBelow.lastPrice !== undefined &&
+ exactOrBelow.lastPrice !== "" &&
           !isNaN(Number(exactOrBelow.lastPrice)) &&
-          Number(exactOrBelow.lastPrice) > 0
+ Number(exactOrBelow.lastPrice) > 0
         ) {
-          baseLastPrice =
+ baseLastPrice =
             (Number(exactOrBelow.lastPrice) / Number(exactOrBelow.qty)) *
-            numQty;
-          hasBaseLastPrice = true;
+ numQty;
+ hasBaseLastPrice = true;
         } else if (
-          sorted[0] &&
-          sorted[0].lastPrice !== undefined &&
-          sorted[0].lastPrice !== "" &&
+ sorted[0] &&
+ sorted[0].lastPrice !== undefined &&
+ sorted[0].lastPrice !== "" &&
           !isNaN(Number(sorted[0].lastPrice)) &&
-          Number(sorted[0].lastPrice) > 0
+ Number(sorted[0].lastPrice) > 0
         ) {
-          baseLastPrice =
+ baseLastPrice =
             (Number(sorted[0].lastPrice) / Number(sorted[0].qty)) * numQty;
-          hasBaseLastPrice = true;
+ hasBaseLastPrice = true;
         }
       }
     } else if (
-      currentProduct.quantityPricingTiers &&
-      currentProduct.quantityPricingTiers.length > 0
+ currentProduct.quantityPricingTiers &&
+ currentProduct.quantityPricingTiers.length > 0
     ) {
-      const effQty = Math.max(numQty, currentProduct.minQuantity || 1);
-      const sortedTiers = [...currentProduct.quantityPricingTiers].sort(
+ const effQty = Math.max(numQty, currentProduct.minQuantity || 1);
+ const sortedTiers = [...currentProduct.quantityPricingTiers].sort(
         (a, b) => b.minQty - a.minQty,
       );
-      const applicableTier = sortedTiers.find((t) => effQty >= t.minQty);
-      if (
-        applicableTier &&
-        applicableTier.lastPrice !== undefined &&
-        applicableTier.lastPrice !== null &&
-        applicableTier.lastPrice !== "" &&
+ const applicableTier = sortedTiers.find((t) => effQty >= t.minQty);
+ if (
+ applicableTier &&
+ applicableTier.lastPrice !== undefined &&
+ applicableTier.lastPrice !== null &&
+ applicableTier.lastPrice !== "" &&
         !isNaN(Number(applicableTier.lastPrice)) &&
-        Number(applicableTier.lastPrice) > 0
+ Number(applicableTier.lastPrice) > 0
       ) {
-        baseLastPrice = Number(applicableTier.lastPrice) * effQty;
-        hasBaseLastPrice = true;
+ baseLastPrice = Number(applicableTier.lastPrice) * effQty;
+ hasBaseLastPrice = true;
       }
     }
 
-    if (hasBaseLastPrice) {
-      return Math.round(baseLastPrice);
+ if (hasBaseLastPrice) {
+ return Math.round(baseLastPrice);
     }
 
-    return null;
+ return null;
   }, [
-    isFormValid,
-    quantity,
-    isSelectQty,
-    currentProduct,
-    calculation?.optionsTotal,
-    calculation?.optionsLastPriceTotal,
-    calculation?.combinationLastPrice,
-    calculation?.finalLastPrice,
-    calculation?.baseUnitPrice,
+ isFormValid,
+ quantity,
+ isSelectQty,
+ currentProduct,
+ calculation?.optionsTotal,
+ calculation?.optionsLastPriceTotal,
+ calculation?.combinationLastPrice,
+ calculation?.finalLastPrice,
+ calculation?.baseUnitPrice,
   ]);
 
   // Specific discount calculation as per price
-  const numDiscount = Math.max(0, parseFloat(discount) || 0);
-  const calculatedDiscount =
-    discountMode === "percent"
+ const numDiscount = Math.max(0, parseFloat(discount) || 0);
+ const calculatedDiscount =
+ discountMode === "percent"
       ? Math.round((applicableCost * Math.min(100, numDiscount)) / 100)
-      : numDiscount;
-  const validDiscount = Math.min(applicableCost, calculatedDiscount);
-  const amountPayable = Math.max(0, applicableCost - validDiscount);
-  const discountPct =
-    applicableCost > 0 ? Math.round((validDiscount / applicableCost) * 100) : 0;
+ : numDiscount;
+ const validDiscount = Math.min(applicableCost, calculatedDiscount);
+ const amountPayable = Math.max(0, applicableCost - validDiscount);
+ const discountPct =
+ applicableCost > 0 ? Math.round((validDiscount / applicableCost) * 100) : 0;
 
-  const handleAddOrder = (e) => {
-    e.preventDefault();
-    if (!isFormValid) return;
+ const handleAddOrder = (e) => {
+ e.preventDefault();
+ if (!isFormValid) return;
 
-    if (clientName || clientPhone) {
-      updateClientInfo({ clientName, phone: clientPhone });
+ if (clientName || clientPhone) {
+ updateClientInfo({ clientName, phone: clientPhone });
     }
 
-    const orderCalculation = {
+ const orderCalculation = {
       ...calculation,
-      subtotal: applicableCost,
-      discount: validDiscount,
-      totalAmount: amountPayable,
+ subtotal: applicableCost,
+ discount: validDiscount,
+ totalAmount: amountPayable,
     };
 
-    addToQuote(currentProduct, selectedOptions, quantity, orderCalculation);
-    setAddedSuccess(true);
-    setTimeout(() => setAddedSuccess(false), 2500);
+ addToQuote(currentProduct, selectedOptions, quantity, orderCalculation);
+ setAddedSuccess(true);
+ setTimeout(() => setAddedSuccess(false), 2500);
   };
 
-  const handleDownloadPdf = () => {
-    if (!isFormValid) return;
-    setIsGeneratingPdf(true);
-    try {
-      if (clientName || clientPhone) {
-        updateClientInfo({ clientName, phone: clientPhone });
+ const handleDownloadPdf = () => {
+ if (!isFormValid) return;
+ setIsGeneratingPdf(true);
+ try {
+ if (clientName || clientPhone) {
+ updateClientInfo({ clientName, phone: clientPhone });
       }
 
-      generateGeneralProductQuotationPdf({
-        productName: currentProduct.name,
-        productCode: currentProduct.code,
-        selectedVariant,
-        selectedOptions,
-        quantity,
-        unitName: currentProduct.unitName || "Pieces",
-        applicableCost,
-        validDiscount,
-        totalAmount: amountPayable,
-        clientInfo: {
-          clientName:
-            clientName.trim() || clientInfo?.clientName || "Walk-in Client",
-          phone: clientPhone.trim() || clientInfo?.phone || "",
+ generateGeneralProductQuotationPdf({
+ productName: currentProduct.name,
+ productCode: currentProduct.code,
+ selectedVariant,
+ selectedOptions,
+ quantity,
+ unitName: currentProduct.unitName || "Pieces",
+ applicableCost,
+ validDiscount,
+ totalAmount: amountPayable,
+ clientInfo: {
+ clientName:
+ clientName.trim() || clientInfo?.clientName || "Walk-in Client",
+ phone: clientPhone.trim() || clientInfo?.phone || "",
         },
-        specifications: currentProduct.specifications,
+ specifications: currentProduct.specifications,
       });
 
-      setPdfSuccess(true);
-      setTimeout(() => setPdfSuccess(false), 3000);
+ setPdfSuccess(true);
+ setTimeout(() => setPdfSuccess(false), 3000);
     } catch (err) {
-      console.error("PDF quotation generation failed:", err);
+ console.error("PDF quotation generation failed:", err);
     } finally {
-      setIsGeneratingPdf(false);
+ setIsGeneratingPdf(false);
     }
   };
 
-  const variantsList = product.variantCombinations || [product.name];
+ const variantsList = product.variantCombinations || [product.name];
 
-  const formatLabel = (str) => {
-    if (!str) return "";
-    return str
+ const formatLabel = (str) => {
+ if (!str) return "";
+ return str
       .split(" ")
       .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
       .join(" ");
   };
 
-  return (
-    <form onSubmit={handleAddOrder} className="space-y-6 text-slate-800">
+ return (
+    <form onSubmit={handleAddOrder} className="space-y-6 text-neutral-800">
       {/* 1. SELECT PRODUCT DROPDOWN */}
-      <div className="space-y-1.5">
-        <label className="block text-xs font-black text-slate-900 uppercase tracking-wider">
-          SELECT PRODUCT
+      <div className="space-y-2">
+        <label className="block text-xs font-medium text-neutral-900  tracking-wider">
+ SELECT PRODUCT
         </label>
         <select
-          value={selectedVariant}
-          onChange={(e) => {
-            const val = e.target.value;
-            setSelectedVariant(val);
-            if (onVariantSelect) onVariantSelect(val);
+ value={selectedVariant}
+ onChange={(e) => {
+ const val = e.target.value;
+ setSelectedVariant(val);
+ if (onVariantSelect) onVariantSelect(val);
           }}
-          className="w-full px-3.5 py-2.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-medium focus:ring-2 focus:ring-orange-600 focus:outline-none cursor-pointer"
+ className="w-full px-4 py-2 text-xs bg-white border border-neutral-300 rounded-lg text-neutral-900 font-medium focus:ring-2 focus:ring-teal-600 focus:outline-none cursor-pointer"
         >
           <option value="">--Select Product--</option>
           {variantsList.map((v, idx) => (
@@ -420,35 +420,35 @@ export default function ProductOrderForm({
 
       {/* 2. MAIN FORM CONTAINER TABLE (OPENS ACCORDING TO SELECTED PRODUCT) */}
       {!selectedVariant ? (
-        <div className="bg-white rounded-lg border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500 font-medium space-y-1">
-          <p className="font-bold text-slate-700">No Product Selected</p>
+        <div className="bg-white rounded-lg border border-dashed border-neutral-300 p-6 text-center text-xs text-neutral-500 font-medium space-y-1">
+          <p className="font-medium text-neutral-700">No Product Selected</p>
           <p>
-            Please select a product from the dropdown above to view options and
-            order details.
+ Please select a product from the dropdown above to view options and
+ order details.
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-lg border border-slate-300 overflow-hidden shadow-xs divide-y">
+        <div className="bg-white rounded-lg border border-neutral-300 overflow-hidden shadow-xs divide-y">
           {/* SELECT DETAIL Header */}
-          <div className="px-4 py-3 bg-slate-50 font-black text-xs uppercase tracking-wider text-slate-900">
-            SELECT DETAIL
+          <div className="px-4 py-2 bg-neutral-50 font-medium text-xs  tracking-wider text-neutral-900">
+ SELECT DETAIL
           </div>
 
           {/* Quantity Row */}
-          <div className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-center space-x-2 font-bold text-orange-950">
-              <FiTag className="w-4 h-4 text-orange-600 shrink-0" />
+          <div className="p-4 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+            <div className="flex items-center space-x-2 font-medium text-teal-950">
+              <FiTag className="w-4 h-4 text-teal-700 shrink-0" />
               <span>Qty.</span>
             </div>
 
             {isSelectQty ? (
               <div className="w-full sm:w-72">
                 <select
-                  value={quantity}
-                  onChange={(e) =>
-                    setQuantity(e.target.value ? Number(e.target.value) : "")
+ value={quantity}
+ onChange={(e) =>
+ setQuantity(e.target.value ? Number(e.target.value) : "")
                   }
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-bold focus:ring-2 focus:ring-orange-600 focus:outline-none cursor-pointer"
+ className="w-full px-4 py-2 text-xs bg-white border border-neutral-300 rounded-lg text-neutral-900 font-medium focus:ring-2 focus:ring-teal-600 focus:outline-none cursor-pointer"
                 >
                   <option value="">--Select--</option>
                   {currentProduct.fixedQuantities.map((item, idx) => (
@@ -459,52 +459,52 @@ export default function ProductOrderForm({
                 </select>
               </div>
             ) : (
-              <div className="flex items-center space-x-3">
-                <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white shadow-2xs">
+              <div className="flex items-center space-x-4">
+                <div className="flex items-center border border-neutral-300 rounded-lg overflow-hidden bg-white shadow-2xs">
                   <button
-                    type="button"
-                    onClick={() =>
-                      setQuantity(
-                        Math.max(
-                          minQty,
-                          quantity - (currentProduct.quantityStep || 100),
+ type="button"
+ onClick={() =>
+ setQuantity(
+ Math.max(
+ minQty,
+ quantity - (currentProduct.quantityStep || 100),
                         ),
                       )
                     }
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-sm border-r border-slate-300 select-none active:bg-slate-300 transition-colors"
-                    aria-label="Decrease Quantity"
+ className="px-4 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-medium text-sm border-r border-neutral-300 select-none active:bg-neutral-300 transition-colors"
+ aria-label="Decrease Quantity"
                   >
-                    -
+ -
                   </button>
                   <input
-                    type="number"
-                    min={minQty}
-                    step={currentProduct.quantityStep || 100}
-                    value={quantity}
-                    onChange={(e) =>
-                      setQuantity(
-                        Math.max(
-                          minQty,
-                          parseInt(e.target.value, 10) || minQty,
+ type="number"
+ min={minQty}
+ step={currentProduct.quantityStep || 100}
+ value={quantity}
+ onChange={(e) =>
+ setQuantity(
+ Math.max(
+ minQty,
+ parseInt(e.target.value, 10) || minQty,
                         ),
                       )
                     }
-                    className="w-20 px-2 py-1.5 text-center font-extrabold text-slate-900 bg-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+ className="w-20 px-2 py-2 text-center font-medium text-neutral-900 bg-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                   />
                   <button
-                    type="button"
-                    onClick={() =>
-                      setQuantity(
-                        quantity + (currentProduct.quantityStep || 100),
+ type="button"
+ onClick={() =>
+ setQuantity(
+ quantity + (currentProduct.quantityStep || 100),
                       )
                     }
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-black text-sm border-l border-slate-300 select-none active:bg-slate-300 transition-colors"
-                    aria-label="Increase Quantity"
+ className="px-4 py-2 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-medium text-sm border-l border-neutral-300 select-none active:bg-neutral-300 transition-colors"
+ aria-label="Increase Quantity"
                   >
                     +
                   </button>
                 </div>
-                <span className="text-xs font-semibold text-orange-600">
+                <span className="text-xs font-medium text-teal-700">
                   (Min Qty. : {minQty})
                 </span>
               </div>
@@ -513,21 +513,21 @@ export default function ProductOrderForm({
 
           {/* Dynamic Product Options Row (ONLY shown if present in product.options) */}
           {productOptions.map((group) => {
-            const key = group.name || group.id;
-            const currentVal = selectedOptions[key] || "";
-            return (
+ const key = group.name || group.id;
+ const currentVal = selectedOptions[key] || "";
+ return (
               <div
-                key={key}
-                className="p-3.5 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+ key={key}
+ className="p-4 sm:px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
               >
-                <div className="flex items-center space-x-2 font-bold text-orange-950">
-                  <FiLayers className="w-4 h-4 text-orange-600 flex-shrink-0" />
+                <div className="flex items-center space-x-2 font-medium text-teal-950">
+                  <FiLayers className="w-4 h-4 text-teal-700 flex-shrink-0" />
                   <span>{group.name || group.id}</span>
                 </div>
                 <select
-                  value={currentVal}
-                  onChange={(e) => handleOptionChange(key, e.target.value)}
-                  className="w-full sm:w-72 px-3 py-1.5 text-xs bg-slate-50 border border-slate-300 rounded text-slate-800 focus:ring-2 focus:ring-orange-600 focus:outline-none font-medium cursor-pointer"
+ value={currentVal}
+ onChange={(e) => handleOptionChange(key, e.target.value)}
+ className="w-full sm:w-72 px-4 py-2 text-xs bg-neutral-50 border border-neutral-300 rounded text-neutral-800 focus:ring-2 focus:ring-teal-600 focus:outline-none font-medium cursor-pointer"
                 >
                   {(group.required === false || !currentVal) && (
                     <option value="">--Select--</option>
@@ -543,43 +543,43 @@ export default function ProductOrderForm({
           })}
 
           {/* CONGRATULATIONS FREE DELIVERY BANNER */}
-          <div className="px-4 py-3 bg-slate-50 font-black text-xs text-center text-slate-900 uppercase tracking-wide">
-            CONGRATULATIONS! ORDER&apos;S ELIGIBLE FOR FREE DELIVERY
+          <div className="px-4 py-2 bg-neutral-50 font-medium text-xs text-center text-neutral-900  tracking-wide">
+ CONGRATULATIONS! ORDER&apos;S ELIGIBLE FOR FREE DELIVERY
           </div>
 
           {/* SPECIFIC DISCOUNT AS PER PRICE */}
-          <div className="p-3.5 sm:px-4 bg-orange-50/40 space-y-2.5">
+          <div className="p-4 sm:px-4 bg-teal-50/40 space-y-2">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <span className="font-bold text-slate-900 text-xs flex items-center gap-1.5">
-                  <FiTag className="w-3.5 h-3.5 text-orange-600" />
-                  Special Discount as per Price
+                <span className="font-medium text-neutral-900 text-xs flex items-center gap-2">
+                  <FiTag className="w-3.5 h-3.5 text-teal-700" />
+ Special Discount as per Price
                 </span>
-                <span className="text-[10px] text-slate-500">
-                  Apply flat rupee (₹) or percentage (%) discount on total price
+                <span className="text-xs text-neutral-500">
+ Apply flat rupee (₹) or percentage (%) discount on total price
                 </span>
               </div>
 
               {/* Mode Toggle: ₹ / % */}
-              <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5 shadow-2xs self-start sm:self-auto">
+              <div className="flex items-center bg-white border border-neutral-300 rounded-lg p-1 shadow-2xs self-start sm:self-auto">
                 <button
-                  type="button"
-                  onClick={() => setDiscountMode("amount")}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-all ${
-                    discountMode === "amount"
-                      ? "bg-orange-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
+ type="button"
+ onClick={() => setDiscountMode("amount")}
+ className={`px-2 py-1 text-xs font-medium rounded-md transition-all ${
+ discountMode === "amount"
+                      ? "bg-teal-700 text-white shadow-xs"
+ : "text-neutral-600 hover:text-neutral-900"
                   }`}
                 >
                   ₹ Rupees
                 </button>
                 <button
-                  type="button"
-                  onClick={() => setDiscountMode("percent")}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-md transition-all ${
-                    discountMode === "percent"
-                      ? "bg-orange-600 text-white shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
+ type="button"
+ onClick={() => setDiscountMode("percent")}
+ className={`px-2 py-1 text-xs font-medium rounded-md transition-all ${
+ discountMode === "percent"
+                      ? "bg-teal-700 text-white shadow-xs"
+ : "text-neutral-600 hover:text-neutral-900"
                   }`}
                 >
                   % Percent
@@ -588,65 +588,65 @@ export default function ProductOrderForm({
             </div>
 
             {/* Discount Input & Steppers */}
-            <div className="flex items-center justify-end gap-2 pt-1 border-t border-orange-100">
+            <div className="flex items-center justify-end gap-2 pt-1 border-t border-teal-100">
               <div className="flex items-center space-x-2">
-                <div className="flex items-center border border-slate-300 rounded-lg overflow-hidden bg-white shadow-2xs">
+                <div className="flex items-center border border-neutral-300 rounded-lg overflow-hidden bg-white shadow-2xs">
                   <button
-                    type="button"
-                    onClick={() =>
-                      setDiscount((prev) =>
-                        Math.max(
-                          0,
+ type="button"
+ onClick={() =>
+ setDiscount((prev) =>
+ Math.max(
+ 0,
                           (Number(prev) || 0) -
                             (discountMode === "percent" ? 5 : 50),
                         ),
                       )
                     }
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs border-r border-slate-300 select-none active:bg-slate-300"
-                    aria-label="Decrease discount"
+ className="px-2 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-medium text-xs border-r border-neutral-300 select-none active:bg-neutral-300"
+ aria-label="Decrease discount"
                   >
-                    -
+ -
                   </button>
                   <div className="relative flex items-center">
-                    <span className="absolute left-2 text-xs font-bold text-slate-400">
+                    <span className="absolute left-2 text-xs font-medium text-neutral-500">
                       {discountMode === "percent" ? "%" : "₹"}
                     </span>
                     <input
-                      type="number"
-                      min="0"
-                      max={discountMode === "percent" ? 100 : applicableCost}
-                      step={discountMode === "percent" ? 1 : 50}
-                      value={discount}
-                      onChange={(e) => setDiscount(e.target.value)}
-                      placeholder="0"
-                      className="w-20 pl-5 pr-1 py-1 text-xs text-center font-bold text-slate-900 bg-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+ type="number"
+ min="0"
+ max={discountMode === "percent" ? 100 : applicableCost}
+ step={discountMode === "percent" ? 1 : 50}
+ value={discount}
+ onChange={(e) => setDiscount(e.target.value)}
+ placeholder="0"
+ className="w-20 pl-4 pr-1 py-1 text-xs text-center font-medium text-neutral-900 bg-white focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
                   <button
-                    type="button"
-                    onClick={() =>
-                      setDiscount((prev) =>
-                        Math.min(
-                          discountMode === "percent" ? 100 : applicableCost,
+ type="button"
+ onClick={() =>
+ setDiscount((prev) =>
+ Math.min(
+ discountMode === "percent" ? 100 : applicableCost,
                           (Number(prev) || 0) +
                             (discountMode === "percent" ? 5 : 50),
                         ),
                       )
                     }
-                    className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs border-l border-slate-300 select-none active:bg-slate-300"
-                    aria-label="Increase discount"
+ className="px-2 py-1 bg-neutral-100 hover:bg-neutral-200 text-neutral-800 font-medium text-xs border-l border-neutral-300 select-none active:bg-neutral-300"
+ aria-label="Increase discount"
                   >
                     +
                   </button>
                 </div>
                 {validDiscount > 0 && (
                   <button
-                    type="button"
-                    onClick={() => setDiscount(0)}
-                    className="px-2 py-1 text-[11px] font-bold text-rose-600 hover:text-rose-800 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg transition-colors whitespace-nowrap"
-                    title="Clear discount"
+ type="button"
+ onClick={() => setDiscount(0)}
+ className="px-2 py-1 text-xs font-medium text-rose-600 hover:text-rose-800 bg-white border border-rose-200 hover:bg-rose-50 rounded-lg transition-colors whitespace-nowrap"
+ title="Clear discount"
                   >
-                    Clear
+ Clear
                   </button>
                 )}
               </div>
@@ -654,55 +654,55 @@ export default function ProductOrderForm({
           </div>
 
           {/* PRICE BREAKDOWN TABLE */}
-          <div className="divide-y divide-slate-200 text-xs">
-            <div className="p-3.5 sm:px-4 flex justify-between items-center group relative hover:bg-amber-50/25 transition-colors cursor-default select-none">
+          <div className="divide-y divide-neutral-200 text-xs">
+            <div className="p-4 sm:px-4 flex justify-between items-center group relative hover:bg-amber-50/25 transition-colors cursor-default select-none">
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-slate-700">
-                  Applicable Price
+                <span className="font-medium text-neutral-700">
+ Applicable Price
                 </span>
               </div>
               <div className="flex items-center gap-2 relative">
-                <span className="font-bold text-slate-900">
-                  Rs. {applicableCost.toLocaleString()}/-
+                <span className="font-medium text-neutral-900">
+ Rs. {applicableCost.toLocaleString()}/-
                 </span>
                 {currentLastPrice !== null && currentLastPrice > 0 && (
-                  <div className="absolute right-0 bottom-full mb-2 z-30 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold shadow-lg border border-slate-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
-                    Last Price: Rs. {currentLastPrice.toLocaleString()}/-
+                  <div className="absolute right-0 bottom-full mb-2 z-30 px-2 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium shadow-xs border border-neutral-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
+ Last Price: Rs. {currentLastPrice.toLocaleString()}/-
                   </div>
                 )}
               </div>
             </div>
 
             {validDiscount > 0 && (
-              <div className="p-3.5 sm:px-4 flex justify-between items-center bg-orange-50/30 text-orange-700">
-                <span className="font-semibold flex items-center gap-1.5">
-                  <FiTag className="w-3.5 h-3.5 text-orange-600" />
-                  Special Discount ({discountPct}% Off)
+              <div className="p-4 sm:px-4 flex justify-between items-center bg-teal-50/30 text-teal-700">
+                <span className="font-medium flex items-center gap-2">
+                  <FiTag className="w-3.5 h-3.5 text-teal-700" />
+ Special Discount ({discountPct}% Off)
                 </span>
-                <span className="font-bold text-orange-700">
-                  - Rs. {validDiscount.toLocaleString()}/-
+                <span className="font-medium text-teal-700">
+ - Rs. {validDiscount.toLocaleString()}/-
                 </span>
               </div>
             )}
 
-            <div className="p-3.5 sm:px-4 flex justify-between items-center bg-slate-50/60 group relative">
+            <div className="p-4 sm:px-4 flex justify-between items-center bg-neutral-50/60 group relative">
               <div>
-                <span className="font-bold text-slate-900 block">
-                  Amount Payable
+                <span className="font-medium text-neutral-900 block">
+ Amount Payable
                 </span>
                 {validDiscount > 0 && (
-                  <span className="text-[10px] text-emerald-700 font-bold block">
-                    You save Rs. {validDiscount.toLocaleString()}/-
+                  <span className="text-xs text-emerald-700 font-medium block">
+ You save Rs. {validDiscount.toLocaleString()}/-
                   </span>
                 )}
               </div>
               <div className="relative">
-                <span className="font-extrabold text-orange-600 text-base cursor-default">
-                  Rs. {amountPayable.toLocaleString()}/-
+                <span className="font-medium text-teal-700 text-sm cursor-default">
+ Rs. {amountPayable.toLocaleString()}/-
                 </span>
                 {currentLastPrice !== null && currentLastPrice > 0 && (
-                  <div className="absolute right-0 bottom-full mb-2 z-30 px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold shadow-lg border border-slate-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
-                    Last Price: Rs. {currentLastPrice.toLocaleString()}/-
+                  <div className="absolute right-0 bottom-full mb-2 z-30 px-2 py-1 rounded-lg bg-neutral-900 text-white text-xs font-medium shadow-xs border border-neutral-700 whitespace-nowrap opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-150 pointer-events-none">
+ Last Price: Rs. {currentLastPrice.toLocaleString()}/-
                   </div>
                 )}
               </div>
@@ -710,37 +710,37 @@ export default function ProductOrderForm({
           </div>
 
           {/* CLIENT INFORMATION FOR OFFICIAL QUOTATION */}
-          <div className="p-3.5 sm:px-4 bg-slate-50/80 border-t border-slate-200 space-y-2">
+          <div className="p-4 sm:px-4 bg-neutral-50/80 border-t border-neutral-200 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
-                <FiUser className="w-3.5 h-3.5 text-orange-600" />
-                Client Details (For Quotation PDF):
+              <span className="text-xs font-medium  tracking-wider text-neutral-700 flex items-center gap-2">
+                <FiUser className="w-3.5 h-3.5 text-teal-700" />
+ Client Details (For Quotation PDF):
               </span>
-              <span className="text-[10px] text-slate-400 font-medium">
-                PDF Header Info
+              <span className="text-xs text-neutral-500 font-medium">
+ PDF Header Info
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="relative">
-                <FiUser className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                <FiUser className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-2.5" />
                 <input
-                  type="text"
-                  placeholder="Client / Company Name"
-                  value={clientName}
-                  onChange={(e) => setClientName(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-orange-600 focus:outline-none"
+ type="text"
+ placeholder="Client / Company Name"
+ value={clientName}
+ onChange={(e) => setClientName(e.target.value)}
+ className="w-full pl-8 pr-2 py-2 text-xs bg-white border border-neutral-300 rounded-lg font-medium text-neutral-900 placeholder:text-neutral-500 focus:ring-2 focus:ring-teal-600 focus:outline-none"
                 />
               </div>
 
               <div className="relative">
-                <FiPhone className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
+                <FiPhone className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-2.5" />
                 <input
-                  type="tel"
-                  placeholder="Client Phone Number"
-                  value={clientPhone}
-                  onChange={(e) => setClientPhone(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-medium text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-orange-600 focus:outline-none"
+ type="tel"
+ placeholder="Client Phone Number"
+ value={clientPhone}
+ onChange={(e) => setClientPhone(e.target.value)}
+ className="w-full pl-8 pr-2 py-2 text-xs bg-white border border-neutral-300 rounded-lg font-medium text-neutral-900 placeholder:text-neutral-500 focus:ring-2 focus:ring-teal-600 focus:outline-none"
                 />
               </div>
             </div>
@@ -750,25 +750,25 @@ export default function ProductOrderForm({
 
       {/* ACTION BUTTONS: DOWNLOAD QUOTATION & ADD ORDER */}
       <div className="space-y-2 pt-1">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* 1. DOWNLOAD QUOTATION PDF BUTTON */}
           <button
-            type="button"
-            onClick={handleDownloadPdf}
-            disabled={!isFormValid || isGeneratingPdf}
-            className={`w-full py-3.5 px-4 rounded-xl font-bold text-xs shadow-xs transition-all flex items-center justify-center space-x-2 border cursor-pointer ${
+ type="button"
+ onClick={handleDownloadPdf}
+ disabled={!isFormValid || isGeneratingPdf}
+ className={`w-full py-4 px-4 rounded-xl font-medium text-xs shadow-xs transition-all flex items-center justify-center space-x-2 border cursor-pointer ${
               !isFormValid
-                ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed"
-                : pdfSuccess
+                ? "bg-neutral-100 text-neutral-500 border-neutral-200 cursor-not-allowed"
+ : pdfSuccess
                   ? "bg-emerald-50 text-emerald-800 border-emerald-300"
-                  : "bg-slate-900 text-white border-slate-900 hover:bg-slate-800 active:scale-[0.99]"
+ : "bg-neutral-900 text-white border-neutral-900 hover:bg-neutral-800 active:scale-[0.99]"
             }`}
           >
             {pdfSuccess ? (
               <>
                 <FiCheckCircle className="w-4 h-4 text-emerald-400" />
-                <span className="font-extrabold text-emerald-200">
-                  Quotation Downloaded!
+                <span className="font-medium text-emerald-200">
+ Quotation Downloaded!
                 </span>
               </>
             ) : isGeneratingPdf ? (
@@ -778,7 +778,7 @@ export default function ProductOrderForm({
               </>
             ) : (
               <>
-                <FiDownload className="w-4 h-4 text-orange-400" />
+                <FiDownload className="w-4 h-4 text-teal-400" />
                 <span>Download Quotation (PDF)</span>
               </>
             )}
@@ -786,20 +786,20 @@ export default function ProductOrderForm({
 
           {/* 2. SUBMIT / ADD ORDER BUTTON */}
           <button
-            type="submit"
-            disabled={!isFormValid}
-            className={`w-full py-3.5 px-4 rounded-xl font-extrabold text-xs shadow-md transition-all flex items-center justify-center space-x-2 cursor-pointer ${
+ type="submit"
+ disabled={!isFormValid}
+ className={`w-full py-4 px-4 rounded-xl font-medium text-xs shadow-xs transition-all flex items-center justify-center space-x-2 cursor-pointer ${
               !isFormValid
-                ? "bg-slate-300 text-slate-500 cursor-not-allowed"
-                : addedSuccess
+                ? "bg-neutral-300 text-neutral-500 cursor-not-allowed"
+ : addedSuccess
                   ? "bg-emerald-600 text-white"
-                  : "bg-orange-600 text-white hover:bg-orange-700 active:scale-[0.99]"
+ : "bg-teal-700 text-white hover:bg-teal-800 active:scale-[0.99]"
             }`}
           >
             {addedSuccess ? (
               <>
                 <FiCheck className="w-5 h-5" />
-                <span>Order Added to Cart!</span>
+                <span>Order Added to Cart</span>
               </>
             ) : isSelectQty && !quantity ? (
               <span>Select Quantity to Continue</span>
@@ -811,9 +811,9 @@ export default function ProductOrderForm({
             )}
           </button>
         </div>
-        <p className="text-[11px] text-center text-slate-400">
-          Official quotation PDF includes full option specifications, discount
-          deduction, and client contact info.
+        <p className="text-xs text-center text-neutral-500">
+ Official quotation PDF includes full option specifications, discount
+ deduction, and client contact info.
         </p>
       </div>
     </form>

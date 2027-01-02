@@ -17,7 +17,7 @@ import SubmittedQuotesManager from "@/pages/admin/SubmittedQuotesManager";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 
 export default function App() {
-  return (
+ return (
     <PageContainer>
       <Routes>
         {/* Global Login Section */}
@@ -26,72 +26,72 @@ export default function App() {
 
         {/* Protected Overall Project Storefront Routes (Accessible by User, Manager, Admin) */}
         <Route
-          path="/"
-          element={
+ path="/"
+ element={
             <ProtectedRoute>
               <DashboardPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/service/:serviceType"
-          element={
+ path="/service/:serviceType"
+ element={
             <ProtectedRoute>
               <ServicePage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/services/:serviceType"
-          element={
+ path="/services/:serviceType"
+ element={
             <ProtectedRoute>
               <ServicePage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/calculators"
-          element={
+ path="/calculators"
+ element={
             <ProtectedRoute>
               <CalculatorsPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/calculators/:type"
-          element={
+ path="/calculators/:type"
+ element={
             <ProtectedRoute>
               <CalculatorsPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/calculator/:type"
-          element={
+ path="/calculator/:type"
+ element={
             <ProtectedRoute>
               <CalculatorsPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/category/:slug"
-          element={
+ path="/category/:slug"
+ element={
             <ProtectedRoute>
               <CategoryPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/product/:slug"
-          element={
+ path="/product/:slug"
+ element={
             <ProtectedRoute>
               <ProductPage />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/quotes"
-          element={
+ path="/quotes"
+ element={
             <ProtectedRoute>
               <QuotesPage />
             </ProtectedRoute>
@@ -100,52 +100,52 @@ export default function App() {
 
         {/* Protected Admin & Manager Routes */}
         <Route
-          path="/incoming-quotes"
-          element={
+ path="/incoming-quotes"
+ element={
             <ProtectedRoute requireManagerOrAdmin>
               <SubmittedQuotesManager />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/admin"
-          element={
+ path="/admin"
+ element={
             <ProtectedRoute requireManagerOrAdmin>
               <AdminDashboard />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/admin/quotes"
-          element={<Navigate to="/incoming-quotes" replace />}
+ path="/admin/quotes"
+ element={<Navigate to="/incoming-quotes" replace />}
         />
         <Route
-          path="/admin/categories"
-          element={
+ path="/admin/categories"
+ element={
             <ProtectedRoute requireManagerOrAdmin>
               <CategoryManager />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/admin/products"
-          element={
+ path="/admin/products"
+ element={
             <ProtectedRoute requireManagerOrAdmin>
               <ProductManager />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/admin/printing-rates"
-          element={
+ path="/admin/printing-rates"
+ element={
             <ProtectedRoute requireManagerOrAdmin>
               <PrintingRatesManager />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/admin/users"
-          element={
+ path="/admin/users"
+ element={
             <ProtectedRoute requireAdmin>
               <UserManager />
             </ProtectedRoute>

@@ -6,29 +6,29 @@ import Header from "./Header";
 import Sidebar from "./Sidebar";
 
 export default function PageContainer({ children }) {
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const { pathname } = useLocation();
-  const isLoginPage = pathname === "/login" || pathname === "/admin/login";
+ const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+ const { pathname } = useLocation();
+ const isLoginPage = pathname === "/login" || pathname === "/admin/login";
 
-  if (isLoginPage) {
-    return (
-      <div className="min-h-screen bg-[#F5F5F7] flex flex-col text-slate-900 antialiased">
+ if (isLoginPage) {
+ return (
+      <div className="min-h-screen bg-neutral-100 flex flex-col text-neutral-900 antialiased">
         <main className="flex-1 flex flex-col min-w-0">{children}</main>
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#F5F5F7] flex flex-col text-slate-900 antialiased">
+ return (
+    <div className="min-h-screen bg-neutral-100 flex flex-col text-neutral-900 antialiased">
       <Header onToggleMobileSidebar={() => setMobileSidebarOpen(!mobileSidebarOpen)} />
 
       <div className="flex-1 flex w-full mx-auto">
         <Sidebar
-          isOpen={mobileSidebarOpen}
-          onClose={() => setMobileSidebarOpen(false)}
+ isOpen={mobileSidebarOpen}
+ onClose={() => setMobileSidebarOpen(false)}
         />
 
-        <main className="flex-1 p-6 overflow-y-auto max-w-full min-w-0">
+        <main className="app-content flex-1 min-w-0 max-w-full p-3 sm:p-4 xl:p-6">
           {children}
         </main>
       </div>

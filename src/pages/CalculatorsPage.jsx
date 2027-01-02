@@ -12,25 +12,25 @@ import StickerCalculator from "@/components/product/StickerCalculator";
 import CommercialPrintCalculator from "@/components/product/CommercialPrintCalculator";
 import SalesBillBookCalculator from "@/components/product/SalesBillBookCalculator";
 import {
-  FiMaximize2,
-  FiTv,
-  FiTag,
-  FiBox,
-  FiLayers,
-  FiCheck,
-  FiBookOpen,
-  FiShield,
-  FiArrowLeft,
+ FiMaximize2,
+ FiTv,
+ FiTag,
+ FiBox,
+ FiLayers,
+ FiCheck,
+ FiBookOpen,
+ FiShield,
+ FiArrowLeft,
 } from "react-icons/fi";
 
 export default function CalculatorsPage() {
-  const { type } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { getProductBySlug, loading } = useData();
-  const { isManagerOrAdmin } = useAuth();
+ const { type } = useParams();
+ const [searchParams, setSearchParams] = useSearchParams();
+ const { getProductBySlug, loading } = useData();
+ const { isManagerOrAdmin } = useAuth();
 
   // Active section: 'sales-bill-book' | 'bill-books' | 'flex-board' | 'standee' | 'stickers'
-  const validSections = [
+ const validSections = [
     "sales-bill-book",
     "sales-bill-books",
     "bill-books",
@@ -39,153 +39,153 @@ export default function CalculatorsPage() {
     "standee",
     "stickers",
   ];
-  const currentSection =
-    type && validSections.includes(type.toLowerCase())
+ const currentSection =
+ type && validSections.includes(type.toLowerCase())
       ? type.toLowerCase()
-      : searchParams.get("tab") || "standee";
+ : searchParams.get("tab") || "standee";
 
   // Standee model filter: 'rollup' | 'iron-frame' | 'hut'
-  const currentStandeeModel = searchParams.get("model") || "rollup";
+ const currentStandeeModel = searchParams.get("model") || "rollup";
 
-  const handleSelectStandeeModel = (modelId) => {
-    setSearchParams({ model: modelId });
+ const handleSelectStandeeModel = (modelId) => {
+ setSearchParams({ model: modelId });
   };
 
-  if (loading) {
-    return (
+ if (loading) {
+ return (
       <div className="flex flex-col items-center justify-center py-24 space-y-4">
-        <div className="w-10 h-10 border-4 border-orange-600 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-sm font-medium text-slate-500">
-          Loading price calculators from database...
+        <div className="w-10 h-10 border-4 border-teal-600 border-t-transparent rounded-full animate-spin"></div>
+        <p className="text-sm font-medium text-neutral-500">
+ Loading price calculators from database...
         </p>
       </div>
     );
   }
 
   // Retrieve products from database / context
-  const flexProduct = getProductBySlug("flex-board-printing") ||
-    getProductBySlug("flex-board") || {
-      id: "FB-001",
-      code: "FB-001",
-      name: "Flex Board Printing & Frame Calculator",
-      categoryId: "flex-board",
-      subCategory: "FLEX BOARD PRINTING",
-      slug: "flex-board-printing",
-      description:
+ const flexProduct = getProductBySlug("flex-board-printing") ||
+ getProductBySlug("flex-board") || {
+ id: "FB-001",
+ code: "FB-001",
+ name: "Flex Board Printing & Frame Calculator",
+ categoryId: "flex-board",
+ subCategory: "FLEX BOARD PRINTING",
+ slug: "flex-board-printing",
+ description:
         "Custom Flex Board printing & framing calculator with Iron/Wooden structure options, support rods, and fitting.",
     };
 
-  const rollupProduct = getProductBySlug("rollup-standie") ||
-    getProductBySlug("STD-001") || {
-      id: "STD-001",
-      code: "STD-001",
-      name: "Roll-Up Standee (Machine + Custom Height Banner)",
-      categoryId: "flex-board",
-      subCategory: "STANDIE",
-      slug: "rollup-standie",
-      isRollUpStandie: true,
+ const rollupProduct = getProductBySlug("rollup-standie") ||
+ getProductBySlug("STD-001") || {
+ id: "STD-001",
+ code: "STD-001",
+ name: "Roll-Up Standee (Machine + Custom Height Banner)",
+ categoryId: "flex-board",
+ subCategory: "STANDIE",
+ slug: "rollup-standie",
+ isRollUpStandie: true,
     };
 
-  const ironStandieProduct = getProductBySlug("iron-frame-standie") ||
-    getProductBySlug("STD-002") || {
-      id: "STD-002",
-      code: "STD-002",
-      name: "Iron Frame Standee & Flex Display Calculator",
-      categoryId: "flex-board",
-      subCategory: "STANDIE",
-      slug: "iron-frame-standie",
-      isStandie: true,
+ const ironStandieProduct = getProductBySlug("iron-frame-standie") ||
+ getProductBySlug("STD-002") || {
+ id: "STD-002",
+ code: "STD-002",
+ name: "Iron Frame Standee & Flex Display Calculator",
+ categoryId: "flex-board",
+ subCategory: "STANDIE",
+ slug: "iron-frame-standie",
+ isStandie: true,
     };
 
-  const hutStandieProduct = getProductBySlug("standee-hut") ||
-    getProductBySlug("STD-003") || {
-      id: "STD-003",
-      code: "STD-003",
-      name: "Standee Hut (A-Frame Tent Display)",
-      categoryId: "flex-board",
-      subCategory: "STANDIE",
-      slug: "standee-hut",
-      isHutStandie: true,
+ const hutStandieProduct = getProductBySlug("standee-hut") ||
+ getProductBySlug("STD-003") || {
+ id: "STD-003",
+ code: "STD-003",
+ name: "Standee Hut (A-Frame Tent Display)",
+ categoryId: "flex-board",
+ subCategory: "STANDIE",
+ slug: "standee-hut",
+ isHutStandie: true,
     };
 
-  const stickerProduct = getProductBySlug("waterproof-vinyl-die-cut-sticker") ||
-    getProductBySlug("SL-001") || {
-      id: "SL-001",
-      code: "SL-001",
-      name: "Sticker Sheet Calculator (12×18 & 13×19)",
-      categoryId: "stickers-labels",
-      subCategory: "STICKERS & LABELS",
-      slug: "waterproof-vinyl-die-cut-sticker",
-      isSticker: true,
+ const stickerProduct = getProductBySlug("waterproof-vinyl-die-cut-sticker") ||
+ getProductBySlug("SL-001") || {
+ id: "SL-001",
+ code: "SL-001",
+ name: "Sticker Sheet Calculator (12×18 & 13×19)",
+ categoryId: "stickers-labels",
+ subCategory: "STICKERS & LABELS",
+ slug: "waterproof-vinyl-die-cut-sticker",
+ isSticker: true,
     };
 
-  const billBookProduct = getProductBySlug("bill-books") ||
-    getProductBySlug("bill-book") ||
-    getProductBySlug("BB-001") || {
-      id: "BB-001",
-      code: "BB-001",
-      name: "Bill Book & Commercial Printing Calculator",
-      categoryId: "bill-books",
-      subCategory: "BILL BOOKS",
-      slug: "bill-books",
-      description:
+ const billBookProduct = getProductBySlug("bill-books") ||
+ getProductBySlug("bill-book") ||
+ getProductBySlug("BB-001") || {
+ id: "BB-001",
+ code: "BB-001",
+ name: "Bill Book & Commercial Printing Calculator",
+ categoryId: "bill-books",
+ subCategory: "BILL BOOKS",
+ slug: "bill-books",
+ description:
         "Smart Commercial Printing calculator for Bill Books, Receipt Books, Challans, Single/Multi-Ply with Mini Offset & Digital costing.",
     };
 
   // 3 Standee categories / models definition
-  const standeeCategories = [
+ const standeeCategories = [
     {
-      id: "rollup",
-      code: "STD-001",
-      name: "Roll-Up Standee",
-      subtitle: "Aluminium Cassette Base",
-      tag: "2.5 & 3 Ft Width",
-      description:
+ id: "rollup",
+ code: "STD-001",
+ name: "Roll-Up Standee",
+ subtitle: "Aluminium Cassette Base",
+ tag: "2.5 & 3 Ft Width",
+ description:
         "Portable aluminium cassette with spring roller mechanism, Star Flex banner, and padded carry bag.",
-      icon: FiTv,
-      badgeColor: "bg-blue-100 text-blue-800 border-blue-200",
-      activeClasses:
-        "border-blue-600 bg-blue-50/70 ring-2 ring-blue-500/20 text-blue-900 shadow-sm",
+ icon: FiTv,
+ badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
+ activeClasses:
+        "border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20 text-teal-900 shadow-sm",
     },
     {
-      id: "iron-frame",
-      code: "STD-002",
-      name: "Iron Frame Standee",
-      subtitle: "Heavy-Duty Welded MS Pipe",
-      tag: "Custom Height & Width",
-      description:
+ id: "iron-frame",
+ code: "STD-002",
+ name: "Iron Frame Standee",
+ subtitle: "Heavy-Duty Welded MS Pipe",
+ tag: "Custom Height & Width",
+ description:
         "Welded square MS iron pipe frame with angle leg base, support rods, and double-sided Star Flex display.",
-      icon: FiBox,
-      badgeColor: "bg-orange-100 text-orange-800 border-orange-200",
-      activeClasses:
-        "border-orange-600 bg-orange-50/70 ring-2 ring-orange-500/20 text-orange-900 shadow-sm",
+ icon: FiBox,
+ badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
+ activeClasses:
+        "border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20 text-teal-900 shadow-sm",
     },
     {
-      id: "hut",
-      code: "STD-003",
-      name: "Standee Hut (A-Frame)",
-      subtitle: "Dual-Sided Tent / Easel Display",
-      tag: "Iron 3kg / 5kg / Wood",
-      description:
+ id: "hut",
+ code: "STD-003",
+ name: "Standee Hut (A-Frame)",
+ subtitle: "Dual-Sided Tent / Easel Display",
+ tag: "Iron 3kg / 5kg / Wood",
+ description:
         "Triangular A-board tent structure with top hinges, high wind resistance, and dual-sided branding for pavements.",
-      icon: FiLayers,
-      badgeColor: "bg-purple-100 text-purple-800 border-purple-200",
-      activeClasses:
-        "border-purple-600 bg-purple-50/70 ring-2 ring-purple-500/20 text-purple-900 shadow-sm",
+ icon: FiLayers,
+ badgeColor: "bg-teal-100 text-teal-800 border-teal-200",
+ activeClasses:
+        "border-teal-600 bg-teal-50/70 ring-2 ring-teal-500/20 text-teal-900 shadow-sm",
     },
   ];
 
   // =========================================================================
   // VIEW -1: SALESPERSON BILL BOOK CALCULATOR (OPEN TO SALESPERSON, MANAGER, ADMIN)
   // =========================================================================
-  if (
-    currentSection === "sales-bill-book" ||
-    currentSection === "sales-bill-books"
+ if (
+ currentSection === "sales-bill-book" ||
+ currentSection === "sales-bill-books"
   ) {
-    return (
+ return (
       <div className="space-y-6">
         <Breadcrumb
-          items={[{ label: "Bill Book & Cash Memo Calculator (Sales)" }]}
+ items={[{ label: "Bill Book & Cash Memo Calculator (Sales)" }]}
         />
 
         {/* Dedicated Salesperson Bill Book Calculator Component */}
@@ -198,27 +198,27 @@ export default function CalculatorsPage() {
   // VIEW 0: BILL BOOK & COMMERCIAL PRINTING CALCULATOR (DEDICATED)
   // Restrict access strictly to Admin and Manager roles
   // =========================================================================
-  if (currentSection === "bill-books" || currentSection === "bill-book") {
-    if (!isManagerOrAdmin) {
-      return (
+ if (currentSection === "bill-books" || currentSection === "bill-book") {
+ if (!isManagerOrAdmin) {
+ return (
         <div className="space-y-6">
           <Breadcrumb
-            items={[{ label: "Commercial Print & Bill Book Calculator" }]}
+ items={[{ label: "Commercial Print & Bill Book Calculator" }]}
           />
-          <div className="max-w-md mx-auto my-12 p-8 bg-white rounded-2xl shadow-xl border border-amber-100 text-center">
+          <div className="max-w-md mx-auto my-12 p-8 bg-white rounded-2xl shadow-xs border border-amber-100 text-center">
             <div className="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
               <FiShield className="w-7 h-7" />
             </div>
-            <h2 className="text-xl font-black text-slate-900 mb-2">
-              Manager or Admin Access Required
+            <h2 className="text-lg font-medium text-neutral-900 mb-2">
+ Manager or Admin Access Required
             </h2>
-            <p className="text-xs text-slate-600 mb-6 leading-relaxed">
-              The Commercial Print &amp; Bill Book Calculator is restricted to
-              Production Managers and Administrators.
+            <p className="text-xs text-neutral-600 mb-6 leading-relaxed">
+ The Commercial Print &amp; Bill Book Calculator is restricted to
+ Production Managers and Administrators.
             </p>
             <Link
-              to="/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl transition-all shadow-md"
+ to="/"
+ className="inline-flex items-center gap-2 px-6 py-2 bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-medium rounded-xl transition-all shadow-xs"
             >
               <FiArrowLeft className="w-4 h-4" /> Return to Dashboard
             </Link>
@@ -227,10 +227,10 @@ export default function CalculatorsPage() {
       );
     }
 
-    return (
+ return (
       <div className="space-y-6">
         <Breadcrumb
-          items={[{ label: "Bill Book & Commercial Printing Calculator" }]}
+ items={[{ label: "Bill Book & Commercial Printing Calculator" }]}
         />
 
         {/* Dedicated Commercial Print Calculator Component */}
@@ -242,8 +242,8 @@ export default function CalculatorsPage() {
   // =========================================================================
   // VIEW 1: FLEX BOARD CALCULATOR (DEDICATED - ONLY FLEX BOARD SHOWS)
   // =========================================================================
-  if (currentSection === "flex-board") {
-    return (
+ if (currentSection === "flex-board") {
+ return (
       <div className="space-y-6">
         <Breadcrumb items={[{ label: "Flex Board Calculator" }]} />
 
@@ -256,8 +256,8 @@ export default function CalculatorsPage() {
   // =========================================================================
   // VIEW 2: STICKER SHEET CALCULATOR (DEDICATED - ONLY STICKERS SHOW)
   // =========================================================================
-  if (currentSection === "stickers") {
-    return (
+ if (currentSection === "stickers") {
+ return (
       <div className="space-y-6">
         <Breadcrumb items={[{ label: "Sticker Sheet Calculator" }]} />
         {/* Dedicated Sticker Calculator Form */}
@@ -270,41 +270,41 @@ export default function CalculatorsPage() {
   // VIEW 3: STANDEE DISPLAYS & DEDICATED CALCULATOR SYSTEM
   // Shows the 3 Standee categories FIRST, then opens the selected calculator!
   // =========================================================================
-  const activeModelDetails =
-    standeeCategories.find((m) => m.id === currentStandeeModel) ||
-    standeeCategories[0];
+ const activeModelDetails =
+ standeeCategories.find((m) => m.id === currentStandeeModel) ||
+ standeeCategories[0];
 
-  return (
+ return (
     <div className="space-y-6">
       <Breadcrumb
-        items={[
+ items={[
           { label: "Standee Displays", href: "/calculators/standee" },
           { label: activeModelDetails.name },
         ]}
       />
 
       {/* Standee Hub Header */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-neutral-200 p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="p-2 rounded-xl bg-orange-600 text-white shadow-xs">
+            <span className="p-2 rounded-xl bg-teal-700 text-white shadow-xs">
               <FiTv className="w-5 h-5" />
             </span>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-              Standee Displays &amp; Hardware
+            <h1 className="text-lg sm:text-2xl font-medium text-neutral-900 tracking-tight">
+ Standee Displays &amp; Hardware
             </h1>
           </div>
-          <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-            Configure dimensions, hardware specifications, and print media for
-            Roll-Up, Heavy-Duty MS Iron, and A-Frame models.
+          <p className="text-xs sm:text-sm text-neutral-500 max-w-2xl leading-relaxed">
+ Configure dimensions, hardware specifications, and print media for
+ Roll-Up, Heavy-Duty MS Iron, and A-Frame models.
           </p>
         </div>
       </div>
 
       <StandeeGuidedWizard
-        rollupProduct={rollupProduct}
-        ironStandieProduct={ironStandieProduct}
-        hutStandieProduct={hutStandieProduct}
+ rollupProduct={rollupProduct}
+ ironStandieProduct={ironStandieProduct}
+ hutStandieProduct={hutStandieProduct}
       />
     </div>
   );
