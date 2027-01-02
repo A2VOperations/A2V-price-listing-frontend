@@ -213,7 +213,7 @@ export default function LoginPage() {
         {/* LEFT PANEL: Uploaded geometric green background + clean carousel */}
         <div className="relative bg-[#1f4d42] text-white flex flex-col items-center justify-center px-4 py-6 md:p-6 lg:p-10 overflow-hidden select-none">
           <img
-            src="/images/login-panel-bg.jpg"
+            src="/images/brand/login-panel-bg.jpg"
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
@@ -448,12 +448,12 @@ export default function LoginPage() {
             {/* Review badges */}
             <div className="pt-4 border-t border-neutral-100 grid grid-cols-3 items-center gap-2 sm:gap-4">
               {[
-                { src: "/images/badges/google.webp", alt: "Google Reviews" },
+                { src: "/images/brand/badges/google.webp", alt: "Google Reviews" },
                 {
-                  src: "/images/badges/facebook.webp",
+                  src: "/images/brand/badges/facebook.webp",
                   alt: "Facebook Reviews",
                 },
-                { src: "/images/badges/clutch.webp", alt: "Clutch Reviews" },
+                { src: "/images/brand/badges/clutch.webp", alt: "Clutch Reviews" },
               ].map((badge) => (
                 <img
                   key={badge.alt}

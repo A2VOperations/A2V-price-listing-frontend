@@ -5,8 +5,8 @@ import { useData } from "@/context/DataContext";
 import ProductImage from "@/components/common/ProductImage";
 import { PRINTING_SERVICES } from "@/constants/printingServices";
 
-import offsetBg from "@/assets/images/services/offset-printing.jpg";
-import digitalBg from "@/assets/images/services/digital-printing.jpg";
+const offsetBg = "/images/services/offset-printing.jpg";
+const digitalBg = "/images/services/digital-printing.jpg";
 
 const services = {
   offset: {
@@ -25,7 +25,7 @@ const services = {
     time: "1–2 days",
   },
   flex: {
-    image: "/images/flex/star-flex.webp",
+    image: "/images/flex/boards/star-flex.webp",
     products: "Flex boards, roll-up standees and framed displays",
   },
 };

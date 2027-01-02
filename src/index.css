@@ -210,7 +210,7 @@
 
 /* Keep the poster's illustrated edges clear of the navigation labels. */
 .illustrated-sidebar {
-  --sidebar-art: url("/images/sidebar-print-studio.png");
+  --sidebar-art: url("/images/brand/sidebar-print-studio.png");
   background-color: #115544;
   background-image: linear-gradient(#ffffff0d 1px, transparent 1px),
                     linear-gradient(90deg, #ffffff0d 1px, transparent 1px);

@@ -123,7 +123,7 @@ export default function ProductManager() {
  subCategory: "General Products",
  name: "",
  slug: "",
- image: "/src/assets/images/categories (1).webp",
+ image: "/assets/images/categories (1).webp",
  images: [],
  description: "",
  quantityType: "incremental",

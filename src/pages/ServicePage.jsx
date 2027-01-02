@@ -99,7 +99,7 @@ function getCalculators(serviceId, isManagerOrAdmin) {
  id: "flex-board",
  destination: "/calculators/flex-board",
  name: "Flex boards",
- image: "/images/flex/star-flex.webp",
+ image: "/images/flex/boards/star-flex.webp",
  description:
             "Enter the board size and choose a frame and fittings.",
         },
@@ -107,7 +107,7 @@ function getCalculators(serviceId, isManagerOrAdmin) {
  id: "standie",
  destination: "/calculators/standee",
  name: "Standees",
- image: "/images/standee/rollup-standee.jpg",
+ image: "/images/flex/standees/rollup-standee.jpg",
  imageFit: "contain",
  description:
             "Choose a roll-up, iron frame or double-sided A-frame standee.",

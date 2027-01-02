@@ -33,7 +33,7 @@ const FLEX_MATERIALS = [
  pricePerSqFt: 15,
  clientTitle: "Indoor / Short-Term Banner",
  clientSub: "Best budget choice for events, indoor walls & short promos",
- image: "/images/flex/normal-flex.jpg",
+ image: "/images/flex/boards/normal-flex.jpg",
   },
   {
  id: "mini_star",
@@ -42,7 +42,7 @@ const FLEX_MATERIALS = [
  pricePerSqFt: 17,
  clientTitle: "Everyday Outdoor Board",
  clientSub: "Balanced strength & price for standard shop fronts",
- image: "/images/flex/mini-star-flex.jpg",
+ image: "/images/flex/boards/mini-star-flex.jpg",
   },
   {
  id: "star",
@@ -51,7 +51,7 @@ const FLEX_MATERIALS = [
  pricePerSqFt: 25,
  clientTitle: "Heavy-Duty Outdoor Board",
  clientSub: "Thick, bright colors, built for long-term sun & rain",
- image: "/images/flex/star-flex.webp",
+ image: "/images/flex/boards/star-flex.webp",
   },
   {
  id: "blackout",
@@ -60,7 +60,7 @@ const FLEX_MATERIALS = [
  pricePerSqFt: 18,
  clientTitle: "Sun-Facing / Backlit Safe",
  clientSub: "Blocks light from behind so text stays crisp in bright sun",
- image: "/images/flex/blackout-flex.jpg",
+ image: "/images/flex/boards/blackout-flex.jpg",
   },
   {
  id: "custom",
@@ -86,7 +86,7 @@ const BOARD_TYPES = [
  name: "None",
  clientTitle: "Banner Only (No Frame)",
  clientSub: "Rolled flex sheet to tie with rope or mount on a wall",
- image: "/images/flex/normal-flex.jpg",
+ image: "/images/flex/boards/normal-flex.jpg",
  ratePerFt: 0,
   },
   {
@@ -94,7 +94,7 @@ const BOARD_TYPES = [
  name: "Iron Board",
  clientTitle: "Iron Frame Board",
  clientSub: "Strong welded metal frame for outdoor shop signage",
- image: "/images/flex/blackout-flex.jpg",
+ image: "/images/flex/boards/blackout-flex.jpg",
  ratePerFt: 35,
   },
   {
@@ -102,7 +102,7 @@ const BOARD_TYPES = [
  name: "Wooden Board",
  clientTitle: "Wooden Frame Board",
  clientSub: "Lighter frame for indoor walls & semi-outdoor use",
- image: "/images/flex/mini-star-flex.jpg",
+ image: "/images/flex/boards/mini-star-flex.jpg",
  ratePerFt: 25,
   },
 ];

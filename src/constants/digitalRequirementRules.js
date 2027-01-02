@@ -1000,7 +1000,7 @@ export const DIGITAL_PRODUCTS = [
  label: "Event Printing",
  sub: "Banners, backdrops, posters & signage",
  category: "sticker",
- image: "/images/flex/star-flex.webp",
+ image: "/images/flex/boards/star-flex.webp",
  step3Title: "Which event print do you need?",
  step3Prompt: "Banners, backdrops, posters, ya signage?",
  usageOptions: [

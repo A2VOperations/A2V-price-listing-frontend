@@ -1369,7 +1369,7 @@ export default function StickerCalculator({ product }) {
  : `${categoryLabel} (${stickerWidth}" × ${stickerHeight}" · ${materialForQuote})`,
  slug: product?.slug || "custom-sticker-calculator",
  unitName: "Pieces",
- image: product?.image || "/src/assets/images/categories (9).webp",
+ image: product?.image || "/assets/images/categories (9).webp",
     };
 
  const selectedOpts = {
